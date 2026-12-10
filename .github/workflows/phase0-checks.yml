@@ -1,0 +1,32 @@
+name: phase0-checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  docs-and-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Design tokens build + WCAG contrast gate
+        run: node packages/design-tokens/build.mjs
+      - name: Generated tokens are committed
+        run: git diff --exit-code packages/design-tokens/build
+      - name: Traceability matrix is up to date
+        run: python3 scripts/build_rtm.py && git diff --exit-code docs/REQUIREMENTS_TRACEABILITY_MATRIX.md docs/traceability/rtm.csv
+      - name: OpenAPI lint
+        run: npx --yes @redocly/cli@2 lint packages/api-contract/openapi.yaml
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

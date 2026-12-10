@@ -1,0 +1,27 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Node
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+# PHP
+backend/vendor/
+backend/storage/*.key
+backend/.phpunit.result.cache
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/android/key.properties
+mobile/ios/Pods/

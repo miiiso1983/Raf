@@ -1,0 +1,352 @@
+openapi: 3.1.0
+info:
+  title: RafGo API
+  version: 0.1.0
+  description: |
+    RafGo public API v1 (Phase 0 contract skeleton). Covers authentication, context, organizations,
+    retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-RafGo-Proprietary
+servers:
+  - url: https://api.example.invalid/api/v1
+    description: Placeholder until domain decision (OD-14)
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: Phone OTP authentication
+  - name: me
+    description: Current user, devices and contexts
+  - name: organizations
+    description: Organizations, branches, members
+  - name: retail
+    description: Retail Network directory
+  - name: tasks
+    description: Task engine
+  - name: booking
+    description: Assignment and booking
+paths:
+  /auth/otp/request:
+    post:
+      tags: [auth]
+      operationId: requestOtp
+      summary: Request a login OTP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, purpose]
+              properties:
+                phone: { type: string, pattern: '^\+9647[0-9]{9}$', examples: ['+9647701234567'] }
+                purpose: { type: string, enum: [login, phone_change] }
+      responses:
+        '202': { description: OTP sent (response identical whether or not the phone is registered) }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      operationId: verifyOtp
+      summary: Verify OTP and sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code, device]
+              properties:
+                phone: { type: string }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                device: { $ref: '#/components/schemas/DeviceInfo' }
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, user]
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/Me' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: Get current user and contexts
+      responses:
+        '200':
+          description: Current user with available contexts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /organizations:
+    post:
+      tags: [organizations]
+      operationId: createOrganization
+      summary: Create an organization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrganizationCreate' }
+      responses:
+        '201':
+          description: Created; caller becomes Company Owner
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/Context'
+    get:
+      tags: [organizations]
+      operationId: getOrganization
+      summary: Get an organization
+      responses:
+        '200':
+          description: Organization
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /retail-locations:
+    get:
+      tags: [retail]
+      operationId: searchRetailLocations
+      summary: Search retail locations
+      parameters:
+        - { name: near, in: query, schema: { type: string, examples: ['33.3152,44.3661'] } }
+        - { name: radius_m, in: query, schema: { type: integer, minimum: 50, maximum: 50000 } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Page of locations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/RetailLocation' } }
+                  meta: { $ref: '#/components/schemas/CursorMeta' }
+        '422': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [retail]
+      operationId: createRetailLocation
+      summary: Create a retail location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RetailLocationCreate' }
+      responses:
+        '201':
+          description: Created as unverified
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RetailLocation' }
+        '200':
+          description: Possible duplicates found; client must confirm with `confirm_new=true` or use an existing one
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  duplicates: { type: array, items: { $ref: '#/components/schemas/RetailLocation' } }
+        '409': { $ref: '#/components/responses/Problem' }
+  /tasks/{task}/terms:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [booking]
+      operationId: getTaskTerms
+      summary: Get full task terms before acceptance
+      responses:
+        '200':
+          description: Full terms shown before acceptance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskTerms' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /tasks/{task}/bookings:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [booking]
+      operationId: instantBook
+      summary: Instantly book a free slot
+      description: Atomic instant booking. Fails if no free slot, worker ineligible, schedule conflict or terms changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terms_hash]
+              properties:
+                terms_hash: { type: string, minLength: 64, maxLength: 64 }
+      responses:
+        '201':
+          description: Booked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    OrgId: { name: org, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    TaskId: { name: task, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    Context:
+      name: X-RafGo-Context
+      in: header
+      required: false
+      description: Active context hint (`worker` or `org:<ulid>`); validated server-side.
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Problem:
+      description: Problem details (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Ulid: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, format: int64 }
+        currency: { type: string, enum: [IQD] }
+    GeoPoint:
+      type: object
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+    LocalizedText:
+      type: object
+      properties:
+        ar: { type: string }
+        en: { type: string }
+        ku: { type: string }
+    CursorMeta:
+      type: object
+      properties:
+        next_cursor: { type: [string, 'null'] }
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code: { type: string }
+        message: { type: string }
+        request_id: { type: string }
+        errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+    DeviceInfo:
+      type: object
+      required: [device_uid, platform]
+      properties:
+        device_uid: { type: string }
+        platform: { type: string, enum: [ios, android, web] }
+        app_version: { type: string }
+        push_token: { type: string }
+    Context:
+      type: object
+      required: [key, type]
+      properties:
+        key: { type: string, examples: ['worker', 'org:01J0000000000000000000000A'] }
+        type: { type: string, enum: [worker, organization] }
+        organization_id: { $ref: '#/components/schemas/Ulid' }
+        name: { type: string }
+        roles: { type: array, items: { type: string } }
+    Me:
+      type: object
+      required: [id, phone_verified, locale, contexts]
+      properties:
+        id: { $ref: '#/components/schemas/Ulid' }
+        full_name: { type: string }
+        phone_verified: { type: boolean }
+        locale: { type: string, enum: [ar, en, ku] }
+        worker_verification_status: { type: [string, 'null'] }
+        contexts: { type: array, items: { $ref: '#/components/schemas/Context' } }
+    OrganizationCreate:
+      type: object
+      required: [type, legal_name, trade_name]
+      properties:
+        type: { type: string, enum: [fmcg_company, retailer, retail_chain] }
+        legal_name: { type: string, maxLength: 255 }
+        trade_name: { $ref: '#/components/schemas/LocalizedText' }
+        governorate_code: { type: string }
+        address: { type: string }
+    Organization:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Ulid' }
+        type: { type: string }
+        legal_name: { type: string }
+        trade_name: { $ref: '#/components/schemas/LocalizedText' }
+        verification_status: { type: string, enum: [registered, profile_incomplete, verification_pending, under_review, verified, rejected, suspended] }
+    RetailLocationCreate:
+      type: object
+      required: [name, store_type, location]
+      properties:
+        name: { $ref: '#/components/schemas/LocalizedText' }
+        store_type: { type: string, enum: [hypermarket, supermarket, minimarket, pharmacy, wholesale, other] }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+        address: { type: string }
+        confirm_new: { type: boolean, default: false }
+    RetailLocation:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Ulid' }
+        retail_code: { type: string, examples: ['RG-BGD-7KQ2MX'] }
+        name: { $ref: '#/components/schemas/LocalizedText' }
+        store_type: { type: string }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+        verification_status: { type: string, enum: [unverified, verified, rejected, merged] }
+    TaskTerms:
+      type: object
+      required: [task_id, pay, starts_at, ends_at, payment_term, review_window_hours, terms_hash]
+      properties:
+        task_id: { $ref: '#/components/schemas/Ulid' }
+        pay: { $ref: '#/components/schemas/Money' }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        payment_term: { type: string, enum: [immediate, end_of_day, weekly, biweekly, monthly, custom_days] }
+        payment_term_days: { type: [integer, 'null'] }
+        estimated_due_at: { type: string, format: date-time }
+        review_window_hours: { type: integer }
+        cancellation_policy_summary: { $ref: '#/components/schemas/LocalizedText' }
+        evidence_requirements: { type: array, items: { type: object } }
+        sop_summary: { $ref: '#/components/schemas/LocalizedText' }
+        terms_hash: { type: string }
+    Assignment:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Ulid' }
+        task_id: { $ref: '#/components/schemas/Ulid' }
+        slot_no: { type: integer }
+        status: { type: string, enum: [active, cancelled_by_worker, cancelled_by_requester, cancelled_by_platform, no_show, completed] }
+        booked_at: { type: string, format: date-time }
