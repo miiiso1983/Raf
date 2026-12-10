@@ -172,7 +172,7 @@ class FormSchema
                 default => false,
             };
             if ($hit) {
-                $hits[] = ['key' => $a['key'], 'severity' => $a['severity'] ?? 'medium', 'field' => $a['field'], 'value' => $v];
+                $hits[] = ['key' => $a['key'], 'severity' => $a['severity'] ?? 'medium', 'field' => $a['field'], 'value' => $v, 'message' => $a['message'] ?? null];
             }
         }
 

@@ -1,6 +1,6 @@
 # RafGo — Project Status
 
-**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 3 — Field operations (starting) · **Updated:** 2026-12-11
+**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 4 — Financial operations (starting) · **Updated:** 2026-12-11
 
 ## Completed
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
@@ -8,8 +8,10 @@
 
 - **Phase 2** — Task marketplace (see `PHASE_2_REPORT.md`): task engine (single, group, urgent, route, recurring, campaign), instant / application / direct / waitlist assignment with terms snapshot, concurrency-safe booking proven on real MySQL, matching and notification waves, notification center; business web task screens; worker app feed, booking, offers and bookings.
 
+- **Phase 3** — Field operations (see `PHASE_3_REPORT.md`): GPS / QR / supervisor check-in with risk signals, work templates and forms, photo evidence with duplicate detection, review with corrections and auto-approval, extensions, no-shows and cancellations; business web review and template screens; worker app work screen with offline outbox.
+
 ## In progress
-- Phase 3: check-in / check-out, checklists and photo evidence, review and approval, ratings.
+- Phase 4: receivables, direct payment recording, receipt confirmation, commission and invoices (no wallet).
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
@@ -18,14 +20,14 @@
 - Brand production assets (OD-01) and legal review (RISK-01): block launch, not development.
 - Other open decisions run on the recommended answers listed in `DECISION_LOG.md` until the owner changes them.
 
-## Test results (real, 2026-12-11, end of Phase 2)
+## Test results (real, 2026-12-11, end of Phase 3)
 | Check | Result |
 |---|---|
-| Backend PHPUnit on MySQL 8.4 | 73 / 73 passed, 1,234 assertions |
+| Backend PHPUnit on MySQL 8.4 | 91 / 91 passed, 1,721 assertions |
 | Booking concurrency (parallel HTTP, real MySQL) | 3 / 3 passed, repeated 4 times |
 | Web: vitest / typecheck / build | 7 / 7 · 0 errors · both apps built |
-| Browser smoke (business + admin, real API) | business 11 / 11 · admin 6 / 6, 0 console errors |
-| Flutter analyze / test | No issues · 7 / 7 passed |
+| Browser smoke (business + admin, real API) | business 13 / 13 · admin 6 / 6, 0 console errors |
+| Flutter analyze / test | No issues · 8 / 8 passed |
 | OpenAPI lint · token contrast · audit chain | Valid · 22 / 22 · OK |
 
 ## Known issues

@@ -72,6 +72,13 @@ These are working assumptions so development does not stop. None of them is a pr
 | ADR-021 | Accepted (Phase 2) | Terms are hashed (SHA-256 of canonical JSON) and the client must send back the hash it displayed | The worker accepts exactly what was shown; edits in between are rejected | Mobile refetches terms on `booking.terms_changed` |
 | ADR-022 | Accepted (Phase 2) | Worker-side "withdraw application" is named `retractApplication` / `DELETE …/applications/mine` | Keeps the no-wallet guard (no withdraw/wallet vocabulary in code) strict | — |
 | ADR-019 | Accepted (Phase 1) | Every API route must appear in `openapi.yaml`; a test fails otherwise | Keeps the contract honest for the mobile and web clients | Contract changes ship with the code |
+| ADR-023 | Accepted (Phase 3) | Execution and review status live on `task_slots` / `assignments`, with every change in `task_state_transitions` | Follows the ERD and keeps per-worker state separate in group tasks | Display status is derived |
+| ADR-024 | Accepted (Phase 3) | Risk signals from a refused check-in are written after the rollback | Refusals are themselves evidence of possible fraud | Signals may exist without an attendance event |
+| ADR-025 | Accepted (Phase 3) | Check-in QR = HMAC(task, 30-second window), one window of grace | Cannot be photographed and reused later; no server state | Requester must show the live code |
+| ADR-026 | Accepted (Phase 3) | Near-duplicate photo = dHash Hamming distance ≤ 6 | Catches resized / recompressed copies with few false positives | Signal only, never an automatic rejection |
+| ADR-027 | Accepted (Phase 3) | Tasks without a template use a hidden notes-only version | Every booking freezes a version, so review logic has one path | — |
+| ADR-028 | Accepted (Phase 3), deviates from ADR-009 | Offline outbox stored as a JSON file in the app's documents folder, not Drift + SQLCipher | Drift codegen could not run in the build environment; the outbox interface is storage-agnostic | Move to an encrypted store before the pilot |
+| ADR-029 | Accepted (Phase 3) | Template field types supported now: text, number, currency, yes/no, single and multiple choice, date, time, photo, rating, checklist, barcode | Covers the 12 platform templates | Video, signature, location and repeat groups deferred |
 
 ## Interpretations of the MDP made in Phase 0 (Proposed — please confirm)
 

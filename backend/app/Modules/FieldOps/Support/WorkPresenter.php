@@ -59,7 +59,8 @@ class WorkPresenter
             $out['risk_signals'] = DB::table('risk_signals')
                 ->where(fn ($q) => $q->where(['subject_type' => 'assignment', 'subject_id' => $a->id])->orWhere(fn ($w) => $w->where('subject_type', 'evidence')->whereIn('subject_id', $evidenceIds)))
                 ->orderBy('id')->get(['kind', 'severity', 'created_at'])->map(fn ($s) => (array) $s)->all();
-            $out['alerts'] = $response ? DB::table('form_alerts')->where('form_response_id', $response->id)->get(['rule_key', 'severity'])->map(fn ($r) => (array) $r)->all() : [];
+            $out['alerts'] = $response ? DB::table('form_alerts')->where('form_response_id', $response->id)->get(['rule_key', 'severity', 'data'])
+                ->map(fn ($r) => ['rule_key' => $r->rule_key, 'severity' => $r->severity, 'message' => json_decode((string) $r->data, true)['message'] ?? null])->all() : [];
             $out['reviews'] = DB::table('review_actions')->where('assignment_id', $a->id)->orderBy('id')->get(['action', 'note', 'items', 'round', 'created_at'])
                 ->map(fn ($r) => ['action' => $r->action, 'note' => $r->note, 'items' => json_decode((string) $r->items, true), 'round' => (int) $r->round, 'at' => $r->created_at])->all();
         }

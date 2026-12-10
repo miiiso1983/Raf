@@ -25,7 +25,9 @@ export interface TaskFull extends TaskCard {
   cancel_reason: string | null
   recurring_schedule_id: string | null
   slots: { id: string; slot_no: number; status: string }[]
-  assignments: { id: string; status: string; method: string; booked_at: string; worker: { id: string; name: string; phone: string | null } }[]
+  assignments: { id: string; status: string; method: string; booked_at: string; execution_status: string | null; review_status: string | null; worker: { id: string; name: string; phone: string | null } }[]
+  sop_template: { id: string; name: Record<string, string>; version: number } | null
+  requires_site_approval: boolean
   pending_offers: { id: string; kind: string; expires_at: string; worker: { id: string; name: string } }[]
   applications_count: number
   warnings?: string[]

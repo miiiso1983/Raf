@@ -19,6 +19,7 @@ async function signOut() {
       <RouterLink :to="{ name: 'overview', params: { org } }" exact-active-class="router-link-active">{{ t('nav.overview') }}</RouterLink>
       <RouterLink v-if="can('tasks.view')" :to="{ name: 'tasks', params: { org } }">{{ t('nav.tasks') }}</RouterLink>
       <RouterLink v-if="can('tasks.view')" :to="{ name: 'recurring', params: { org } }">{{ t('nav.recurring') }}</RouterLink>
+      <RouterLink v-if="can('tasks.view')" :to="{ name: 'sops', params: { org } }">{{ t('nav.sops') }}</RouterLink>
       <RouterLink v-if="can('favorites.manage')" :to="{ name: 'favorites', params: { org } }">{{ t('nav.favorites') }}</RouterLink>
       <RouterLink :to="{ name: 'notifications', params: { org } }">{{ t('nav.notifications') }}</RouterLink>
       <RouterLink v-if="can('branches.view')" :to="{ name: 'branches', params: { org } }">{{ t('nav.branches') }}</RouterLink>

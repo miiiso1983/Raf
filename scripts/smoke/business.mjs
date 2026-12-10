@@ -133,6 +133,79 @@ await step('recurring weekly schedule generates occurrences', async () => {
   await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-recurring-ar.png`, fullPage: true })
   tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
 })
+await step('field work: worker books, checks in, submits; requester reviews photos and approves', async () => {
+  const API = 'http://localhost:8000/api/v1'
+  const call = async (method, path, body, headers = {}) => {
+    const isForm = body instanceof FormData
+    const r = await fetch(API + path, { method, headers: { Accept: 'application/json', ...(isForm ? {} : { 'Content-Type': 'application/json' }), ...headers }, body: isForm ? body : body ? JSON.stringify(body) : undefined })
+    const data = r.status === 204 ? null : await r.json()
+    if (r.status >= 400) throw new Error(`${method} ${path} → ${r.status} ${JSON.stringify(data)}`)
+    return data
+  }
+  // Task with the merchandising template, published from the UI.
+  tinker("DB::table('organizations')->update(['verification_status' => 'verified', 'verified_at' => now()]);")
+  await page.click('a:text-is("المهام")')
+  await page.click('text=مهمة جديدة')
+  await page.fill('#tt', 'ترتيب رفوف الكرادة')
+  await page.selectOption('#tst', 'shelf_merchandising')
+  await page.waitForSelector('#tbr option:nth-child(2)', { state: 'attached' })
+  await page.selectOption('#tbr', { index: 1 })
+  await page.selectOption('#tsopt', { label: 'ترتيب الرفوف' })
+  await page.click('button:has-text("حفظ ونشر")')
+  await page.waitForURL(/\/tasks\/[0-9A-Z]{26}$/)
+  const taskId = page.url().split('/').pop()
+  await page.waitForSelector('text=قالب العمل')
+
+  // Worker side through the API (the mobile app does the same calls).
+  const phone = '+9647705556677'
+  await call('POST', '/auth/otp/request', { phone, purpose: 'login' })
+  const { token } = await call('POST', '/auth/otp/verify', { phone, code: otp(phone), device: { device_uid: 'smoke-worker', platform: 'android' } })
+  const W = { Authorization: `Bearer ${token}`, 'X-RafGo-Context': 'worker' }
+  await call('PUT', '/me/worker-profile', { first_name: 'حيدر', father_name: 'علي', grandfather_name: 'كاظم', family_name: 'الساعدي', birth_date: '1999-05-01', governorate_code: 'BGD',
+    home_location: { lat: 33.3128, lng: 44.4211 }, transport_mode: 'motorbike', experience_years: 2, skills: ['shelf_merchandising'] }, { Authorization: `Bearer ${token}` })
+  tinker("DB::table('worker_profiles')->update(['verification_status' => 'verified']);")
+  const { terms_hash } = await call('GET', `/tasks/${taskId}/terms`, null, W)
+  const booking = await call('POST', `/tasks/${taskId}/bookings`, { terms_hash }, { ...W, 'Idempotency-Key': crypto.randomUUID() })
+  // Bring the booking to "now" so check-in opens (dev database only).
+  tinker(`DB::table('tasks')->where('ulid', '${taskId}')->update(['starts_at' => now()->subMinutes(5), 'ends_at' => now()->addHours(3)]); DB::table('assignments')->where('ulid', '${booking.id}')->update(['starts_at' => now()->subMinutes(5), 'ends_at' => now()->addHours(3)]);`)
+  await call('POST', `/me/assignments/${booking.id}/check-in`, { method: 'gps', lat: 33.3128, lng: 44.4211, accuracy_m: 8, client_uuid: crypto.randomUUID() }, W)
+  for (const [i, category, field] of [[1, 'before', 'before_photos'], [2, 'after', 'after_photos']]) {
+    const jpg = execFileSync('php', ['-r', `$i=imagecreatetruecolor(320,240);mt_srand(${i});for($k=0;$k<30;$k++)imagefilledrectangle($i,mt_rand(0,300),mt_rand(0,220),mt_rand(0,320),mt_rand(0,240),imagecolorallocate($i,mt_rand(0,255),mt_rand(0,255),mt_rand(0,255)));imagejpeg($i);`])
+    const fd = new FormData()
+    fd.append('file', new Blob([jpg], { type: 'image/jpeg' }), `p${i}.jpg`)
+    fd.append('category', category); fd.append('form_field_key', field); fd.append('client_uuid', crypto.randomUUID())
+    await call('POST', `/me/assignments/${booking.id}/photos`, fd, W)
+  }
+  await call('POST', `/me/assignments/${booking.id}/submit`, { answers: { shelf_checklist: ['clean', 'face', 'fifo', 'tags'], facings: 18, stock_level: 'empty', notes: 'الرف الثاني يحتاج تعبئة' } }, W)
+
+  // Requester reviews in the browser.
+  await page.reload()
+  await page.click('a:has-text("عرض العمل")')
+  await page.waitForSelector('h1:has-text("حيدر")')
+  await page.waitForSelector('text=قيد المراجعة')
+  await page.waitForFunction(() => [...document.querySelectorAll('.rg-photos img')].filter((i) => i.complete && i.naturalWidth > 0).length === 2)
+  await page.waitForSelector('text=الرف فارغ')
+  await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-work-review-ar.png`, fullPage: true })
+  await page.click('button:has-text("اعتماد العمل")')
+  await page.waitForSelector('text=اعتُمد العمل')
+  await page.waitForSelector('.rg-chip >> text=معتمد')
+  tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
+})
+await step('work templates: copy a platform template, add a field, publish', async () => {
+  await page.click('a:has-text("قوالب العمل")')
+  await page.waitForSelector('td:has-text("جرد المخزون")')
+  await page.locator('tr', { hasText: 'جرد المخزون' }).locator('button:has-text("نسخ وتعديل")').click()
+  await page.click('dialog button:has-text("حفظ")')
+  await page.waitForURL(/\/sop-templates\/[0-9A-Z]{26}$/)
+  await page.locator('button:has-text("إضافة حقل")').nth(1).click()
+  await page.locator('section').nth(1).locator('input.rg-input').last().fill('هل الثلاجة نظيفة؟')
+  await page.locator('section').nth(1).locator('select').last().selectOption('yes_no')
+  await page.click('button:has-text("حفظ المسودة")')
+  await page.waitForSelector('text=حُفظت المسودة')
+  await page.click('button:has-text("نشر الإصدار")')
+  await page.waitForSelector('text=نُشر الإصدار الجديد')
+  await page.waitForSelector('h1 >> text=منشورة')
+})
 await step('switch to English → LTR', async () => {
   await page.click('button:has-text("English")')
   if (await page.getAttribute('html', 'dir') !== 'ltr') throw new Error('not ltr')

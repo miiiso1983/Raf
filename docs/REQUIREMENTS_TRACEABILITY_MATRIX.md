@@ -82,46 +82,46 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-MAT-004 | Worker location used for matching = home/preferred area or last location shared voluntarily for the feed; **no continuous tracking outsid… | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-MAT-005 | New-worker fairness: workers with no ratings receive a neutral prior and a share of exposure (policy). | P | §12 | 2 | Matching | AT-57 | Unit | Implemented + tested |
 | REQ-MAT-006 | Store matching features and outcomes (offered, viewed, applied, booked, completed) for future AI matching/pricing, without unnecessary PII. | M | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented |
-| REQ-ATT-001 | Check-in allowed within geofence radius (policy default 20 m) of task location, accounting for reported GPS accuracy (rule: `distance - a… | P | §14 | 3 | FieldOps | AT-18 AT-19 | Feature, Mobile, Unit | Specified |
-| REQ-ATT-002 | Early check-in window (policy default 15 min before scheduled start). | P | §14 | 3 | FieldOps | AT-18 | Feature, Mobile, Unit | Specified |
-| REQ-ATT-003 | Server timestamp is authoritative; device time recorded separately. | P | §14 | 3 | FieldOps | AT-18 | Feature, Mobile, Unit | Specified |
-| REQ-ATT-004 | Fallback when GPS weak indoors: dynamic QR (rotating, signed, 30 s TTL) shown by site approver, or 6-digit OTP sent to site approver, or… | P | §14 | 3 | FieldOps | AT-20 | Feature, Mobile | Specified |
-| REQ-ATT-005 | Independent timestamps: scheduled start, actual arrival, site approval, actual work start, actual work end, submission time, final approv… | P | §14 | 3 | FieldOps | AT-18 AT-21 | Feature, Mobile, Unit | Specified |
-| REQ-ATT-006 | Delays caused by site approver (arrival → approval gap) are attributed to the site, not the worker, in punctuality/reliability. | P | §14 | 3 | FieldOps | AT-21 | Feature | Specified |
+| REQ-ATT-001 | Check-in allowed within geofence radius (policy default 20 m) of task location, accounting for reported GPS accuracy (rule: `distance - a… | P | §14 | 3 | FieldOps | AT-18 AT-19 | Feature, Mobile, Unit | Implemented + tested |
+| REQ-ATT-002 | Early check-in window (policy default 15 min before scheduled start). | P | §14 | 3 | FieldOps | AT-18 | Feature, Mobile, Unit | Tested |
+| REQ-ATT-003 | Server timestamp is authoritative; device time recorded separately. | P | §14 | 3 | FieldOps | AT-18 | Feature, Mobile, Unit | Implemented + tested |
+| REQ-ATT-004 | Fallback when GPS weak indoors: dynamic QR (rotating, signed, 30 s TTL) shown by site approver, or 6-digit OTP sent to site approver, or… | P | §14 | 3 | FieldOps | AT-20 | Feature, Mobile | Implemented + tested |
+| REQ-ATT-005 | Independent timestamps: scheduled start, actual arrival, site approval, actual work start, actual work end, submission time, final approv… | P | §14 | 3 | FieldOps | AT-18 AT-21 | Feature, Mobile, Unit | Tested |
+| REQ-ATT-006 | Delays caused by site approver (arrival → approval gap) are attributed to the site, not the worker, in punctuality/reliability. | P | §14 | 3 | FieldOps | AT-21 | Feature | Implemented + tested |
 | REQ-ATT-007 | Location sampling only while a task is active (checked-in → checked-out), configurable interval, battery aware. | M | §14 | 3 | FieldOps | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-ATT-008 | GPS mismatch alone is never treated as fraud; it produces a risk signal for review. | P | §14 | 3 | FieldOps | AT-19 | Feature | Specified |
+| REQ-ATT-008 | GPS mismatch alone is never treated as fraud; it produces a risk signal for review. | P | §14 | 3 | FieldOps | AT-19 | Feature | Tested |
 | REQ-ATT-009 | Device integrity signals (Play Integrity / App Attest), mock-location detection, rooted/jailbroken flags recorded as signals. | M | §14 | 3 | FieldOps | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-EVD-001 | In-app camera capture only for required evidence (gallery disabled by default, policy). | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Specified |
-| REQ-EVD-002 | Each photo bound to task slot + worker + category (before/after/other) with capture time (device + server receive), location, accuracy. | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Specified |
-| REQ-EVD-003 | Original stored unmodified in private bucket; SHA-256 stored; derived compressed versions for display. | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Specified |
-| REQ-EVD-004 | Perceptual hash (pHash) to detect duplicate/similar images across tasks; matches create risk signals. | M | §15 | 3 | Evidence | AT-22 AT-59 | Feature, Mobile | Specified |
+| REQ-EVD-001 | In-app camera capture only for required evidence (gallery disabled by default, policy). | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Implemented |
+| REQ-EVD-002 | Each photo bound to task slot + worker + category (before/after/other) with capture time (device + server receive), location, accuracy. | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Implemented + tested |
+| REQ-EVD-003 | Original stored unmodified in private bucket; SHA-256 stored; derived compressed versions for display. | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Tested |
+| REQ-EVD-004 | Perceptual hash (pHash) to detect duplicate/similar images across tasks; matches create risk signals. | M | §15 | 3 | Evidence | AT-22 AT-59 | Feature, Mobile | Implemented + tested |
 | REQ-EVD-005 | Configurable requirements per task/SOP step: min count per category, reference images, instructions. | P | §15 | 3 | Evidence | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-EVD-006 | Submission blocked until mandatory evidence and fields are complete (server-validated). | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Specified |
-| REQ-EVD-007 | Resumable/retry upload; idempotent by client-generated UUID + hash. | P | §15 | 3 | Evidence | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-EVD-006 | Submission blocked until mandatory evidence and fields are complete (server-validated). | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Implemented + tested |
+| REQ-EVD-007 | Resumable/retry upload; idempotent by client-generated UUID + hash. | P | §15 | 3 | Evidence | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-EVD-008 | Before/after comparison view for reviewers. | P | §15 | 3 | Evidence | AT-22 | Feature, Mobile | Specified |
 | REQ-EVD-009 | Privacy notice on capture (avoid faces/customers); face blurring **[F]**. | S | §15 | 3 | Evidence | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-EVD-010 | Access via short-lived signed URLs only, scoped to authorized viewers. | P | §15 | 3 | Evidence | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-SOP-001 | Field types: text, number, currency, yes/no, single choice, multiple choice, date, time, photo, video, barcode, rating, signature, geoloc… | P | §25 | 3 | Forms | AT-24 | Unit (shared fixtures on PHP/Dart/TS) | Specified |
-| REQ-SOP-002 | Conditional logic (show/require/skip), required fields, validation rules (min/max/regex/count), drag-and-drop ordering, instructions, ref… | P | §25 | 3 | Forms | AT-24 | Unit (shared fixtures on PHP/Dart/TS) | Specified |
-| REQ-SOP-003 | Versioning: drafts, publish, immutable published versions; template library (platform + org). | P | §25 | 3 | Forms | AT-23 | Feature, Mobile | Specified |
-| REQ-SOP-004 | A booked task freezes the exact SOP and form version; later edits never alter it. | P | §25 | 3 | Forms | AT-23 | Feature, Mobile | Specified |
-| REQ-SOP-005 | Same JSON schema evaluated by Flutter, Vue and Laravel (server is final validator). | P | §25 | 3 | Forms | AT-24 | Unit (shared fixtures on PHP/Dart/TS) | Specified |
-| REQ-SOP-006 | Rule-based alerts (e.g., price below X, stock-out reported) → notify configured roles. | M | §25 | 3 | Forms | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-SOP-007 | 12 starter templates: Merchandising, Inventory Audit, Price Monitoring, Expiry Audit, Competitor Analysis, Planogram Audit, Product Avail… | M | §25 | 3 | Forms | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-OFF-001 | Offline allowed: view booked tasks, view SOP, fill forms, capture photos, store location/time provisionally, encrypted local storage (SQL… | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Specified |
+| REQ-EVD-010 | Access via short-lived signed URLs only, scoped to authorized viewers. | P | §15 | 3 | Evidence | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-SOP-001 | Field types: text, number, currency, yes/no, single choice, multiple choice, date, time, photo, video, barcode, rating, signature, geoloc… | P | §25 | 3 | Forms | AT-24 | Unit (shared fixtures on PHP/Dart/TS) | Implemented + tested |
+| REQ-SOP-002 | Conditional logic (show/require/skip), required fields, validation rules (min/max/regex/count), drag-and-drop ordering, instructions, ref… | P | §25 | 3 | Forms | AT-24 | Unit (shared fixtures on PHP/Dart/TS) | Tested |
+| REQ-SOP-003 | Versioning: drafts, publish, immutable published versions; template library (platform + org). | P | §25 | 3 | Forms | AT-23 | Feature, Mobile | Implemented + tested |
+| REQ-SOP-004 | A booked task freezes the exact SOP and form version; later edits never alter it. | P | §25 | 3 | Forms | AT-23 | Feature, Mobile | Implemented + tested |
+| REQ-SOP-005 | Same JSON schema evaluated by Flutter, Vue and Laravel (server is final validator). | P | §25 | 3 | Forms | AT-24 | Unit (shared fixtures on PHP/Dart/TS) | Implemented + tested |
+| REQ-SOP-006 | Rule-based alerts (e.g., price below X, stock-out reported) → notify configured roles. | M | §25 | 3 | Forms | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-SOP-007 | 12 starter templates: Merchandising, Inventory Audit, Price Monitoring, Expiry Audit, Competitor Analysis, Planogram Audit, Product Avail… | M | §25 | 3 | Forms | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-OFF-001 | Offline allowed: view booked tasks, view SOP, fill forms, capture photos, store location/time provisionally, encrypted local storage (SQL… | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Implemented + tested |
 | REQ-OFF-002 | Offline forbidden: accept new tasks, final approval, final financial confirmation. | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Specified |
-| REQ-OFF-003 | Sync engine: outbox queue, retries with backoff, idempotency keys, conflict resolution (server wins for state; client data merged per fie… | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Specified |
+| REQ-OFF-003 | Sync engine: outbox queue, retries with backoff, idempotency keys, conflict resolution (server wins for state; client data merged per fie… | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Implemented |
 | REQ-OFF-004 | UI clearly distinguishes provisional (device) vs server-confirmed records. | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Specified |
-| REQ-OFF-005 | Offline check-in records are provisional and must be validated server-side on sync (time skew bounds, location, signed QR). | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Specified |
-| REQ-REV-001 | Actions: approve, request correction (must cite specific items + reason), reject with reason, open dispute. | P | §16 | 3 | Review | AT-27 | E2E, Feature | Specified |
-| REQ-REV-002 | Auto-approval after review window (policy default 24 h, disclosed before booking) if: evidence complete, mandatory fields complete, no op… | P | §16 | 3 | Review | AT-28 AT-29 | Concurrency, Feature | Specified |
-| REQ-REV-003 | Correction requests are limited (policy: max 2 rounds; each round restarts a shorter window, default 12 h) so they cannot hold earnings i… | P | §16 | 3 | Review | AT-58 | Feature | Specified |
-| REQ-REV-004 | Manual vs auto approval race resolved by optimistic locking on the slot's approval state; exactly one wins; tested (AT-27/28). | P | §16 | 3 | Review | AT-28 | Concurrency, Feature | Specified |
-| REQ-REV-005 | A reviewer cannot approve work they performed (REQ-TEN-006). | P | §16 | 3 | Review | AT-27 | E2E, Feature | Specified |
-| REQ-OVT-001 | Extension request with original duration, additional duration, additional pay, updated total; requires worker consent AND authorized requ… | M | §17 | 3 | Cancellation (extensions) | AT-26 | Feature | Specified |
+| REQ-OFF-005 | Offline check-in records are provisional and must be validated server-side on sync (time skew bounds, location, signed QR). | P | §32 | 3 | Sync + mobile offline | AT-25 | Feature, Mobile integration | Implemented |
+| REQ-REV-001 | Actions: approve, request correction (must cite specific items + reason), reject with reason, open dispute. | P | §16 | 3 | Review | AT-27 | E2E, Feature | Implemented + tested |
+| REQ-REV-002 | Auto-approval after review window (policy default 24 h, disclosed before booking) if: evidence complete, mandatory fields complete, no op… | P | §16 | 3 | Review | AT-28 AT-29 | Concurrency, Feature | Implemented + tested |
+| REQ-REV-003 | Correction requests are limited (policy: max 2 rounds; each round restarts a shorter window, default 12 h) so they cannot hold earnings i… | P | §16 | 3 | Review | AT-58 | Feature | Implemented + tested |
+| REQ-REV-004 | Manual vs auto approval race resolved by optimistic locking on the slot's approval state; exactly one wins; tested (AT-27/28). | P | §16 | 3 | Review | AT-28 | Concurrency, Feature | Implemented + tested |
+| REQ-REV-005 | A reviewer cannot approve work they performed (REQ-TEN-006). | P | §16 | 3 | Review | AT-27 | E2E, Feature | Implemented + tested |
+| REQ-OVT-001 | Extension request with original duration, additional duration, additional pay, updated total; requires worker consent AND authorized requ… | M | §17 | 3 | Cancellation (extensions) | AT-26 | Feature | Implemented + tested |
 | REQ-OVT-002 | No unilateral change to pay/duration after booking. | P | §17 | 2 | Cancellation (extensions) | AT-26 | Feature | Implemented + tested |
-| REQ-CAN-001 | Cancellation policy engine: versioned rule sets keyed by who cancels (worker/requester/platform), timing bucket (early/late/after arrival… | P | §17 | 3 | Cancellation | AT-50 | Feature | Specified |
-| REQ-CAN-002 | No-show detection: no check-in by start + grace (policy) → `no_show` pending confirmation by site/requester; worker can contest. | P | §17 | 3 | Cancellation | AT-50 | Feature | Specified |
+| REQ-CAN-001 | Cancellation policy engine: versioned rule sets keyed by who cancels (worker/requester/platform), timing bucket (early/late/after arrival… | P | §17 | 3 | Cancellation | AT-50 | Feature | Implemented + tested |
+| REQ-CAN-002 | No-show detection: no check-in by start + grace (policy) → `no_show` pending confirmation by site/requester; worker can contest. | P | §17 | 3 | Cancellation | AT-50 | Feature | Implemented + tested |
 | REQ-CAN-003 | Exceptions and appeals route into Dispute Center. | M | §17 | 3 | Cancellation | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-CAN-004 | Cancellation releases budget and credit reservations according to rules (REQ-BIL-007). | P | §17 | 3 | Cancellation | AT-50 | Feature | Specified |
 | REQ-FIN-001 | On approval, create exactly one worker receivable per slot (agreed + approved overtime + cancellation compensation as separate lines). | P | §18 | 4 | Receivables | AT-30 | Feature, Unit | Specified |
@@ -175,7 +175,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-DSP-001 | Dispute types: attendance, quality, payment, cancellation, overtime, rating appeal, safety. | M | §30 | 6 | Disputes | AT-33 | Feature | Specified |
 | REQ-DSP-002 | Lifecycle: open → typed → evidence → clarifications → assigned → review → decision → enforcement → closed → appeal (if allowed). | M | §30 | 6 | Disputes | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-DSP-003 | Evidence and financial/history records immutable; corrections are new records referencing originals. | P | §30 | 3-6 | Disputes | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-DSP-004 | Open dispute blocks auto-approval and pauses due-date overdue flags for disputed amount. | P | §30 | 3 | Disputes | AT-29 | Feature | Specified |
+| REQ-DSP-004 | Open dispute blocks auto-approval and pauses due-date overdue flags for disputed amount. | P | §30 | 3 | Disputes | AT-29 | Feature | Tested |
 | REQ-RSK-001 | Risk Center signals: suspicious location, duplicate/similar photos, duplicate accounts, device integrity, repeated no-shows, repeated lat… | M | §31 | 6 | Risk | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-RSK-002 | Hard rule violations auto-blocked; suspicious cases go to human review; no financial penalty or permanent ban from an unconfirmed automat… | P | §31 | 6 | Risk | AT-59 | Feature | Specified |
 | REQ-RSK-003 | Risk case management with assignment, notes, outcome, audit. | M | §31 | 6 | Risk | — | Unit/Feature (to be written in phase) | Specified |

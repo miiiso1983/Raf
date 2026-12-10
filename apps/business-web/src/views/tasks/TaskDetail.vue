@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import QRCode from 'qrcode'
 import { useRouter } from 'vue-router'
-import { StatePanel, StatusChip, formatDateTime, formatIQD, get, post, put, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
+import { StatePanel, StatusChip, formatDateTime, formatIQD, get, localized, post, put, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
 import { OPEN_STATES, type TaskFull, type WorkerPublic } from './types'
 
 interface Applicant { id: string; status: string; note: string | null; match_score: number; worker: WorkerPublic }
@@ -17,6 +18,25 @@ const favorites = useResource(() => get<{ data: WorkerPublic[] }>(`/organization
 const action = useAction()
 const warnings = ref<string[]>([])
 const cancelDialog = ref<HTMLDialogElement>()
+const qrDialog = ref<HTMLDialogElement>()
+const qrImage = ref('')
+const qrLeft = ref(0)
+let qrTimer: ReturnType<typeof setInterval> | undefined
+/** Site screen: the code rotates every 30 s, so a photo of it is useless after a minute (REQ-ATT-004). */
+async function refreshQr() {
+  const r = await get<{ token: string; expires_in: number }>(`${base.value}/check-in-qr`)
+  qrImage.value = await QRCode.toDataURL(r.token, { width: 280, margin: 1 })
+  qrLeft.value = r.expires_in
+}
+async function showQr() {
+  await refreshQr()
+  qrDialog.value?.showModal()
+  qrTimer = setInterval(() => (--qrLeft.value <= 0 ? void refreshQr() : undefined), 1000)
+}
+function closeQr() {
+  clearInterval(qrTimer)
+  qrDialog.value?.close()
+}
 const cancelReason = ref('')
 const offerWorker = ref('')
 const key = () => ({ 'Idempotency-Key': crypto.randomUUID() })
@@ -66,6 +86,7 @@ const favorite = async (workerId: string) => {
         <div class="rg-row">
           <button v-if="task.posting_status === 'draft' && can('tasks.publish')" class="rg-btn rg-btn-primary" :disabled="action.busy.value" @click="publish">{{ t('task.publish') }}</button>
           <button v-if="can('tasks.create_draft')" class="rg-btn rg-btn-secondary" :disabled="action.busy.value" @click="duplicate">{{ t('task.duplicate') }}</button>
+          <button v-if="['published', 'filled', 'in_execution'].includes(task.posting_status) && task.booked_count && can('attendance.site_approve')" class="rg-btn rg-btn-secondary" @click="showQr">{{ t('work.show_qr') }}</button>
           <button v-if="open && can('tasks.cancel')" class="rg-btn rg-btn-secondary" @click="cancelDialog?.showModal()">{{ t('task.cancel') }}</button>
         </div>
       </div>
@@ -82,6 +103,7 @@ const favorite = async (workerId: string) => {
           <dt>{{ t('task.method') }}</dt><dd>{{ t(`task.method.${task.assignment_method}`) }}</dd>
           <dt>{{ t('task.payment_term') }}</dt><dd>{{ t(`task.payment_term.${task.payment_term}`) }}<template v-if="task.payment_term_days"> ({{ task.payment_term_days }})</template></dd>
           <template v-if="task.sop_summary"><dt>{{ t('task.sop') }}</dt><dd>{{ task.sop_summary }}</dd></template>
+          <template v-if="task.sop_template"><dt>{{ t('task.sop_template') }}</dt><dd>{{ localized(task.sop_template.name, locale) }} (v{{ task.sop_template.version }})</dd></template>
           <template v-if="task.cancel_reason"><dt>{{ t('common.reason') }}</dt><dd>{{ task.cancel_reason }}</dd></template>
         </dl>
         <p class="rg-muted">{{ t('task.money_note') }}</p>
@@ -92,13 +114,18 @@ const favorite = async (workerId: string) => {
         <p class="rg-row"><StatusChip v-for="s in task.slots" :key="s.id" :status="s.status" /></p>
         <StatePanel :loading="false" :error="null" :empty="!task.assignments.length">
           <table class="rg-table">
-            <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('member.phone') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
+            <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('member.phone') }}</th><th>{{ t('common.status') }}</th><th>{{ t('work.progress') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
             <tbody>
               <tr v-for="a in task.assignments" :key="a.id">
                 <td :data-label="t('common.name')">{{ a.worker.name }}</td>
                 <td :data-label="t('member.phone')" dir="ltr">{{ a.worker.phone ?? '—' }}</td>
                 <td :data-label="t('common.status')"><StatusChip :status="a.status" /></td>
-                <td :data-label="t('common.actions')">
+                <td :data-label="t('work.progress')">
+                  <StatusChip v-if="a.execution_status" :status="a.execution_status" />
+                  <StatusChip v-if="a.review_status && a.review_status !== 'not_submitted'" :status="a.review_status" />
+                </td>
+                <td :data-label="t('common.actions')" class="rg-row">
+                  <RouterLink v-if="a.execution_status" class="rg-btn rg-btn-secondary" :to="{ name: 'work', params: { org, task: task.id, assignment: a.id } }">{{ t('work.open') }}</RouterLink>
                   <button v-if="can('favorites.manage') && !favorites.data.value?.data.some((f) => f.id === a.worker.id)" class="rg-btn rg-btn-secondary" @click="favorite(a.worker.id)">☆ {{ t('task.add_favorite') }}</button>
                 </td>
               </tr>
@@ -152,6 +179,13 @@ const favorite = async (workerId: string) => {
           <button class="rg-btn rg-btn-primary" :disabled="action.busy.value">{{ t('task.send_offer') }}</button>
         </form>
       </section>
+
+      <dialog ref="qrDialog" class="rg-dialog" aria-labelledby="qr-title" @cancel="closeQr">
+        <h2 id="qr-title">{{ t('work.show_qr') }}</h2>
+        <img :src="qrImage" :alt="t('work.qr_alt')" width="280" height="280" />
+        <p class="rg-muted">{{ t('work.qr_hint') }} ({{ qrLeft }})</p>
+        <button class="rg-btn rg-btn-secondary" type="button" @click="closeQr">{{ t('common.cancel') }}</button>
+      </dialog>
 
       <dialog ref="cancelDialog" class="rg-dialog" aria-labelledby="cancel-title">
         <form @submit.prevent="cancel">

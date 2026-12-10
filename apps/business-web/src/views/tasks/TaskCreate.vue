@@ -14,13 +14,14 @@ const { can } = useSession()
 const router = useRouter()
 const serviceTypes = useResource(() => get<{ data: Named[] }>('/meta/service-types'))
 const skills = useResource(() => get<{ data: Named[] }>('/meta/skills'))
+const templates = useResource(() => get<{ data: { id: string; name: Record<string, string>; scope: string; latest_version: unknown }[] }>(`/organizations/${props.org}/sop-templates`))
 const branches = useResource(() => get<{ data: Branch[] }>(`/organizations/${props.org}/branches`))
 const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
 
 const form = reactive({
   title: '', service_type: '', description: '', where: 'branch' as 'branch' | 'point', branch_id: '', lat: '', lng: '', governorate_code: '', address: '',
   date: tomorrow, start: '09:00', end: '13:00', required_workers: 1, pay: 25000, assignment_method: 'instant', payment_term: 'end_of_day', payment_term_days: 7,
-  is_urgent: false, required_skills: [] as string[], min_experience_years: 0, sop_summary: '',
+  is_urgent: false, sop_template_id: '', requires_site_approval: false, required_skills: [] as string[], min_experience_years: 0, sop_summary: '',
   repeat: false, weekdays: [] as number[], end_date: '',
 })
 const action = useAction()
@@ -33,7 +34,7 @@ function taskBody() {
     ...(form.where === 'branch' ? { branch_id: form.branch_id } : { location: { lat: Number(form.lat), lng: Number(form.lng) }, governorate_code: form.governorate_code }),
     address: form.address || null, required_workers: form.required_workers, pay_per_worker_iqd: form.pay, assignment_method: form.assignment_method,
     payment_term: form.payment_term, payment_term_days: form.payment_term === 'custom_days' ? form.payment_term_days : null,
-    is_urgent: form.is_urgent, required_skills: form.required_skills, min_experience_years: form.min_experience_years || null, sop_summary: form.sop_summary || null,
+    is_urgent: form.is_urgent, sop_template_id: form.sop_template_id || null, requires_site_approval: form.requires_site_approval, required_skills: form.required_skills, min_experience_years: form.min_experience_years || null, sop_summary: form.sop_summary || null,
   }
 }
 
@@ -135,6 +136,14 @@ async function save(publish: boolean) {
       <label v-for="s in skills.data.value?.data ?? []" :key="s.key"><input v-model="form.required_skills" type="checkbox" :value="s.key" />{{ localized(s.name, locale) }}</label>
     </fieldset>
     <div class="rg-field"><label for="texp">{{ t('task.min_experience') }}</label><input id="texp" v-model.number="form.min_experience_years" type="number" min="0" max="50" class="rg-input rg-num" /></div>
+    <div class="rg-field">
+      <label for="tsopt">{{ t('task.sop_template') }}</label>
+      <select id="tsopt" v-model="form.sop_template_id" class="rg-select">
+        <option value="">{{ t('task.no_template') }}</option>
+        <option v-for="x in (templates.data.value?.data ?? []).filter((x) => x.latest_version)" :key="x.id" :value="x.id">{{ localized(x.name, locale) }}{{ x.scope === 'organization' ? ' ★' : '' }}</option>
+      </select>
+    </div>
+    <label class="rg-row"><input v-model="form.requires_site_approval" type="checkbox" />{{ t('task.requires_site_approval') }}</label>
     <div class="rg-field"><label for="tsop">{{ t('task.sop') }}</label><textarea id="tsop" v-model="form.sop_summary" class="rg-textarea" maxlength="2000" /></div>
     <div class="rg-field"><label for="tdesc">{{ t('task.description') }}</label><textarea id="tdesc" v-model="form.description" class="rg-textarea" maxlength="5000" /></div>
 

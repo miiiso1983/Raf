@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../l10n/strings.dart';
 import '../shell/status_chip.dart';
 import 'market_format.dart';
+import '../field/work_screen.dart';
 import 'task_screen.dart';
 
 /// Offers waiting for an answer, then the worker's bookings in time order (REQ-ASG-012).
@@ -131,7 +132,17 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
                     child: ListTile(
                       title: Text((a['task'] as Map)['title'] as String),
                       subtitle: Text(when(context, a['starts_at'] as String, a['ends_at'] as String)),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TaskScreen(taskId: (a['task'] as Map)['id'] as String))),
+                      onTap: () async {
+                        // Active and finished bookings open the field-work screen; cancelled ones show the task.
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ['active', 'completed', 'no_show'].contains(a['status'])
+                                ? WorkScreen(assignmentId: a['id'] as String)
+                                : TaskScreen(taskId: (a['task'] as Map)['id'] as String),
+                          ),
+                        );
+                        _reload();
+                      },
                       trailing: a['status'] == 'active'
                           ? TextButton(key: Key('cancel-${a['id']}'), onPressed: () => _cancel(a), child: Text(tr(context, 'market.cancel_booking')))
                           : StatusChip(a['status'] as String),

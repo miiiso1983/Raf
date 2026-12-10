@@ -4,6 +4,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Phase 3 (Field Operations), 2026-12-11
+- Check-in by GPS geofence, rotating QR code or supervisor; site approval; risk signals that survive refused requests.
+- Work templates (12 platform templates), versioned and frozen per booking; forms with conditional fields and alerts.
+- Private photo evidence with signed links, SHA-256 and dHash duplicate detection.
+- Review: approve, correction rounds, reject, auto-approval; extensions; no-shows; cancellation buckets.
+- Business web: work review, templates, check-in QR. Worker app: work screen with offline outbox.
+- OpenAPI 0.4.0 (111 routes).
+
+### Fixed — Phase 3
+- Review page showed raw alert keys.
+
 ### Added — Phase 2 (Task Marketplace), 2026-12-11
 - Task engine: single, group, urgent, route, recurring schedules and campaigns; drafts, publish, duplicate, cancel; pay/time locked after the first booking.
 - Assignment: instant booking, applications with selection, direct offers, waitlist; terms snapshot with hash; Idempotency-Key on every booking mutation.
