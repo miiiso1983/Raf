@@ -79,7 +79,8 @@ void main() {
               {'key': 'worker', 'type': 'worker', 'name': null, 'verification_status': 'profile_incomplete'},
             ])),
           '/api/v1/me/verification' => json({'status': 'profile_incomplete', 'documents': ['national_id_front'], 'can_book': false, 'last_decision': null}),
-          _ => json({}, 404),
+          '/api/v1/tasks/feed' => json({'data': []}),
+          _ => json({'data': []}),
         }));
     final store = MemoryTokenStore();
     await store.write('token', 'tok');
@@ -87,12 +88,14 @@ void main() {
     await session.restore();
     await tester.pumpWidget(RafGoApp(session: session));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('حسابي'));
+    await tester.pumpAndSettle();
 
     expect(find.text('الملف غير مكتمل'), findsOneWidget);
     expect(find.text('لا يمكنك حجز المهام قبل اكتمال التوثيق.'), findsOneWidget);
     expect(find.byKey(const Key('submit-verification')), findsOneWidget);
 
-    await tester.tap(find.text('English'));
+    await tester.tap(find.text('English').hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Profile incomplete'), findsOneWidget);
     expect(api.locale, 'en');
@@ -111,5 +114,63 @@ void main() {
     expect(find.text('الرافدين'), findsOneWidget);
     expect(find.text('موثّق'), findsOneWidget);
     expect(api.context, 'org:01ABC');
+  });
+
+  testWidgets('worker books from the feed: terms shown, terms hash and Idempotency-Key sent', (tester) async {
+    final task = {
+      'id': '01TASK', 'type': 'single', 'title': 'ترتيب رفوف المشروبات', 'is_urgent': true,
+      'organization': {'name': {'ar': 'الرافدين', 'en': 'Rafidain'}, 'verified': true},
+      'address': 'الكرادة', 'starts_at': '2026-12-12T06:00:00+00:00', 'ends_at': '2026-12-12T10:00:00+00:00',
+      'pay_per_worker_iqd': 25000, 'open_slots': 2, 'assignment_method': 'instant', 'distance_m': 850, 'eligible': true, 'ineligible_reason': null,
+    };
+    var booked = false;
+    late http.Request bookReq;
+    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient((r) async {
+      switch ('${r.method} ${r.url.path}') {
+        case 'GET /api/v1/me':
+          return json(me(contexts: [{'key': 'worker', 'type': 'worker', 'name': null, 'verification_status': 'verified'}]));
+        case 'GET /api/v1/tasks/feed':
+          return json({'data': [task]});
+        case 'GET /api/v1/me/verification':
+          return json({'status': 'verified', 'documents': [], 'can_book': true, 'last_decision': null});
+        case 'GET /api/v1/tasks/01TASK':
+          return json({...task, 'description': null, 'sop_summary': 'صوّر الرف قبل وبعد', 'my_assignment': booked ? {'id': '01A', 'status': 'active'} : null, 'my_application': null, 'on_waitlist': false, 'site_contact': null});
+        case 'GET /api/v1/tasks/01TASK/terms':
+          return json({'terms': {'pay_per_worker_iqd': 25000, 'payment_term': 'end_of_day', 'payment_term_days': null, 'money_handling': 'direct_between_parties'}, 'terms_hash': 'h' * 64});
+        case 'POST /api/v1/tasks/01TASK/bookings':
+          bookReq = r;
+          booked = true;
+          return json({'id': '01A', 'status': 'active'}, 201);
+        default:
+          return json({'data': []});
+      }
+    }));
+    final store = MemoryTokenStore();
+    await store.write('token', 'tok');
+    final session = Session(api: api, store: store);
+    await session.restore();
+    await tester.pumpWidget(RafGoApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ترتيب رفوف المشروبات'), findsOneWidget);
+    expect(find.text('25,000 د.ع'), findsOneWidget);
+    expect(find.text('850 م'), findsOneWidget);
+    await tester.tap(find.text('ترتيب رفوف المشروبات'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الدفع نهاية يوم الاعتماد'), findsOneWidget);
+    expect(find.textContaining('رف غو لا تستلم ولا تحوّل أي مبالغ'), findsOneWidget);
+    final book = find.byKey(const Key('book'));
+    await tester.scrollUntilVisible(book, 100);
+    expect(tester.widget<FilledButton>(book).onPressed, isNull);   // must accept the terms first
+    await tester.tap(find.byKey(const Key('agree-terms')));
+    await tester.pump();
+    await tester.tap(book);
+    await tester.pumpAndSettle();
+
+    expect(jsonDecode(bookReq.body), {'terms_hash': 'h' * 64});
+    expect(bookReq.headers['Idempotency-Key'], matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+    expect(bookReq.headers['X-RafGo-Context'], 'worker');
+    expect(find.text('أنت محجوز في هذه المهمة.'), findsOneWidget);
   });
 }

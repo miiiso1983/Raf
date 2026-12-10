@@ -12,13 +12,16 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (Color color, IconData icon) = switch (status) {
-      'verified' => (dark ? RafGoColors.statusSuccessDark : RafGoColors.statusSuccess, Icons.verified),
-      'rejected' || 'suspended' => (dark ? RafGoColors.statusDangerDark : RafGoColors.statusDanger, Icons.block),
+      'verified' || 'active' || 'completed' || 'selected' => (dark ? RafGoColors.statusSuccessDark : RafGoColors.statusSuccess, Icons.verified),
+      'rejected' || 'suspended' || 'cancelled' || 'no_show' => (dark ? RafGoColors.statusDangerDark : RafGoColors.statusDanger, Icons.block),
       _ => (dark ? RafGoColors.statusWarningDark : RafGoColors.statusWarning, Icons.schedule),
     };
     return Chip(
       avatar: Icon(icon, color: color, size: 18),
-      label: Text(tr(context, 'status.$status'), style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+      label: Text(
+        tr(context, 'status.$status'),
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+      ),
       side: BorderSide(color: color),
     );
   }

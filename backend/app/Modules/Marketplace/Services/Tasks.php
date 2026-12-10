@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Modules\Marketplace\Services;
+
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Marketplace\Models\Task;
+use App\Modules\Marketplace\Models\TaskSlot;
+use App\Modules\Settings\Services\Settings;
+use App\Modules\Shared\Support\DomainError;
+use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Tenancy\Models\OrganizationMembership;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/** Task drafting and the posting state machine (REQ-TSK-001..008, TASK_LIFECYCLE §2). */
+class Tasks
+{
+    /** Fields that may change only while no slot is booked (REQ-TSK-008, REQ-OVT-002). */
+    public const LOCKED_AFTER_BOOKING = ['pay_per_worker_iqd', 'starts_at', 'ends_at', 'payment_term', 'payment_term_days'];
+
+    public function __construct(private Settings $settings, private AuditLogger $audit) {}
+
+    /**
+     * @param  array  $data  validated fields; location resolved from `retail_location_id`, `branch_id` or `location`
+     */
+    public function createDraft(array $data, OrganizationMembership $by, string $type = 'single', array $links = []): Task
+    {
+        return DB::transaction(function () use ($data, $by, $type, $links) {
+            $task = new Task(array_merge($this->attributes($data, $by->organization_id), $links, [
+                'type' => $type === 'single' && ($data['required_workers'] ?? 1) > 1 ? 'group' : $type,
+                'created_by_membership_id' => $by->id,
+            ]));
+            $task->organization_id = $by->organization_id;
+            [$lat, $lng] = $this->resolveLocation($data, $task);
+            $task->setPoint($lat, $lng);
+            $task->save();
+            $this->syncSlots($task);
+            $this->audit->record('task.created', $task, null, ['type' => $task->type, 'title' => $task->title]);
+
+            return $task->fresh();
+        });
+    }
+
+    public function updateDraft(Task $task, array $data): Task
+    {
+        return DB::transaction(function () use ($task, $data) {
+            $locked = Task::whereKey($task->id)->lockForUpdate()->first();
+            if (! in_array($locked->posting_status, ['draft', 'published'], true)) {
+                throw DomainError::make('tasks.invalid_state', 409);
+            }
+            if ($locked->booked_count > 0 && array_intersect(array_keys($data), self::LOCKED_AFTER_BOOKING)) {
+                throw DomainError::make('tasks.locked_after_booking', 409);
+            }
+            if ($locked->posting_status === 'published' && isset($data['required_workers']) && $data['required_workers'] < $locked->booked_count) {
+                throw DomainError::make('tasks.below_booked', 409);
+            }
+            $before = $locked->only(array_keys($data));
+            $locked->fill($this->attributes($data, $locked->organization_id, partial: true));
+            if (isset($data['retail_location_id']) || isset($data['branch_id']) || isset($data['location'])) {
+                [$lat, $lng] = $this->resolveLocation($data, $locked);
+                $locked->setPoint($lat, $lng);
+            }
+            $locked->lock_version++;   // changes the terms hash, so open booking screens must refresh
+            $locked->save();
+            $this->syncSlots($locked);
+            $this->audit->record('task.updated', $locked, $before, $data);
+
+            return $locked->fresh();
+        });
+    }
+
+    /** @return array{task: Task, warnings: string[]} */
+    public function publish(Task $task): array
+    {
+        return DB::transaction(function () use ($task) {
+            $locked = Task::whereKey($task->id)->lockForUpdate()->first();
+            if ($locked->posting_status !== 'draft') {
+                throw DomainError::make('tasks.invalid_state', 409);
+            }
+            $org = Organization::find($locked->organization_id);
+            if ($org->verification_status !== 'verified') {
+                throw DomainError::make('tasks.org_not_verified', 403);
+            }
+            $cutoff = (int) $this->settings->get('booking.cutoff_before_start_min', $locked->organization_id);
+            if ($locked->starts_at->copy()->subMinutes($cutoff)->isPast()) {
+                throw DomainError::make('tasks.start_too_soon', 422, ['minutes' => $cutoff]);
+            }
+            // Budget (Phase 5) and credit (Phase 4) reservations plug in here (REQ-TSK-007).
+            DB::table('tasks')->where('id', $locked->id)->update(['posting_status' => 'published', 'published_at' => now(), 'updated_at' => now()]);
+            $this->audit->record('task.published', $locked, ['posting_status' => 'draft'], ['posting_status' => 'published']);
+
+            return ['task' => $locked->fresh(), 'warnings' => $this->warnings($locked)];
+        });
+    }
+
+    public function duplicate(Task $task, OrganizationMembership $by, ?string $startsAt, ?string $endsAt): Task
+    {
+        $data = $task->only(['title', 'service_type_id', 'description', 'branch_id', 'retail_location_id', 'address', 'governorate_id',
+            'required_workers', 'pay_per_worker_iqd', 'required_skills', 'min_experience_years', 'min_rating', 'allow_unrated', 'max_distance_m',
+            'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent']);
+        $point = $task->point();
+        $data['location'] = $point;
+        $data['starts_at'] = $startsAt ?? $task->starts_at->toIso8601String();
+        $data['ends_at'] = $endsAt ?? $task->ends_at->toIso8601String();
+
+        // Copies become standalone single/group drafts; campaign, route and recurring links are not copied.
+        return $this->createDraft($data, $by);
+    }
+
+    /** Soft checks shown to the requester but never blocking (OD-15: soft floor only). */
+    public function warnings(Task $task): array
+    {
+        $floor = (int) $this->settings->get('tasks.min_pay_per_hour_iqd', $task->organization_id);
+        $hours = max(1, $task->durationMinutes()) / 60;
+
+        return $floor > 0 && $task->pay_per_worker_iqd / $hours < $floor ? ['pay_below_floor'] : [];
+    }
+
+    /** Keeps one slot row per required worker while nothing is booked or held beyond the new count. */
+    public function syncSlots(Task $task): void
+    {
+        $existing = TaskSlot::where('task_id', $task->id)->orderBy('slot_no')->get();
+        for ($n = $existing->count() + 1; $n <= $task->required_workers; $n++) {
+            TaskSlot::create(['task_id' => $task->id, 'slot_no' => $n, 'execution_status' => 'open']);
+        }
+        foreach ($existing->where('slot_no', '>', $task->required_workers) as $slot) {
+            if ($slot->execution_status !== 'open') {
+                throw DomainError::make('tasks.below_booked', 409);
+            }
+            $slot->delete();
+        }
+    }
+
+    private function attributes(array $d, int $orgId, bool $partial = false): array
+    {
+        $map = [];
+        foreach (['title', 'description', 'address', 'required_workers', 'pay_per_worker_iqd', 'required_skills', 'min_experience_years', 'min_rating',
+            'allow_unrated', 'max_distance_m', 'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent'] as $k) {
+            if (array_key_exists($k, $d)) {
+                $map[$k] = $d[$k];
+            }
+        }
+        // An explicit null on a column with a default means "no requirement" (found by the browser smoke test).
+        foreach (['min_experience_years' => 0, 'allow_unrated' => true, 'is_urgent' => false] as $k => $default) {
+            if (array_key_exists($k, $map) && $map[$k] === null) {
+                $map[$k] = $default;
+            }
+        }
+        if (isset($d['service_type'])) {
+            $map['service_type_id'] = DB::table('service_types')->where('key', $d['service_type'])->value('id');
+        } elseif (isset($d['service_type_id'])) {
+            $map['service_type_id'] = $d['service_type_id'];
+        }
+        foreach (['starts_at', 'ends_at'] as $k) {
+            if (isset($d[$k])) {
+                $map[$k] = Carbon::parse($d[$k])->utc();
+            }
+        }
+        if (array_key_exists('branch_id', $d)) {
+            $map['branch_id'] = $d['branch_id'] === null ? null : (is_int($d['branch_id']) ? $d['branch_id']
+                : DB::table('branches')->where(['ulid' => $d['branch_id'], 'organization_id' => $orgId])->value('id') ?? throw DomainError::make('tasks.invalid_branch', 422));
+        }
+        if (array_key_exists('retail_location_id', $d)) {
+            $map['retail_location_id'] = $d['retail_location_id'] === null ? null : (is_int($d['retail_location_id']) ? $d['retail_location_id']
+                : DB::table('retail_locations')->where('ulid', $d['retail_location_id'])->whereNull('merged_into_id')->value('id') ?? throw DomainError::make('tasks.invalid_location', 422));
+        }
+        if (isset($d['governorate_id'])) {
+            $map['governorate_id'] = $d['governorate_id'];
+        }
+
+        return $map;
+    }
+
+    /** Location precedence: retail location → branch → explicit point. Governorate follows the location. */
+    private function resolveLocation(array $d, Task $task): array
+    {
+        if ($task->retail_location_id) {
+            $r = DB::table('retail_locations')->where('id', $task->retail_location_id)->selectRaw('governorate_id, address, ST_Latitude(location) lat, ST_Longitude(location) lng')->first();
+            $task->governorate_id = $r->governorate_id;
+            $task->address ??= $r->address;
+
+            return [(float) $r->lat, (float) $r->lng];
+        }
+        if ($task->branch_id) {
+            $b = DB::table('branches')->where('id', $task->branch_id)->selectRaw('governorate_id, address, ST_Latitude(location) lat, ST_Longitude(location) lng')->first();
+            $task->governorate_id = $b->governorate_id;
+            $task->address ??= $b->address;
+
+            return [(float) $b->lat, (float) $b->lng];
+        }
+        if (! isset($d['location']['lat'], $d['location']['lng'])) {
+            throw DomainError::make('tasks.location_required', 422);
+        }
+        if (isset($d['governorate_code'])) {
+            $task->governorate_id = DB::table('governorates')->where('code', $d['governorate_code'])->value('id');
+        }
+        if (! $task->governorate_id) {
+            throw DomainError::make('tasks.location_required', 422);
+        }
+
+        return [(float) $d['location']['lat'], (float) $d['location']['lng']];
+    }
+}

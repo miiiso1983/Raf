@@ -32,10 +32,18 @@ class SettingsSeeder extends Seeder
         'booking.offer_expiry_min' => [120, 'int', 'proposed', 'booking', true, false],
         'booking.selection_hold_min' => [60, 'int', 'proposed', 'booking', true, false],
         'booking.waitlist_hold_min' => [10, 'int', 'proposed', 'booking', false, false],
+        'booking.cutoff_before_start_min' => [30, 'int', 'proposed', 'booking', true, false],
+        // BUSINESS_RULES §6 (OD-16). Hours before start → effect; compensation is a % of the slot pay, recorded as a receivable line in Phase 4.
+        'cancellation.policy' => [[
+            'worker' => [['min_notice_h' => 24, 'reliability' => 'none'], ['min_notice_h' => 2, 'reliability' => 'minor'], ['min_notice_h' => 0, 'reliability' => 'major']],
+            'requester' => [['min_notice_h' => 24, 'compensation_pct' => 0], ['min_notice_h' => 2, 'compensation_pct' => 25], ['min_notice_h' => 0, 'compensation_pct' => 50]],
+        ], 'json', 'proposed', 'booking', false, true],
         // Matching
         'matching.waves' => [[[0, 1000], [5, 3000], [10, 5000], [20, 10000], [30, null]], 'json', 'proposed', 'matching', false, false],
         'matching.new_worker_prior' => ['4.0', 'decimal', 'proposed', 'matching', false, false],
         'matching.exploration_share' => ['0.20', 'decimal', 'proposed', 'matching', false, false],
+        'matching.urgent_wave_factor' => ['0.50', 'decimal', 'proposed', 'matching', false, false],
+        'matching.feed_radius_m' => [15000, 'int', 'proposed', 'matching', false, false],
         'matching.weights' => [['distance' => 0.30, 'skills' => 0.20, 'availability' => 0.15, 'rating' => 0.10, 'reliability' => 0.15, 'experience' => 0.05, 'training' => 0.05], 'json', 'proposed', 'matching', false, false],
         // Attendance
         'attendance.geofence_radius_m' => [20, 'int', 'approved', 'attendance', false, false],

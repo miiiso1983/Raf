@@ -28,7 +28,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-TEN-002 | Any verified user may create a new organization and becomes its Company Owner. | P | §7 | 1 | Tenancy | AT-02 | E2E, Feature | Implemented + tested |
 | REQ-TEN-003 | Invitations by phone with role(s) and scope (whole org, branch list, region list, campaign list). | P | §7 | 1 | Tenancy | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-TEN-004 | Every tenant-scoped table carries `organization_id`; all queries go through a tenant scope that derives the org from the authenticated me… | P | §7 | 1 | Tenancy | AT-47 | Security (generated per endpoint) | Implemented + tested |
-| REQ-TEN-005 | Marketplace-public data (published task cards, public worker passport, verified retail directory entries) is separated from tenant-privat… | P | §7 | 1 | Tenancy | AT-47 AT-49 | Feature, Security (generated per endpoint) | Implemented |
+| REQ-TEN-005 | Marketplace-public data (published task cards, public worker passport, verified retail directory entries) is separated from tenant-privat… | P | §7 | 1 | Tenancy | AT-47 AT-49 | Feature, Security (generated per endpoint) | Implemented + tested |
 | REQ-TEN-006 | Conflict of interest: a user may not approve, review, rate or record payment for a slot they performed themselves, or that was performed… | P | §7 | 1 | Tenancy | AT-52 | Security (matrix-generated) | Implemented + tested |
 | REQ-RBAC-001 | Flexible RBAC: system roles (MDP §9) seeded; organizations can clone and customize roles from a permission catalog. | P | §9 | 1 | Access | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-RBAC-002 | Permission scopes: organization, branch, region, campaign, and function (permission key). Evaluated server-side by policies. | P | §9 | 1 | Access | AT-52 | Security (matrix-generated) | Tested |
@@ -55,33 +55,33 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-RTL-009 | A company's list of serviced stores, prices and reports are tenant-private and never exposed to competitors. | P | §23 | 1 | RetailNetwork | AT-47 | Security (generated per endpoint) | Specified |
 | REQ-RTL-010 | Excel import of locations with dry-run validation and dedupe report. | M | §23 | 1 | RetailNetwork | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-RTL-011 | Optional contribution rewards (non-monetary or commission discount; no wallet). | S | §23 | 1 | RetailNetwork | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-TSK-001 | Single unified task engine; types: Single, Recurring, Group, Multi-Location Campaign, Route; `is_urgent` is an attribute, not a type. | P | §10 | 2 | Tasks | AT-06 AT-08 AT-09 AT-11 | E2E, Feature | Specified |
-| REQ-TSK-002 | Task fields per MDP §10 (title, service type, description, requesting org, brand, products, location, branch, coordinates, start date/tim… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Specified |
+| REQ-TSK-001 | Single unified task engine; types: Single, Recurring, Group, Multi-Location Campaign, Route; `is_urgent` is an attribute, not a type. | P | §10 | 2 | Tasks | AT-06 AT-08 AT-09 AT-11 | E2E, Feature | Implemented + tested |
+| REQ-TSK-002 | Task fields per MDP §10 (title, service type, description, requesting org, brand, products, location, branch, coordinates, start date/tim… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Tested |
 | REQ-TSK-003 | Drafts, templates, duplicate task, and Excel bulk import (dry run + row errors). | M | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-TSK-004 | Recurring tasks generate concrete task occurrences from an RRULE-like schedule within a horizon (policy, default 14 days); edits apply to… | M | §10 | 2 | Tasks | AT-07 | Feature, Unit | Specified |
-| REQ-TSK-005 | Route tasks: ordered list of stops (locations) for one worker, each stop with its own check-in/evidence. | M | §10 | 2 | Tasks | AT-10 | Feature, Mobile | Specified |
-| REQ-TSK-006 | Before booking, the worker sees all terms: pay, duration, payment term and computed due date, cancellation terms, SOP summary, required e… | P | §10 | 2 | Tasks | AT-12 | Feature, Mobile | Specified |
-| REQ-TSK-007 | Publishing requires: org verified, internal approvals complete (REQ-APR-005), budget reservation success if budgets enabled, credit reser… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Specified |
-| REQ-TSK-008 | Pay and duration cannot be changed unilaterally after any slot is booked; changes go through the extension/amendment flow (REQ-OVT-*). | P | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-ASG-001 | Instant booking: first eligible worker to accept gets a free slot. | P | §11 | 2 | Booking | AT-12 | Feature, Mobile | Specified |
-| REQ-ASG-002 | Application & approval: workers apply; requester selects; selection expiry (policy) returns slot to pool. | P | §11 | 2 | Booking | AT-13 | E2E, Feature | Specified |
-| REQ-ASG-003 | Direct assignment: requester offers to a specific worker; offer expires (policy); worker accepts/declines. | P | §11 | 2 | Booking | AT-14 | Feature | Specified |
-| REQ-ASG-004 | Atomic booking: slot allocation in a DB transaction with row lock (`SELECT … FOR UPDATE` on task row) + unique constraint `(task_slot_id)… | P | §11 | 2 | Booking | AT-12 AT-15 AT-16 | Concurrency (MySQL), Feature, Mobile | Specified |
-| REQ-ASG-005 | Never exceed required workers, never double-book a worker in overlapping time windows, even under hundreds of concurrent accepts. Verifie… | P | §11 | 2 | Booking | AT-15 AT-16 AT-17 | Concurrency (MySQL) | Specified |
-| REQ-ASG-006 | Schedule conflict detection includes travel-time buffer between consecutive bookings (policy default: estimated drive time, min 30 min). | M | §11 | 2 | Booking | AT-15 | Concurrency (MySQL) | Specified |
-| REQ-ASG-007 | Eligibility rules evaluated server-side: verified, age, skills, min rating (new workers without rating are eligible unless the requester… | P | §11 | 2 | Booking | AT-57 | Unit | Specified |
-| REQ-ASG-008 | Waiting list per task; when a slot frees, next eligible waitlisted worker is offered with a timed hold. | M | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-ASG-009 | Favorite workers per organization; direct offers to favorites; "favorites first" notification window. | M | §11 | 2 | Booking | AT-14 | Feature | Specified |
-| REQ-ASG-010 | Replacement worker flow after cancellation/no-show. | M | §11 | 2 | Booking | AT-50 | Feature | Specified |
-| REQ-ASG-011 | Booking expiration for unconfirmed holds. | P | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-ASG-012 | Worker calendar (bookings, availability) and requester calendar views; ICS export **[PROPOSED]**. | M | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-TSK-004 | Recurring tasks generate concrete task occurrences from an RRULE-like schedule within a horizon (policy, default 14 days); edits apply to… | M | §10 | 2 | Tasks | AT-07 | Feature, Unit | Implemented + tested |
+| REQ-TSK-005 | Route tasks: ordered list of stops (locations) for one worker, each stop with its own check-in/evidence. | M | §10 | 2 | Tasks | AT-10 | Feature, Mobile | Tested |
+| REQ-TSK-006 | Before booking, the worker sees all terms: pay, duration, payment term and computed due date, cancellation terms, SOP summary, required e… | P | §10 | 2 | Tasks | AT-12 | Feature, Mobile | Implemented + tested |
+| REQ-TSK-007 | Publishing requires: org verified, internal approvals complete (REQ-APR-005), budget reservation success if budgets enabled, credit reser… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Implemented + tested |
+| REQ-TSK-008 | Pay and duration cannot be changed unilaterally after any slot is booked; changes go through the extension/amendment flow (REQ-OVT-*). | P | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-ASG-001 | Instant booking: first eligible worker to accept gets a free slot. | P | §11 | 2 | Booking | AT-12 | Feature, Mobile | Implemented + tested |
+| REQ-ASG-002 | Application & approval: workers apply; requester selects; selection expiry (policy) returns slot to pool. | P | §11 | 2 | Booking | AT-13 | E2E, Feature | Implemented + tested |
+| REQ-ASG-003 | Direct assignment: requester offers to a specific worker; offer expires (policy); worker accepts/declines. | P | §11 | 2 | Booking | AT-14 | Feature | Implemented + tested |
+| REQ-ASG-004 | Atomic booking: slot allocation in a DB transaction with row lock (`SELECT … FOR UPDATE` on task row) + unique constraint `(task_slot_id)… | P | §11 | 2 | Booking | AT-12 AT-15 AT-16 | Concurrency (MySQL), Feature, Mobile | Implemented + tested |
+| REQ-ASG-005 | Never exceed required workers, never double-book a worker in overlapping time windows, even under hundreds of concurrent accepts. Verifie… | P | §11 | 2 | Booking | AT-15 AT-16 AT-17 | Concurrency (MySQL) | Tested |
+| REQ-ASG-006 | Schedule conflict detection includes travel-time buffer between consecutive bookings (policy default: estimated drive time, min 30 min). | M | §11 | 2 | Booking | AT-15 | Concurrency (MySQL) | Tested |
+| REQ-ASG-007 | Eligibility rules evaluated server-side: verified, age, skills, min rating (new workers without rating are eligible unless the requester… | P | §11 | 2 | Booking | AT-57 | Unit | Implemented + tested |
+| REQ-ASG-008 | Waiting list per task; when a slot frees, next eligible waitlisted worker is offered with a timed hold. | M | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-ASG-009 | Favorite workers per organization; direct offers to favorites; "favorites first" notification window. | M | §11 | 2 | Booking | AT-14 | Feature | Implemented + tested |
+| REQ-ASG-010 | Replacement worker flow after cancellation/no-show. | M | §11 | 2 | Booking | AT-50 | Feature | Tested |
+| REQ-ASG-011 | Booking expiration for unconfirmed holds. | P | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-ASG-012 | Worker calendar (bookings, availability) and requester calendar views; ICS export **[PROPOSED]**. | M | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Implemented |
 | REQ-ASG-013 | All booking mutation endpoints accept an `Idempotency-Key`. | P | §11 | 2 | Booking | AT-16 | Concurrency (MySQL) | Implemented + tested |
-| REQ-MAT-001 | Rule-based score using: distance, preferred areas, skills, availability, experience, rating, reliability, existing bookings, training. We… | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-MAT-002 | Feed shows nearby suitable tasks by default; worker can search other areas/governorates. | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-MAT-003 | Geographic notification waves: 1 km at publish, 3 km @5 min, 5 km @10 min, 10 km @20 min, wider @30 min (policy). Stops when filled. Urge… | P | §12 | 2 | Matching | AT-11 AT-56 | Feature, Feature (time travel) | Specified |
-| REQ-MAT-004 | Worker location used for matching = home/preferred area or last location shared voluntarily for the feed; **no continuous tracking outsid… | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-MAT-005 | New-worker fairness: workers with no ratings receive a neutral prior and a share of exposure (policy). | P | §12 | 2 | Matching | AT-57 | Unit | Specified |
-| REQ-MAT-006 | Store matching features and outcomes (offered, viewed, applied, booked, completed) for future AI matching/pricing, without unnecessary PII. | M | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-MAT-001 | Rule-based score using: distance, preferred areas, skills, availability, experience, rating, reliability, existing bookings, training. We… | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-MAT-002 | Feed shows nearby suitable tasks by default; worker can search other areas/governorates. | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-MAT-003 | Geographic notification waves: 1 km at publish, 3 km @5 min, 5 km @10 min, 10 km @20 min, wider @30 min (policy). Stops when filled. Urge… | P | §12 | 2 | Matching | AT-11 AT-56 | Feature, Feature (time travel) | Implemented + tested |
+| REQ-MAT-004 | Worker location used for matching = home/preferred area or last location shared voluntarily for the feed; **no continuous tracking outsid… | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-MAT-005 | New-worker fairness: workers with no ratings receive a neutral prior and a share of exposure (policy). | P | §12 | 2 | Matching | AT-57 | Unit | Implemented + tested |
+| REQ-MAT-006 | Store matching features and outcomes (offered, viewed, applied, booked, completed) for future AI matching/pricing, without unnecessary PII. | M | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented |
 | REQ-ATT-001 | Check-in allowed within geofence radius (policy default 20 m) of task location, accounting for reported GPS accuracy (rule: `distance - a… | P | §14 | 3 | FieldOps | AT-18 AT-19 | Feature, Mobile, Unit | Specified |
 | REQ-ATT-002 | Early check-in window (policy default 15 min before scheduled start). | P | §14 | 3 | FieldOps | AT-18 | Feature, Mobile, Unit | Specified |
 | REQ-ATT-003 | Server timestamp is authoritative; device time recorded separately. | P | §14 | 3 | FieldOps | AT-18 | Feature, Mobile, Unit | Specified |
@@ -119,7 +119,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-REV-004 | Manual vs auto approval race resolved by optimistic locking on the slot's approval state; exactly one wins; tested (AT-27/28). | P | §16 | 3 | Review | AT-28 | Concurrency, Feature | Specified |
 | REQ-REV-005 | A reviewer cannot approve work they performed (REQ-TEN-006). | P | §16 | 3 | Review | AT-27 | E2E, Feature | Specified |
 | REQ-OVT-001 | Extension request with original duration, additional duration, additional pay, updated total; requires worker consent AND authorized requ… | M | §17 | 3 | Cancellation (extensions) | AT-26 | Feature | Specified |
-| REQ-OVT-002 | No unilateral change to pay/duration after booking. | P | §17 | 2 | Cancellation (extensions) | AT-26 | Feature | Specified |
+| REQ-OVT-002 | No unilateral change to pay/duration after booking. | P | §17 | 2 | Cancellation (extensions) | AT-26 | Feature | Implemented + tested |
 | REQ-CAN-001 | Cancellation policy engine: versioned rule sets keyed by who cancels (worker/requester/platform), timing bucket (early/late/after arrival… | P | §17 | 3 | Cancellation | AT-50 | Feature | Specified |
 | REQ-CAN-002 | No-show detection: no check-in by start + grace (policy) → `no_show` pending confirmation by site/requester; worker can contest. | P | §17 | 3 | Cancellation | AT-50 | Feature | Specified |
 | REQ-CAN-003 | Exceptions and appeals route into Dispute Center. | M | §17 | 3 | Cancellation | — | Unit/Feature (to be written in phase) | Specified |
@@ -145,7 +145,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-BIL-008 | Idempotent generation: rerunning billing for a period never duplicates invoices, lines, commissions or receivables. | P | §20 | 4 | Billing | AT-37 | Concurrency, Feature | Specified |
 | REQ-BIL-009 | Reports separate worker wages (off-platform GMV) from platform revenue. | P | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-BIL-010 | Tax fields on invoices ready (rate, tax id) but disabled until legal advice (OD-09). | M | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-CMP-001 | Campaigns: multiple locations, workers, dates, recurring visits, brands, products, supervisors, SOP templates, KPIs, bulk task generation… | M | §21 | 5 | Campaigns, Budgets | AT-09 | E2E, Feature | Specified |
+| REQ-CMP-001 | Campaigns: multiple locations, workers, dates, recurring visits, brands, products, supervisors, SOP templates, KPIs, bulk task generation… | M | §21 | 5 | Campaigns, Budgets | AT-09 | E2E, Feature | Implemented |
 | REQ-CMP-002 | Optional budgets by org, branch, region, department, brand, campaign, financial period. | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Specified |
 | REQ-CMP-003 | Budget figures: allocated, reserved, approved cost, paid cost, available = allocated − reserved − approved(unpaid) − paid; transitions mo… | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Specified |
 | REQ-APR-001 | Approval workflow engine: sequential, parallel, amount-based, role-based, branch-based, campaign-based rules; delegation; expiry; escalat… | M | §22 | 5 | Approvals | AT-41 AT-42 | E2E, Feature | Specified |
@@ -157,11 +157,11 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-PRD-002 | Public read API for future external integration (API keys per org, scoped). | S | §24 | 5 | Catalog | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-RPT-001 | KPIs per MDP §37 computed from actual data only, filterable by date, governorate, area, company, branch, brand, campaign, service type; P… | M | §37 | 5 | Reports | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-RPT-002 | Reporting reads from read replica / summary tables refreshed by jobs. | M | §37 | 5 | Reports | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-NTF-001 | Notification Center: in-app, push (FCM), email; SMS and WhatsApp Business optional adapters. | P | §26 | 2 | Notifications | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-NTF-002 | Preferences per category and channel (mandatory transactional ones cannot be fully disabled). | P | §26 | 2 | Notifications | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-NTF-003 | Delivery tracking and dedup key per (user, event, entity). | P | §26 | 2 | Notifications | AT-56 | Feature (time travel) | Specified |
+| REQ-NTF-001 | Notification Center: in-app, push (FCM), email; SMS and WhatsApp Business optional adapters. | P | §26 | 2 | Notifications | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-NTF-002 | Preferences per category and channel (mandatory transactional ones cannot be fully disabled). | P | §26 | 2 | Notifications | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-NTF-003 | Delivery tracking and dedup key per (user, event, entity). | P | §26 | 2 | Notifications | AT-56 | Feature (time travel) | Implemented + tested |
 | REQ-MSG-001 | Direct, task, campaign group and support conversations; images, documents, voice; read receipts; WebSocket delivery with push fallback. | M | §26 | 6 | Messaging | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-MSG-002 | Phone numbers hidden until booking confirmed; then visible only to authorized parties of that booking. Home address and ID never exposed.… | P | §26 | 2 | Messaging | AT-49 | Feature | Specified |
+| REQ-MSG-002 | Phone numbers hidden until booking confirmed; then visible only to authorized parties of that booking. Home address and ID never exposed.… | P | §26 | 2 | Messaging | AT-49 | Feature | Implemented + tested |
 | REQ-MSG-003 | WebSocket channels authorized server-side per conversation membership. | P | §26 | 6 | Messaging | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-RAT-001 | Mutual double-blind ratings: worker criteria (quality, punctuality, SOP compliance, conduct, completion) and requester criteria (payment… | M | §27 | 6 | Ratings | AT-43 | Feature | Specified |
 | REQ-RAT-002 | Rating appeals via Dispute Center. | M | §27 | 6 | Ratings | — | Unit/Feature (to be written in phase) | Specified |

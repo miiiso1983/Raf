@@ -4,6 +4,18 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Phase 2 (Task Marketplace), 2026-12-11
+- Task engine: single, group, urgent, route, recurring schedules and campaigns; drafts, publish, duplicate, cancel; pay/time locked after the first booking.
+- Assignment: instant booking, applications with selection, direct offers, waitlist; terms snapshot with hash; Idempotency-Key on every booking mutation.
+- Concurrency-safe booking (row locks + generated unique keys + CHECK constraint), proven with a parallel-HTTP test on MySQL.
+- Eligibility, match score, notification waves (favorites first), worker feed; notification center with preferences.
+- Business web: tasks, task detail, recurring schedules, favorites, notifications. Worker app: nearby tasks, terms and booking, offers, my bookings, notifications.
+- OpenAPI 0.3.0 (88 routes).
+
+### Fixed
+- One worker could book overlapping tasks when requests arrived at the same instant (snapshot read in the conflict check).
+- Creating a task with empty optional requirements failed.
+
 ### Added — Phase 1 (Core Foundation), 2026-12-11
 - Backend (Laravel 13, MySQL 8.4): phone OTP sign-in, devices, TOTP MFA with admin tokens; organizations, branches, invitations, scoped RBAC from the permissions matrix; worker profiles, private ID documents, verification center; retail network with Retail IDs, Arabic duplicate detection, merge and ownership claims; settings engine with approved / proposed values; hash-chained audit log; idempotency; RFC 9457 errors in Arabic and English.
 - `rafgo:staff:grant` console command for platform staff; `rafgo:audit:verify`.

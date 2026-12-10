@@ -25,7 +25,12 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
     status ??= SessionScope.of(context).api.get('/me/verification');
   }
 
-  void _reload() => setState(() => status = SessionScope.of(context).api.get('/me/verification'));
+  void _reload() {
+    final f = SessionScope.of(context).api.get('/me/verification');
+    setState(() {
+      status = f;
+    });
+  }
 
   Future<void> _submit() async {
     final s = SessionScope.of(context);

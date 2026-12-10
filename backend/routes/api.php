@@ -3,6 +3,10 @@
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MfaController;
+use App\Modules\Marketplace\Http\Controllers\PlanningController;
+use App\Modules\Marketplace\Http\Controllers\TaskController;
+use App\Modules\Marketplace\Http\Controllers\WorkerMarketController;
+use App\Modules\Notifications\Http\Controllers\NotificationController;
 use App\Modules\RetailNetwork\Http\Controllers\AdminRetailController;
 use App\Modules\RetailNetwork\Http\Controllers\RetailLocationController;
 use App\Modules\Settings\Http\Controllers\AdminSettingsController;
@@ -19,6 +23,7 @@ use Illuminate\Support\Facades\Route;
  */
 Route::prefix('v1')->group(function () {
     Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true)])]));
+    Route::get('/meta/service-types', fn () => response()->json(['data' => DB::table('service_types')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     Route::get('/meta/skills', fn () => response()->json(['data' => DB::table('skills')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
 
     Route::middleware('throttle:otp')->group(function () {
@@ -58,7 +63,54 @@ Route::prefix('v1')->group(function () {
             Route::post('/invitations', [MemberController::class, 'invite']);
             Route::put('/members/{member}/grants', [MemberController::class, 'updateGrants']);
             Route::delete('/members/{member}', [MemberController::class, 'remove']);
+
+            // Task engine — requester side (Phase 2)
+            Route::get('/tasks', [TaskController::class, 'index']);
+            Route::post('/tasks', [TaskController::class, 'store'])->middleware('idempotent');
+            Route::get('/tasks/{task}', [TaskController::class, 'show']);
+            Route::patch('/tasks/{task}', [TaskController::class, 'update']);
+            Route::post('/tasks/{task}/publish', [TaskController::class, 'publish']);
+            Route::post('/tasks/{task}/cancel', [TaskController::class, 'cancel']);
+            Route::post('/tasks/{task}/duplicate', [TaskController::class, 'duplicate'])->middleware('idempotent');
+            Route::get('/tasks/{task}/applications', [TaskController::class, 'applications']);
+            Route::post('/tasks/{task}/applications/{application}/select', [TaskController::class, 'select'])->middleware('idempotent');
+            Route::post('/tasks/{task}/applications/{application}/reject', [TaskController::class, 'rejectApplication']);
+            Route::post('/tasks/{task}/offers', [TaskController::class, 'offer'])->middleware('idempotent');
+            Route::post('/tasks/{task}/offers/{offer}/revoke', [TaskController::class, 'revokeOffer']);
+            Route::get('/calendar', [TaskController::class, 'calendar']);
+            Route::post('/campaigns', [PlanningController::class, 'storeCampaign'])->middleware('idempotent');
+            Route::post('/campaigns/{campaign}/publish', [PlanningController::class, 'publishCampaign']);
+            Route::get('/recurring-schedules', [PlanningController::class, 'indexRecurring']);
+            Route::post('/recurring-schedules', [PlanningController::class, 'storeRecurring'])->middleware('idempotent');
+            Route::patch('/recurring-schedules/{schedule}', [PlanningController::class, 'updateRecurring']);
+            Route::post('/recurring-schedules/{schedule}/stop', [PlanningController::class, 'stopRecurring']);
+            Route::get('/favorites', [PlanningController::class, 'favorites']);
+            Route::put('/favorites/{worker}', [PlanningController::class, 'addFavorite']);
+            Route::delete('/favorites/{worker}', [PlanningController::class, 'removeFavorite']);
         });
+
+        // Marketplace — worker side (Phase 2). Booking mutations require an Idempotency-Key (REQ-ASG-013).
+        Route::middleware('ctx:worker')->group(function () {
+            Route::get('/tasks/feed', [WorkerMarketController::class, 'feed']);
+            Route::get('/tasks/{task}', [WorkerMarketController::class, 'show']);
+            Route::get('/tasks/{task}/terms', [WorkerMarketController::class, 'terms']);
+            Route::post('/tasks/{task}/bookings', [WorkerMarketController::class, 'book'])->middleware('idempotent');
+            Route::post('/tasks/{task}/applications', [WorkerMarketController::class, 'apply'])->middleware('idempotent');
+            Route::delete('/tasks/{task}/applications/mine', [WorkerMarketController::class, 'retractApplication']);
+            Route::post('/tasks/{task}/waitlist', [WorkerMarketController::class, 'joinWaitlist']);
+            Route::delete('/tasks/{task}/waitlist', [WorkerMarketController::class, 'leaveWaitlist']);
+            Route::get('/me/offers', [WorkerMarketController::class, 'offers']);
+            Route::post('/offers/{offer}/accept', [WorkerMarketController::class, 'acceptOffer'])->middleware('idempotent');
+            Route::post('/offers/{offer}/decline', [WorkerMarketController::class, 'declineOffer']);
+            Route::get('/me/assignments', [WorkerMarketController::class, 'assignments']);
+            Route::post('/me/assignments/{assignment}/cancel', [WorkerMarketController::class, 'cancelAssignment'])->middleware('idempotent');
+        });
+
+        Route::get('/me/notifications', [NotificationController::class, 'index']);
+        Route::post('/me/notifications/read-all', [NotificationController::class, 'markAllRead']);
+        Route::post('/me/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+        Route::get('/me/notification-preferences', [NotificationController::class, 'preferences']);
+        Route::put('/me/notification-preferences', [NotificationController::class, 'updatePreferences']);
 
         Route::get('/retail-locations', [RetailLocationController::class, 'index']);
         Route::post('/retail-locations', [RetailLocationController::class, 'store'])->middleware('throttle:contributions');

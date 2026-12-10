@@ -17,6 +17,10 @@ async function signOut() {
     <nav class="rg-sidebar" :aria-label="t('app.business')">
       <div class="rg-brand"><span dir="ltr">Raf<b>Go</b></span></div>
       <RouterLink :to="{ name: 'overview', params: { org } }" exact-active-class="router-link-active">{{ t('nav.overview') }}</RouterLink>
+      <RouterLink v-if="can('tasks.view')" :to="{ name: 'tasks', params: { org } }">{{ t('nav.tasks') }}</RouterLink>
+      <RouterLink v-if="can('tasks.view')" :to="{ name: 'recurring', params: { org } }">{{ t('nav.recurring') }}</RouterLink>
+      <RouterLink v-if="can('favorites.manage')" :to="{ name: 'favorites', params: { org } }">{{ t('nav.favorites') }}</RouterLink>
+      <RouterLink :to="{ name: 'notifications', params: { org } }">{{ t('nav.notifications') }}</RouterLink>
       <RouterLink v-if="can('branches.view')" :to="{ name: 'branches', params: { org } }">{{ t('nav.branches') }}</RouterLink>
       <RouterLink v-if="can('members.view')" :to="{ name: 'members', params: { org } }">{{ t('nav.members') }}</RouterLink>
       <RouterLink :to="{ name: 'retail', params: { org } }">{{ t('nav.retail') }}</RouterLink>

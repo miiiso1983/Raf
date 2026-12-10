@@ -4,8 +4,9 @@ import { t } from '../i18n'
 
 const props = defineProps<{ status: string }>()
 const tone = computed(() => ({
-  verified: 'success', rejected: 'danger', suspended: 'danger', merged: 'info',
-  verification_pending: 'warning', under_review: 'warning', info_requested: 'warning', profile_incomplete: 'warning', unverified: 'warning',
+  verified: 'success', published: 'success', filled: 'success', booked: 'success', active: 'success', completed: 'success', selected: 'success',
+  rejected: 'danger', cancelled: 'danger', expired: 'danger', declined: 'danger', revoked: 'danger', stopped: 'danger', suspended: 'danger', merged: 'info',
+  verification_pending: 'warning', under_review: 'warning', info_requested: 'warning', profile_incomplete: 'warning', unverified: 'warning', draft: 'warning', pending: 'warning', held: 'warning', submitted: 'warning', paused: 'warning',
 }[props.status] ?? 'info'))
 const icon = computed(() => ({ success: '✓', danger: '✕', warning: '●', info: 'i' }[tone.value]))
 </script>

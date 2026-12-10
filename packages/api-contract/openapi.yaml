@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: RafGo API
-  version: 0.2.0
+  version: 0.3.0
   description: |
-    RafGo public API v1. Phase 1 endpoints are implemented; task and booking paths are the Phase 2 contract. Covers authentication, context, organizations,
+    RafGo public API v1. Phase 1 and Phase 2 endpoints are implemented. Covers authentication, context, organizations,
     retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
   license:
     name: Proprietary
@@ -30,6 +30,8 @@ tags:
     description: Worker and organization verification
   - name: admin
     description: Platform administration (MFA admin token required)
+  - name: notifications
+    description: Notification Center
   - name: tasks
     description: Task engine
   - name: booking
@@ -584,38 +586,324 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/DataList' }
         '401': { $ref: '#/components/responses/Problem' }
+  /meta/service-types:
+    get:
+      tags: [meta]
+      operationId: listServiceTypes
+      summary: List task service types (public reference data)
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [tasks]
+      operationId: listTasks
+      summary: List tasks (branch-scoped roles see their branches only)
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: campaign_id, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [tasks]
+      operationId: createTask
+      summary: Create a task draft (single, group or route; location from branch, retail location or point)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [tasks]
+      operationId: getTask
+      summary: 'Requester view: slots, bookings (worker phone only while booked), offers'
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [tasks]
+      operationId: updateTask
+      summary: Edit a draft or an unbooked published task; pay and time lock after the first booking
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/publish:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [tasks]
+      operationId: publishTask
+      summary: Publish (organization must be verified; soft warnings returned)
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [tasks]
+      operationId: cancelTask
+      summary: Cancel a task; active bookings end and workers are notified
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/duplicate:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [tasks]
+      operationId: duplicateTask
+      summary: Copy a task as a new draft
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/applications:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [booking]
+      operationId: listApplications
+      summary: Applicants ranked by match score (no phone numbers)
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/applications/{application}/select:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: application, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [booking]
+      operationId: selectApplication
+      summary: 'Select an applicant: holds a slot until the selection expires'
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/applications/{application}/reject:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: application, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [booking]
+      operationId: rejectApplication
+      summary: Reject an applicant
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/offers:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [booking]
+      operationId: offerDirect
+      summary: Offer a slot to a named worker (direct assignment)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/offers/{offer}/revoke:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: offer, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [booking]
+      operationId: revokeOffer
+      summary: Revoke a pending offer
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/calendar:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [tasks]
+      operationId: requesterCalendar
+      summary: 'Requester calendar: tasks in a date range'
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/campaigns:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    post:
+      tags: [tasks]
+      operationId: createCampaign
+      summary: 'Create a multi-location campaign: one draft task per retail location'
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/campaigns/{campaign}/publish:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: campaign, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tasks]
+      operationId: publishCampaign
+      summary: Publish all draft tasks of a campaign
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/recurring-schedules:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [tasks]
+      operationId: listRecurringSchedules
+      summary: List recurring schedules
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [tasks]
+      operationId: createRecurringSchedule
+      summary: Create a weekly schedule; occurrences are generated within the horizon
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/recurring-schedules/{schedule}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: schedule, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [tasks]
+      operationId: updateRecurringSchedule
+      summary: Change the template or times; applies to future unbooked occurrences only
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/recurring-schedules/{schedule}/stop:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: schedule, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tasks]
+      operationId: stopRecurringSchedule
+      summary: Stop generating occurrences
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/favorites:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [booking]
+      operationId: listFavorites
+      summary: Favorite workers of the organization
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/favorites/{worker}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: worker, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [booking]
+      operationId: addFavorite
+      summary: Add a worker who has worked with the organization
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [booking]
+      operationId: removeFavorite
+      summary: Remove a favorite
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Problem' }
+  /tasks/feed:
+    get:
+      tags: [booking]
+      operationId: taskFeed
+      summary: 'Worker feed: nearby open tasks ranked by match score (worker context)'
+      parameters:
+        - { name: near, in: query, schema: { type: string } }
+        - { name: radius_m, in: query, schema: { type: string } }
+        - { name: governorate_code, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /tasks/{task}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [booking]
+      operationId: getTaskForWorker
+      summary: Public task card for workers, with own booking/application state
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
   /tasks/{task}/terms:
     parameters:
       - $ref: '#/components/parameters/TaskId'
     get:
       tags: [booking]
       operationId: getTaskTerms
-      summary: Get full task terms before acceptance
+      summary: Terms shown before booking and their hash
       responses:
         '200':
-          description: Full terms shown before acceptance
+          description: Terms and hash
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TaskTerms' }
+              schema:
+                type: object
+                properties:
+                  terms: { $ref: '#/components/schemas/TaskTerms' }
+                  terms_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
         '404': { $ref: '#/components/responses/Problem' }
   /tasks/{task}/bookings:
     parameters:
       - $ref: '#/components/parameters/TaskId'
-      - $ref: '#/components/parameters/IdempotencyKey'
     post:
       tags: [booking]
-      operationId: instantBook
-      summary: Instantly book a free slot
-      description: Atomic instant booking. Fails if no free slot, worker ineligible, schedule conflict or terms changed.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [terms_hash]
-              properties:
-                terms_hash: { type: string, minLength: 64, maxLength: 64 }
+      operationId: bookTask
+      summary: Instant booking (send terms_hash; Idempotency-Key required)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
       responses:
         '201':
           description: Booked
@@ -623,6 +911,155 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Assignment' }
         '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /tasks/{task}/applications:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [booking]
+      operationId: applyToTask
+      summary: Apply to an application-method task
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /tasks/{task}/applications/mine:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    delete:
+      tags: [booking]
+      operationId: retractApplication
+      summary: Withdraw own application
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /tasks/{task}/waitlist:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [booking]
+      operationId: joinWaitlist
+      summary: Join the waiting list of a full task
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [booking]
+      operationId: leaveWaitlist
+      summary: Leave the waiting list
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/offers:
+    get:
+      tags: [booking]
+      operationId: listMyOffers
+      summary: Pending offers for the worker
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /offers/{offer}/accept:
+    parameters:
+      - { name: offer, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [booking]
+      operationId: acceptOffer
+      summary: Accept an offer (send terms_hash)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201':
+          description: Booked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+  /offers/{offer}/decline:
+    parameters:
+      - { name: offer, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [booking]
+      operationId: declineOffer
+      summary: Decline an offer; the slot returns to the pool
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /me/assignments:
+    get:
+      tags: [booking]
+      operationId: listMyAssignments
+      summary: Own bookings in a date range (worker calendar)
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/cancel:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [booking]
+      operationId: cancelMyAssignment
+      summary: Cancel own booking before start (notice is recorded)
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /me/notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: In-app notifications
+      parameters:
+        - { name: unread, in: query, schema: { type: string } }
+        - { name: before, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/notifications/read-all:
+    post:
+      tags: [notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark all as read
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/notifications/{notification}/read:
+    parameters:
+      - { name: notification, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [notifications]
+      operationId: markNotificationRead
+      summary: Mark one as read
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/notification-preferences:
+    get:
+      tags: [notifications]
+      operationId: getNotificationPreferences
+      summary: Push preferences per category
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [notifications]
+      operationId: updateNotificationPreferences
+      summary: Update push preferences (mandatory categories stay on)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
         '422': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
@@ -677,12 +1114,6 @@ components:
           schema: { type: object }
   schemas:
     Ulid: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
-    Money:
-      type: object
-      required: [amount, currency]
-      properties:
-        amount: { type: integer, format: int64 }
-        currency: { type: string, enum: [IQD] }
     GeoPoint:
       type: object
       required: [lat, lng]
@@ -774,25 +1205,32 @@ components:
         verification_status: { type: string, enum: [unverified, verified, rejected, merged] }
     TaskTerms:
       type: object
-      required: [task_id, pay, starts_at, ends_at, payment_term, review_window_hours, terms_hash]
+      description: Exactly what the worker sees before booking; the SHA-256 of its canonical JSON is `terms_hash`.
+      required: [task_id, task_version, pay_per_worker_iqd, currency, starts_at, ends_at, duration_min, payment_term, due_date_rule, review_auto_approve_hours, cancellation_policy, money_handling]
       properties:
         task_id: { $ref: '#/components/schemas/Ulid' }
-        pay: { $ref: '#/components/schemas/Money' }
+        task_version: { type: integer }
+        pay_per_worker_iqd: { type: integer, description: Whole IQD }
+        currency: { type: string, const: IQD }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
+        duration_min: { type: integer }
         payment_term: { type: string, enum: [immediate, end_of_day, weekly, biweekly, monthly, custom_days] }
         payment_term_days: { type: [integer, 'null'] }
-        estimated_due_at: { type: string, format: date-time }
-        review_window_hours: { type: integer }
-        cancellation_policy_summary: { $ref: '#/components/schemas/LocalizedText' }
-        evidence_requirements: { type: array, items: { type: object } }
-        sop_summary: { $ref: '#/components/schemas/LocalizedText' }
-        terms_hash: { type: string }
+        due_date_rule: { type: string, enum: [from_approval] }
+        review_auto_approve_hours: { type: integer }
+        cancellation_policy: { type: object }
+        sop_summary: { type: [string, 'null'] }
+        photo_requirements: { type: [array, 'null'], items: { type: string } }
+        money_handling: { type: string, const: direct_between_parties }
     Assignment:
       type: object
       properties:
         id: { $ref: '#/components/schemas/Ulid' }
-        task_id: { $ref: '#/components/schemas/Ulid' }
-        slot_no: { type: integer }
         status: { type: string, enum: [active, cancelled_by_worker, cancelled_by_requester, cancelled_by_platform, no_show, completed] }
+        method: { type: string, enum: [instant, application, direct, waitlist, replacement] }
         booked_at: { type: string, format: date-time }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        terms_hash: { type: string }
+        task: { type: object }

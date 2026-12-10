@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Modules\Marketplace\Support;
+
+use App\Modules\Marketplace\Models\Task;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Two projections of a task: the requester's full view and the public card workers see.
+ * Workers never see internal fields (creator, approvals, budgets); requesters never see worker phones before booking (REQ-MSG-002).
+ */
+class TaskPresenter
+{
+    public static function card(Task $task, ?int $distanceM = null): array
+    {
+        $point = isset($task->lat) ? ['lat' => (float) $task->lat, 'lng' => (float) $task->lng] : $task->point();
+        $org = DB::table('organizations')->where('id', $task->organization_id)->first(['trade_name', 'verification_status']);
+        $retail = $task->retail_location_id ? DB::table('retail_locations')->where('id', $task->retail_location_id)->first(['ulid', 'retail_code', 'name']) : null;
+
+        return [
+            'id' => $task->ulid,
+            'type' => $task->type,
+            'title' => $task->title,
+            'service_type' => DB::table('service_types')->where('id', $task->service_type_id)->value('key'),
+            'is_urgent' => (bool) $task->is_urgent,
+            'organization' => ['name' => json_decode($org->trade_name, true), 'verified' => $org->verification_status === 'verified'],
+            'retail_location' => $retail ? ['id' => $retail->ulid, 'retail_code' => $retail->retail_code, 'name' => json_decode($retail->name, true)] : null,
+            'location' => ['lat' => round($point['lat'], 6), 'lng' => round($point['lng'], 6)],
+            'address' => $task->address,
+            'governorate_code' => DB::table('governorates')->where('id', $task->governorate_id)->value('code'),
+            'starts_at' => $task->starts_at->toIso8601String(),
+            'ends_at' => $task->ends_at->toIso8601String(),
+            'duration_min' => $task->durationMinutes(),
+            'pay_per_worker_iqd' => (int) $task->pay_per_worker_iqd,
+            'required_workers' => $task->required_workers,
+            'open_slots' => (int) DB::table('task_slots')->where(['task_id' => $task->id, 'execution_status' => 'open'])->count(),
+            'assignment_method' => $task->assignment_method,
+            'required_skills' => $task->required_skills ?? [],
+            'min_experience_years' => $task->min_experience_years,
+            'payment_term' => $task->payment_term,
+            'posting_status' => $task->posting_status,
+            'distance_m' => $distanceM,
+        ];
+    }
+
+    public static function full(Task $task): array
+    {
+        $slots = DB::table('task_slots')->where('task_id', $task->id)->orderBy('slot_no')->get(['ulid', 'slot_no', 'execution_status']);
+        $assignments = DB::table('assignments as a')->join('worker_profiles as w', 'w.id', '=', 'a.worker_profile_id')->join('users as u', 'u.id', '=', 'w.user_id')
+            ->where('a.task_id', $task->id)->orderBy('a.id')
+            ->get(['a.ulid', 'a.status', 'a.method', 'a.booked_at', 'a.cancelled_at', 'w.ulid as worker_id', 'w.first_name', 'w.family_name', 'u.phone_e164']);
+
+        return self::card($task) + [
+            'description' => $task->description,
+            'branch_id' => $task->branch_id ? DB::table('branches')->where('id', $task->branch_id)->value('ulid') : null,
+            'booked_count' => $task->booked_count,
+            'min_rating' => $task->min_rating,
+            'allow_unrated' => (bool) $task->allow_unrated,
+            'max_distance_m' => $task->max_distance_m,
+            'payment_term_days' => $task->payment_term_days,
+            'sop_summary' => $task->sop_summary,
+            'photo_requirements' => $task->photo_requirements,
+            'published_at' => $task->published_at?->toIso8601String(),
+            'cancelled_at' => $task->cancelled_at?->toIso8601String(),
+            'cancel_reason' => $task->cancel_reason,
+            'campaign_id' => $task->campaign_id ? DB::table('campaigns')->where('id', $task->campaign_id)->value('ulid') : null,
+            'recurring_schedule_id' => $task->recurring_schedule_id ? DB::table('recurring_schedules')->where('id', $task->recurring_schedule_id)->value('ulid') : null,
+            'route_stops' => $task->route_id ? DB::table('route_stops as s')->join('retail_locations as r', 'r.id', '=', 's.retail_location_id')
+                ->where('s.route_id', $task->route_id)->orderBy('s.sequence')
+                ->get(['s.sequence', 's.planned_duration_min', 'r.ulid as retail_location_id', 'r.retail_code', 'r.name'])
+                ->map(fn ($r) => ['sequence' => $r->sequence, 'planned_duration_min' => $r->planned_duration_min, 'retail_location_id' => $r->retail_location_id, 'retail_code' => $r->retail_code, 'name' => json_decode($r->name, true)]) : [],
+            'slots' => $slots->map(fn ($s) => ['id' => $s->ulid, 'slot_no' => $s->slot_no, 'status' => $s->execution_status]),
+            'assignments' => $assignments->map(fn ($a) => [
+                'id' => $a->ulid, 'status' => $a->status, 'method' => $a->method, 'booked_at' => $a->booked_at, 'cancelled_at' => $a->cancelled_at,
+                'worker' => ['id' => $a->worker_id, 'name' => $a->first_name.' '.$a->family_name,
+                    // Contact only for a live or finished booking (REQ-MSG-002).
+                    'phone' => in_array($a->status, ['active', 'completed'], true) ? $a->phone_e164 : null],
+            ]),
+            'pending_offers' => DB::table('offers as o')->join('worker_profiles as w', 'w.id', '=', 'o.worker_profile_id')
+                ->where(['o.task_id' => $task->id, 'o.status' => 'pending'])
+                ->get(['o.ulid', 'o.kind', 'o.expires_at', 'w.ulid as worker_id', 'w.first_name'])
+                ->map(fn ($o) => ['id' => $o->ulid, 'kind' => $o->kind, 'expires_at' => $o->expires_at, 'worker' => ['id' => $o->worker_id, 'name' => $o->first_name]]),
+            'applications_count' => DB::table('applications')->where(['task_id' => $task->id, 'status' => 'submitted'])->count(),
+        ];
+    }
+
+    /** Worker as shown to requesters before booking: no phone, no exact location, no ID data. */
+    public static function workerPublic(object $w): array
+    {
+        return [
+            'id' => $w->ulid,
+            'name' => $w->first_name.' '.mb_substr($w->family_name, 0, 1).'.',
+            'level' => $w->level,
+            'experience_years' => (int) $w->experience_years,
+            'rating_avg' => $w->rating_avg !== null ? (float) $w->rating_avg : null,
+            'rating_count' => (int) $w->rating_count,
+            'completed_slots' => (int) $w->completed_slots,
+            'is_new' => $w->rating_avg === null,
+            'skills' => DB::table('worker_skills as ws')->join('skills as s', 's.id', '=', 'ws.skill_id')->where('ws.worker_profile_id', $w->id)->pluck('s.key'),
+        ];
+    }
+}

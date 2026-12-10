@@ -1,0 +1,147 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app.dart';
+import '../../core/api_client.dart';
+import '../../l10n/strings.dart';
+import '../shell/status_chip.dart';
+import 'market_format.dart';
+import 'task_screen.dart';
+
+/// Offers waiting for an answer, then the worker's bookings in time order (REQ-ASG-012).
+class MyWorkScreen extends StatefulWidget {
+  const MyWorkScreen({super.key});
+
+  @override
+  State<MyWorkScreen> createState() => _MyWorkScreenState();
+}
+
+class _MyWorkScreenState extends State<MyWorkScreen> {
+  Future<List<Map<String, dynamic>>>? data;
+  String? error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    data ??= _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() {
+    final api = SessionScope.of(context).api;
+    return Future.wait([api.get('/me/offers'), api.get('/me/assignments')]);
+  }
+
+  Future<void> _reload() async {
+    final f = _load();
+    setState(() {
+      data = f;
+    });
+    await f.catchError((_) => <Map<String, dynamic>>[]);
+  }
+
+  Future<void> _decline(Map<String, dynamic> offer) async {
+    try {
+      await SessionScope.of(context).api.post('/offers/${offer['id']}/decline');
+    } on ApiException catch (e) {
+      setState(() => error = e.message);
+    }
+    await _reload();
+  }
+
+  Future<void> _cancel(Map<String, dynamic> a) async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr(ctx, 'market.cancel_booking')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(tr(ctx, 'market.cancel_warning')),
+            TextField(
+              key: const Key('cancel-reason'),
+              controller: reason,
+              decoration: InputDecoration(labelText: tr(ctx, 'market.reason')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr(ctx, 'common.back'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr(ctx, 'market.cancel_booking'))),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await SessionScope.of(context).api.postIdempotent('/me/assignments/${a['id']}/cancel', {'reason': reason.text});
+      setState(() => error = null);
+    } on ApiException catch (e) {
+      setState(() => error = e.message);
+    }
+    await _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(tr(context, 'market.my_work')), actions: commonActions(context)),
+      body: RefreshIndicator(
+        onRefresh: _reload,
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: data,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) return Center(child: Text(tr(context, 'common.loading')));
+            if (snap.hasError) {
+              return Center(
+                child: TextButton(onPressed: _reload, child: Text(tr(context, 'common.retry'))),
+              );
+            }
+            final offers = ((snap.data![0]['data'] as List?) ?? const []).cast<Map<String, dynamic>>();
+            final bookings = ((snap.data![1]['data'] as List?) ?? const []).cast<Map<String, dynamic>>();
+            return ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                if (error != null) Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+                Text(tr(context, 'market.offers'), style: theme.textTheme.titleMedium),
+                if (offers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(tr(context, 'market.no_offers'))),
+                for (final o in offers)
+                  Card(
+                    child: ListTile(
+                      title: Text((o['task'] as Map)['title'] as String),
+                      subtitle: Text(
+                        '${iqd(context, (o['task'] as Map)['pay_per_worker_iqd'] as num)}\n${tr(context, 'market.offer_expires')} ${when(context, o['expires_at'] as String, o['expires_at'] as String).split(' · ').first} ${baghdad(o['expires_at'] as String).toIso8601String().substring(11, 16)}',
+                      ),
+                      isThreeLine: true,
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => TaskScreen(taskId: (o['task'] as Map)['id'] as String, offer: o),
+                          ),
+                        );
+                        _reload();
+                      },
+                      trailing: TextButton(onPressed: () => _decline(o), child: Text(tr(context, 'market.decline'))),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                Text(tr(context, 'market.bookings'), style: theme.textTheme.titleMedium),
+                if (bookings.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(tr(context, 'market.no_bookings'))),
+                for (final a in bookings)
+                  Card(
+                    child: ListTile(
+                      title: Text((a['task'] as Map)['title'] as String),
+                      subtitle: Text(when(context, a['starts_at'] as String, a['ends_at'] as String)),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TaskScreen(taskId: (a['task'] as Map)['id'] as String))),
+                      trailing: a['status'] == 'active'
+                          ? TextButton(key: Key('cancel-${a['id']}'), onPressed: () => _cancel(a), child: Text(tr(context, 'market.cancel_booking')))
+                          : StatusChip(a['status'] as String),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

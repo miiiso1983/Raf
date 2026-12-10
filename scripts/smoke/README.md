@@ -1,4 +1,4 @@
-# Browser smoke tests (Phase 1)
+# Browser smoke tests (Phases 1–2)
 
 End-to-end checks of the two web apps against a real local API. They are not part of CI yet (Phase 2 adds a Playwright job).
 

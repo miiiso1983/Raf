@@ -39,7 +39,11 @@ These are working assumptions so development does not stop. None of them is a pr
 | OD-17 | Western digits by default, Arabic-Indic formatter available | web-core `format.ts` |
 | OD-20 | MFA mandatory for platform staff only; optional for organizations | Admin login |
 | OD-21 | Kurdish keys fall back to Arabic until translations land | `lang/ku`, web/mobile string catalogs |
-| OD-22 | Mobile: 5 tabs + More (applies from Phase 2 when task screens land) | — |
+| OD-22 | Mobile: 5 tabs + More (applies from Phase 2 when task screens land) | Phase 2 worker app uses 4 tabs (tasks, my work, notifications, account); more tabs join in later phases |
+| P2-01 | Booking closes 30 minutes before start (`booking.cutoff_before_start_min`, proposed) | Booking service |
+| P2-02 | Cancellation policy values are a proposed setting; compensation is informational, RafGo moves no money | `cancellation.policy` |
+| P2-03 | Favorite workers require a past or active booking with the organization | Favorites API |
+| P2-04 | Task times entered and displayed in Baghdad time (UTC+3) | Web and mobile |
 
 
 ## Technical decisions (ADRs) — Proposed in Phase 0, approved when Phase 0 is approved
@@ -64,6 +68,9 @@ These are working assumptions so development does not stop. None of them is a pr
 | ADR-016 | Accepted (Phase 1) | PHPUnit instead of Pest; Larastan deferred | Pest/Larastan could not be installed in the build environment (GitHub downloads refused); PHPUnit ships with Laravel | Same test style; revisit when the repo has normal network access |
 | ADR-017 | Accepted (Phase 1) | Flutter UI imports `package:material_ui` | Material was split out of the Flutter SDK in 3.47 and `package:flutter/material.dart` is deprecated | Token generator emits the new import |
 | ADR-018 | Accepted (Phase 1) | Platform staff are granted only from the server console (`php artisan rafgo:staff:grant`), never through the API | Removes an escalation path; every grant is audited | Ops runbook step for the first super admin |
+| ADR-020 | Accepted (Phase 2) | Booking conflict and duplicate checks use locking reads after the worker row lock | Under REPEATABLE READ a plain read uses a snapshot taken before the lock wait and misses a concurrent booking (reproduced by ConcurrencyTest) | Small extra locking on the worker's assignments |
+| ADR-021 | Accepted (Phase 2) | Terms are hashed (SHA-256 of canonical JSON) and the client must send back the hash it displayed | The worker accepts exactly what was shown; edits in between are rejected | Mobile refetches terms on `booking.terms_changed` |
+| ADR-022 | Accepted (Phase 2) | Worker-side "withdraw application" is named `retractApplication` / `DELETE …/applications/mine` | Keeps the no-wallet guard (no withdraw/wallet vocabulary in code) strict | — |
 | ADR-019 | Accepted (Phase 1) | Every API route must appear in `openapi.yaml`; a test fails otherwise | Keeps the contract honest for the mobile and web clients | Contract changes ship with the code |
 
 ## Interpretations of the MDP made in Phase 0 (Proposed — please confirm)

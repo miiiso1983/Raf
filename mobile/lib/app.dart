@@ -4,7 +4,7 @@ import 'core/session.dart';
 import 'features/auth/otp_login_screen.dart';
 import 'features/business/org_home_screen.dart';
 import 'features/shell/context_chooser_screen.dart';
-import 'features/worker/worker_home_screen.dart';
+import 'features/market/worker_shell.dart';
 import 'l10n/strings.dart';
 import 'theme/rafgo_tokens.dart';
 
@@ -73,7 +73,7 @@ class HomeRouter extends StatelessWidget {
     if (!s.signedIn) return const OtpLoginScreen();
     final active = s.active;
     if (active == null) return const ContextChooserScreen();
-    return active.isWorker ? const WorkerHomeScreen() : OrgHomeScreen(account: active);
+    return active.isWorker ? const WorkerShell() : OrgHomeScreen(account: active);
   }
 }
 
@@ -82,10 +82,7 @@ List<Widget> commonActions(BuildContext context) {
   final s = SessionScope.of(context);
   final loc = AppLocale.of(context);
   return [
-    TextButton(
-      onPressed: () => loc.value = Locale(loc.value.languageCode == 'ar' ? 'en' : 'ar'),
-      child: Text(tr(context, 'settings.language')),
-    ),
+    TextButton(onPressed: () => loc.value = Locale(loc.value.languageCode == 'ar' ? 'en' : 'ar'), child: Text(tr(context, 'settings.language'))),
     if (s.contexts.length > 1 || s.contexts.every((c) => !c.isWorker))
       IconButton(tooltip: tr(context, 'ctx.switch'), icon: const Icon(Icons.swap_horiz), onPressed: () => s.switchTo(null)),
     IconButton(tooltip: tr(context, 'auth.logout'), icon: const Icon(Icons.logout), onPressed: () => s.signOut()),

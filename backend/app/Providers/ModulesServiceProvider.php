@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Modules\Identity\Services\Sms\LogSmsSender;
 use App\Modules\Identity\Services\Sms\SmsSender;
+use App\Modules\Notifications\Services\LogPushSender;
+use App\Modules\Notifications\Services\PushSender;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 class ModulesServiceProvider extends ServiceProvider
 {
     public const MODULES = [
-        'Shared', 'Settings', 'Audit', 'Identity', 'Tenancy', 'Access', 'Workers', 'Verification', 'RetailNetwork',
+        'Shared', 'Settings', 'Audit', 'Identity', 'Tenancy', 'Access', 'Workers', 'Verification', 'RetailNetwork', 'Marketplace', 'Notifications',
     ];
 
     public function register(): void
@@ -26,6 +28,8 @@ class ModulesServiceProvider extends ServiceProvider
                 default => new LogSmsSender,
             }
         );
+        // Push channel: FCM adapter arrives with release signing (Phase 7); until then deliveries are logged.
+        $this->app->bind(PushSender::class, LogPushSender::class);
     }
 
     public function boot(): void

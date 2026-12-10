@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Modules\Access\Database\Seeders\AccessSeeder;
+use App\Modules\Marketplace\Database\Seeders\ServiceTypeSeeder;
 use App\Modules\Settings\Database\Seeders\SettingsSeeder;
 use App\Modules\Shared\Database\Seeders\GeoReferenceSeeder;
 use Illuminate\Database\Seeder;
@@ -13,7 +14,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([GeoReferenceSeeder::class, SettingsSeeder::class, AccessSeeder::class]);
+        $this->call([GeoReferenceSeeder::class, SettingsSeeder::class, AccessSeeder::class, ServiceTypeSeeder::class]);
         foreach ([
             ['shelf_merchandising', 'ترتيب الرفوف', 'Shelf merchandising'], ['promotion', 'الترويج', 'Promotion'],
             ['sampling', 'تذوق وعينات', 'Sampling'], ['inventory_audit', 'جرد المخزون', 'Inventory audit'],

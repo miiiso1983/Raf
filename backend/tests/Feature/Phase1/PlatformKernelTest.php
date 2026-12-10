@@ -91,7 +91,7 @@ class PlatformKernelTest extends TestCase
 
     public function test_every_api_route_requires_auth_except_public_ones(): void
     {
-        $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/meta/governorates', 'api/v1/meta/skills'];
+        $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/meta/governorates', 'api/v1/meta/skills', 'api/v1/meta/service-types'];
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/') || in_array($route->uri(), $public, true)) {
                 continue;
