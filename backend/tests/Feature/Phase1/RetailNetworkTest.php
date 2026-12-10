@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** @covers REQ-RTL-001..009 AT-03 AT-04 AT-05 */
+/** Scenarios: AT-03 AT-04 AT-05 */
 class RetailNetworkTest extends TestCase
 {
     use RefreshDatabase;
@@ -17,6 +17,7 @@ class RetailNetworkTest extends TestCase
             'location' => ['lat' => 33.312000, 'lng' => 44.420000], 'governorate_code' => 'BGD', 'district_code' => 'BGD-KRD'], $over);
     }
 
+    /** Covers REQ-RTL-001, REQ-RTL-002, REQ-RTL-003. */
     public function test_org_member_adds_location_with_retail_id(): void
     {
         [$org, , $owner] = $this->createOrg();
@@ -28,6 +29,7 @@ class RetailNetworkTest extends TestCase
         $this->as($owner)->getJson('/api/v1/retail-locations/'.$res->json('retail_code'))->assertOk()->assertJsonPath('id', $res->json('id'));
     }
 
+    /** Covers REQ-RTL-004, REQ-RTL-005. */
     public function test_exact_duplicate_nearby_is_blocked_and_similar_is_suggested(): void
     {
         [$org, , $owner] = $this->createOrg();
@@ -49,6 +51,7 @@ class RetailNetworkTest extends TestCase
         $this->as($owner, 'org:'.$org)->postJson('/api/v1/retail-locations', $this->payload(['location' => ['lat' => 33.35, 'lng' => 44.38]]))->assertCreated();
     }
 
+    /** Covers REQ-RTL-003. */
     public function test_worker_can_add_unregistered_market(): void
     {
         [, $token] = $this->loginViaOtp();
@@ -60,6 +63,7 @@ class RetailNetworkTest extends TestCase
         $this->assertDatabaseHas('retail_locations', ['source' => 'worker', 'verification_status' => 'unverified']);
     }
 
+    /** Covers REQ-RTL-002. */
     public function test_nearby_search(): void
     {
         [$org, , $owner] = $this->createOrg();
@@ -71,6 +75,7 @@ class RetailNetworkTest extends TestCase
         $this->assertCount(1, $this->as($owner)->getJson('/api/v1/retail-locations?q='.urlencode('النخيل'))->json('data'));
     }
 
+    /** Covers REQ-RTL-006, REQ-RTL-007. */
     public function test_admin_review_merge_and_claim(): void
     {
         [$org, , $owner] = $this->createOrg('retailer');

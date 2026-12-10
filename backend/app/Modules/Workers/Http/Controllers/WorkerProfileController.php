@@ -53,7 +53,7 @@ class WorkerProfileController
         $user = $request->user();
 
         $profile = DB::transaction(function () use ($user, $data) {
-            $p = WorkerProfile::where('user_id', $user->id)->lockForUpdate()->first() ?? new WorkerProfile();
+            $p = WorkerProfile::where('user_id', $user->id)->lockForUpdate()->first() ?? new WorkerProfile;
             $isNew = ! $p->exists;
             $identityChanged = ! $isNew && ($p->birth_date?->toDateString() !== $data['birth_date']
                 || $p->fullName() !== trim("{$data['first_name']} {$data['father_name']} {$data['grandfather_name']} {$data['family_name']}"));

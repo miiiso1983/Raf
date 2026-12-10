@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Access\Services\Authorizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,7 +12,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->scoped(\App\Modules\Access\Services\Authorizer::class);
+        $this->app->scoped(Authorizer::class);
     }
 
     public function boot(): void

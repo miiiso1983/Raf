@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\Modules\RetailNetwork\Support\NameNormalizer as N;
 use PHPUnit\Framework\TestCase;
 
-/** @covers REQ-RTL-005 AT-05 */
+/** Scenarios: REQ-RTL-005 AT-05 */
 class NameNormalizerTest extends TestCase
 {
     public function test_arabic_variants_normalize_equal(): void

@@ -8,6 +8,7 @@ use App\Modules\RetailNetwork\Services\RetailDirectory;
 use App\Modules\RetailNetwork\Support\NameNormalizer;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Tenancy\Support\TenantContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -120,7 +121,7 @@ class RetailLocationController
                 'organization_id' => $this->ctx->organizationId(), 'status' => 'pending', 'evidence_note' => $data['evidence_note'],
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             throw DomainError::make('retail.claim_pending', 409);
         }
 

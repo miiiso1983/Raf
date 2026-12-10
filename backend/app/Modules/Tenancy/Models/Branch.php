@@ -2,8 +2,8 @@
 
 namespace App\Modules\Tenancy\Models;
 
-use App\Modules\Shared\Support\HasPublicUlid;
 use App\Modules\Shared\Support\HasGeoPoint;
+use App\Modules\Shared\Support\HasPublicUlid;
 use App\Modules\Tenancy\Support\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;

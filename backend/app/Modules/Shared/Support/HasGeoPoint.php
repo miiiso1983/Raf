@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shared\Support;
 
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  */
 trait HasGeoPoint
 {
-    public static function pointExpression(float $lat, float $lng): \Illuminate\Contracts\Database\Query\Expression
+    public static function pointExpression(float $lat, float $lng): Expression
     {
         return DB::raw(sprintf("ST_GeomFromText('POINT(%F %F)', 4326, 'axis-order=long-lat')", $lng, $lat));
     }

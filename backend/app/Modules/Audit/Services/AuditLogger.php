@@ -2,6 +2,7 @@
 
 namespace App\Modules\Audit\Services;
 
+use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,7 +25,7 @@ class AuditLogger
         $request = request();
         $actorUserId ??= auth()->id();
         $actorType ??= $actorUserId ? 'user' : 'system';
-        $contextOrgId ??= app(\App\Modules\Tenancy\Support\TenantContext::class)->organizationId();
+        $contextOrgId ??= app(TenantContext::class)->organizationId();
 
         DB::transaction(function () use ($action, $entity, $before, $after, $meta, $actorUserId, $actorType, $contextOrgId, $request) {
             $head = DB::table('audit_chain_head')->where('id', 1)->lockForUpdate()->first();

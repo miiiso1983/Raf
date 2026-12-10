@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Route;
  | Every authenticated route resolves the active context server-side (ctx middleware).
  */
 Route::prefix('v1')->group(function () {
-    Route::get('/meta/governorates', fn () => response()->json(['data' => \DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true)])]));
+    Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true)])]));
+    Route::get('/meta/skills', fn () => response()->json(['data' => DB::table('skills')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
 
     Route::middleware('throttle:otp')->group(function () {
         Route::post('/auth/otp/request', [AuthController::class, 'requestOtp']);

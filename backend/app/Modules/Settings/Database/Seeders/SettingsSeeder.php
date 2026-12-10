@@ -2,6 +2,7 @@
 
 namespace App\Modules\Settings\Database\Seeders;
 
+use App\Modules\Settings\Services\Settings;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -89,6 +90,6 @@ class SettingsSeeder extends Seeder
                 'updated_at' => $now,
             ]);
         }
-        app(\App\Modules\Settings\Services\Settings::class)->flush();
+        app(Settings::class)->flush();
     }
 }

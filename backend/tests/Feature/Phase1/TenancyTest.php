@@ -6,11 +6,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** @covers REQ-TEN-001..004 REQ-ACC-004 REQ-ACC-005 REQ-RBAC-001 REQ-RBAC-002 REQ-RBAC-004 REQ-RBAC-005 AT-02 AT-03 AT-46 AT-47 AT-52 */
+/** Scenarios: REQ-ACC-004 REQ-ACC-005 REQ-RBAC-001 REQ-RBAC-002 REQ-RBAC-004 REQ-RBAC-005 AT-02 AT-03 AT-46 AT-47 AT-52 */
 class TenancyTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Covers REQ-TEN-002. */
     public function test_creator_becomes_owner_and_sees_org_context(): void
     {
         [$org, , $token] = $this->createOrg();
@@ -32,6 +33,7 @@ class TenancyTest extends TestCase
         $this->assertEqualsWithDelta(44.4, $list[0]['location']['lng'], 0.000001);
     }
 
+    /** Covers REQ-TEN-004. */
     public function test_cross_tenant_access_returns_404_everywhere(): void
     {
         [$orgA, , $tokenA] = $this->createOrg();
@@ -48,9 +50,10 @@ class TenancyTest extends TestCase
         $this->as($tokenA, 'org:'.$orgB)->getJson('/api/v1/me')->assertNotFound();
         // Non-existent org is indistinguishable from a foreign one.
         $this->as($tokenA)->getJson('/api/v1/organizations/01JZZZZZZZZZZZZZZZZZZZZZZZ')->assertNotFound();
-        $this->assertSame('hijack' === DB::table('organizations')->where('ulid', $orgB)->value('legal_name'), false);
+        $this->assertSame(DB::table('organizations')->where('ulid', $orgB)->value('legal_name') === 'hijack', false);
     }
 
+    /** Covers REQ-TEN-003, REQ-RBAC-002. */
     public function test_invitation_scoped_store_manager_sees_only_own_branch(): void
     {
         [$org, , $owner] = $this->createOrg('retail_chain');
@@ -118,6 +121,7 @@ class TenancyTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'roles.granted']);
     }
 
+    /** Covers REQ-ACC-005. */
     public function test_account_switching_between_orgs_and_worker_context(): void
     {
         $owner = $this->loginViaOtp();

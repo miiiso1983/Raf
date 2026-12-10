@@ -1,0 +1,25 @@
+# Local development services. Usage: docker compose -f infra/docker/compose.yml up -d
+# Then: cd backend && cp .env.example .env && php artisan key:generate && php artisan migrate --seed
+# Passwords here are for a local machine only. Staging and production use managed services and a secret manager.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: rafgo
+      MYSQL_USER: rafgo
+      MYSQL_PASSWORD: rafgo
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports: ["3306:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+volumes:
+  mysql-data:

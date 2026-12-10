@@ -7,9 +7,10 @@ use App\Modules\Settings\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** @covers REQ-SET-001 REQ-SET-002 REQ-SET-003 REQ-FIN-006 REQ-AUD-001 REQ-ASG-013 AT-53 AT-54 AT-60 */
+/** Scenarios: REQ-SET-001 REQ-SET-002 REQ-SET-003 REQ-FIN-006 REQ-AUD-001 REQ-ASG-013 AT-53 AT-54 AT-60 */
 class PlatformKernelTest extends TestCase
 {
     use RefreshDatabase;
@@ -77,7 +78,7 @@ class PlatformKernelTest extends TestCase
     public function test_idempotency_replays_and_rejects_key_reuse(): void
     {
         Route::middleware(['api', 'auth:sanctum', 'idempotent'])->post('/api/v1/_test/echo', fn () => response()->json(['n' => DB::table('audit_events')->insertGetId([
-            'ulid' => (string) \Illuminate\Support\Str::ulid(), 'occurred_at' => now(), 'actor_type' => 'system', 'action' => 'test', 'prev_hash' => str_repeat('0', 64), 'hash' => bin2hex(random_bytes(32)),
+            'ulid' => (string) Str::ulid(), 'occurred_at' => now(), 'actor_type' => 'system', 'action' => 'test', 'prev_hash' => str_repeat('0', 64), 'hash' => bin2hex(random_bytes(32)),
         ])], 201));
         [, $token] = $this->loginViaOtp();
         $key = '11111111-2222-3333-4444-555555555555';
@@ -90,7 +91,7 @@ class PlatformKernelTest extends TestCase
 
     public function test_every_api_route_requires_auth_except_public_ones(): void
     {
-        $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/meta/governorates'];
+        $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/meta/governorates', 'api/v1/meta/skills'];
         foreach (Route::getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/') || in_array($route->uri(), $public, true)) {
                 continue;
@@ -111,5 +112,11 @@ class PlatformKernelTest extends TestCase
         $this->artisan('rafgo:staff:grant', ['phone' => $user->phone_e164, 'role' => 'super_admin', '--revoke' => true])->assertSuccessful();
         $this->assertFalse($user->fresh()->isPlatformStaff());
         $this->assertDatabaseHas('audit_events', ['action' => 'platform.staff_revoked']);
+    }
+
+    public function test_reference_data_endpoints_are_public(): void
+    {
+        $this->getJson('/api/v1/meta/governorates')->assertOk()->assertJsonCount(19, 'data')->assertJsonPath('data.0.code', 'BGD');
+        $this->getJson('/api/v1/meta/skills')->assertOk()->assertJsonStructure(['data' => [['key', 'name' => ['ar', 'en']]]]);
     }
 }

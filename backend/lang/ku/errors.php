@@ -1,4 +1,5 @@
 <?php
+
 // Kurdish (Sorani) translations pending (OD-21); English text used as placeholder keys.
 
 return [

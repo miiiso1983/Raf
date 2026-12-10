@@ -3,6 +3,8 @@
 namespace App\Modules\Verification\Models;
 
 use App\Modules\Shared\Support\HasPublicUlid;
+use App\Modules\Tenancy\Models\Organization;
+use App\Modules\Workers\Models\WorkerProfile;
 use Illuminate\Database\Eloquent\Model;
 
 class VerificationCase extends Model
@@ -21,8 +23,8 @@ class VerificationCase extends Model
     public function subjectModel(): ?Model
     {
         return match ($this->subject_type) {
-            'worker_profile' => \App\Modules\Workers\Models\WorkerProfile::find($this->subject_id),
-            'organization' => \App\Modules\Tenancy\Models\Organization::withoutGlobalScopes()->find($this->subject_id),
+            'worker_profile' => WorkerProfile::find($this->subject_id),
+            'organization' => Organization::withoutGlobalScopes()->find($this->subject_id),
         };
     }
 }

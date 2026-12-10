@@ -19,6 +19,29 @@ Open items awaiting the owner are in `OPEN_DECISIONS.md`.
 | D-009 | Stack: Laravel/PHP, MySQL, Redis, Flutter, Vue+TS, FCM, S3-compatible, OpenAPI, Pest, Playwright | MDP §5 |
 | D-010 | Logo per Brand Identity v1.0 is authoritative; no redesign without owner approval | MDP §2, Brand PDF |
 
+## Owner decisions
+
+| ID | Date | Decision |
+|---|---|---|
+| OD-03 | 2026-12-10 | Do not create the GitHub repository yet; Phase 0 stays in the project folder and zip only |
+| — | 2026-12-10 | Owner asked to continue through the phases without waiting for "continue" between steps. Open decisions use the recommended answers below until the owner says otherwise |
+
+## Recommended answers adopted for development (owner may override at any time)
+
+These are working assumptions so development does not stop. None of them is a production commitment; each is re-confirmed before launch.
+
+| OD | Adopted for development | Where it shows up |
+|---|---|---|
+| OD-25 | All PROPOSED values in BUSINESS_RULES seeded as `proposed` settings, editable in Admin | `SettingsSeeder`, Admin → Settings |
+| OD-24 | Commission 15% as a `proposed` staging value | `commission.default_rate_pct` |
+| OD-05 | SMS provider behind an adapter; development uses a log-only sender that refuses to run in production | `SmsSender`, `LogSmsSender` |
+| OD-06, OD-14 | No staging or domain yet; local Docker only | `infra/docker/compose.yml` |
+| OD-17 | Western digits by default, Arabic-Indic formatter available | web-core `format.ts` |
+| OD-20 | MFA mandatory for platform staff only; optional for organizations | Admin login |
+| OD-21 | Kurdish keys fall back to Arabic until translations land | `lang/ku`, web/mobile string catalogs |
+| OD-22 | Mobile: 5 tabs + More (applies from Phase 2 when task screens land) | — |
+
+
 ## Technical decisions (ADRs) — Proposed in Phase 0, approved when Phase 0 is approved
 
 | ID | Status | Decision | Rationale | Consequences |
@@ -37,6 +60,11 @@ Open items awaiting the owner are in `OPEN_DECISIONS.md`.
 | ADR-012 | Proposed | Contract-first OpenAPI 3.1 with generated TS/Dart clients | MDP §5 API-first | Spec PR before implementation |
 | ADR-013 | Proposed | Append-only financial/audit/evidence tables; corrections as new rows; audit hash chain | MDP §30, §39, §45 | Separate DB grants |
 | ADR-014 | Proposed | Real MySQL (not SQLite) for all feature/integration tests | MDP §11 | Slower CI, mitigated with parallel tests |
+| ADR-015 | Accepted (Phase 1) | Web apps use Sanctum bearer tokens kept in `sessionStorage` for now | Same auth path as mobile, simple CORS-free dev proxy | Move to Sanctum SPA cookies (ADR-008) before the pilot; tracked in PHASE_1_REPORT |
+| ADR-016 | Accepted (Phase 1) | PHPUnit instead of Pest; Larastan deferred | Pest/Larastan could not be installed in the build environment (GitHub downloads refused); PHPUnit ships with Laravel | Same test style; revisit when the repo has normal network access |
+| ADR-017 | Accepted (Phase 1) | Flutter UI imports `package:material_ui` | Material was split out of the Flutter SDK in 3.47 and `package:flutter/material.dart` is deprecated | Token generator emits the new import |
+| ADR-018 | Accepted (Phase 1) | Platform staff are granted only from the server console (`php artisan rafgo:staff:grant`), never through the API | Removes an escalation path; every grant is audited | Ops runbook step for the first super admin |
+| ADR-019 | Accepted (Phase 1) | Every API route must appear in `openapi.yaml`; a test fails otherwise | Keeps the contract honest for the mobile and web clients | Contract changes ship with the code |
 
 ## Interpretations of the MDP made in Phase 0 (Proposed — please confirm)
 

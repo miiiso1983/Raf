@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use App\Modules\Identity\Support\Phone;
 use App\Modules\Identity\Support\Totp;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Cache;
@@ -24,14 +25,14 @@ abstract class TestCase extends BaseTestCase
     {
         $phone ??= $this->newPhone();
         $this->postJson('/api/v1/auth/otp/request', ['phone' => $phone, 'purpose' => 'login'])->assertStatus(202);
-        $code = Cache::get('testing.last_otp.'.\App\Modules\Identity\Support\Phone::normalize($phone));
+        $code = Cache::get('testing.last_otp.'.Phone::normalize($phone));
         $res = $this->postJson('/api/v1/auth/otp/verify', [
             'phone' => $phone, 'code' => $code, 'device' => ['device_uid' => $deviceUid, 'platform' => 'android'],
         ]);
         $res->assertSuccessful();
         DB::table('otp_challenges')->delete(); // keep cooldown out of the way for later logins
 
-        return [User::where('phone_e164', \App\Modules\Identity\Support\Phone::normalize($phone))->first(), $res->json('token')];
+        return [User::where('phone_e164', Phone::normalize($phone))->first(), $res->json('token')];
     }
 
     protected function as(string $token, ?string $context = null): static

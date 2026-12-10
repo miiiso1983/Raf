@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Modules\Identity\Services\Sms\LogSmsSender;
+use App\Modules\Identity\Services\Sms\SmsSender;
+use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -16,11 +19,11 @@ class ModulesServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->scoped(\App\Modules\Tenancy\Support\TenantContext::class);
+        $this->app->scoped(TenantContext::class);
         $this->app->bind(
-            \App\Modules\Identity\Services\Sms\SmsSender::class,
+            SmsSender::class,
             fn () => match (config('rafgo.sms.driver')) {
-                default => new \App\Modules\Identity\Services\Sms\LogSmsSender(),
+                default => new LogSmsSender,
             }
         );
     }

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-/** @covers REQ-VER-001..009 REQ-ACC-002 REQ-RBAC-003 REQ-TEN-006 AT-01 AT-02 AT-48 */
+/** Scenarios: REQ-ACC-002 REQ-RBAC-003 REQ-TEN-006 AT-01 AT-02 AT-48 */
 class VerificationTest extends TestCase
 {
     use RefreshDatabase;
@@ -41,6 +41,7 @@ class VerificationTest extends TestCase
         return [$user, $token];
     }
 
+    /** Covers REQ-VER-001, REQ-VER-006. */
     public function test_worker_full_verification_flow(): void
     {
         [, $token] = $this->workerReadyForReview();
@@ -67,6 +68,7 @@ class VerificationTest extends TestCase
         $this->assertSame(2, DB::table('verification_events')->count()); // submitted + verified; idempotent resubmit adds nothing
     }
 
+    /** Covers REQ-VER-002. */
     public function test_under_age_worker_cannot_submit(): void
     {
         [, $token] = $this->loginViaOtp();
@@ -82,6 +84,7 @@ class VerificationTest extends TestCase
         $this->as($token)->postJson('/api/v1/me/verification/submit')->assertStatus(422)->assertJsonPath('code', 'verification.documents_required');
     }
 
+    /** Covers REQ-VER-009. */
     public function test_identity_change_after_verification_returns_to_review(): void
     {
         [$user, $token] = $this->workerReadyForReview();
@@ -91,6 +94,7 @@ class VerificationTest extends TestCase
         $this->as($token)->putJson('/api/v1/me/worker-profile', $this->profilePayload(['family_name' => 'العبيدي']))->assertOk()->assertJsonPath('verification_status', 'under_review');
     }
 
+    /** Covers REQ-VER-008, REQ-RBAC-003. */
     public function test_admin_surface_hidden_from_non_staff_and_requires_mfa(): void
     {
         [, $token] = $this->loginViaOtp();
@@ -102,6 +106,7 @@ class VerificationTest extends TestCase
         $this->as($plain)->getJson('/api/v1/admin/verification/cases')->assertForbidden()->assertJsonPath('code', 'mfa.required');
     }
 
+    /** Covers REQ-VER-003, REQ-VER-008. */
     public function test_support_role_cannot_view_id_documents_or_decide(): void
     {
         [, $token] = $this->workerReadyForReview();
@@ -115,6 +120,7 @@ class VerificationTest extends TestCase
         $this->as($support)->getJson('/api/v1/admin/verification/cases')->assertForbidden();
     }
 
+    /** Covers REQ-VER-003. */
     public function test_id_number_and_home_location_never_leak(): void
     {
         [$user, $token] = $this->workerReadyForReview();
@@ -128,6 +134,7 @@ class VerificationTest extends TestCase
         $this->assertStringNotContainsString('storage_path', $me);
     }
 
+    /** Covers REQ-VER-004, REQ-VER-006. */
     public function test_organization_verification(): void
     {
         [$org, , $owner] = $this->createOrg();

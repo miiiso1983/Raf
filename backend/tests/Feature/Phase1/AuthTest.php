@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** @covers REQ-ACC-001 REQ-ACC-003 REQ-ACC-006 REQ-ACC-007 REQ-ACC-009 AT-01 AT-55 */
+/** Scenarios: REQ-ACC-001 REQ-ACC-003 REQ-ACC-006 REQ-ACC-007 REQ-ACC-009 AT-01 AT-55 */
 class AuthTest extends TestCase
 {
     use RefreshDatabase;
@@ -84,6 +84,7 @@ class AuthTest extends TestCase
         $this->as($t2)->getJson('/api/v1/me')->assertStatus(401);
     }
 
+    /** Covers REQ-ACC-007. */
     public function test_device_list_and_remote_revoke(): void
     {
         $phone = $this->newPhone();

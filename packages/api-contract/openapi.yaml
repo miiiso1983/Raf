@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: RafGo API
-  version: 0.1.0
+  version: 0.2.0
   description: |
-    RafGo public API v1 (Phase 0 contract skeleton). Covers authentication, context, organizations,
+    RafGo public API v1. Phase 1 endpoints are implemented; task and booking paths are the Phase 2 contract. Covers authentication, context, organizations,
     retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
   license:
     name: Proprietary
@@ -22,6 +22,14 @@ tags:
     description: Organizations, branches, members
   - name: retail
     description: Retail Network directory
+  - name: meta
+    description: Public reference data
+  - name: workers
+    description: Worker profiles
+  - name: verification
+    description: Worker and organization verification
+  - name: admin
+    description: Platform administration (MFA admin token required)
   - name: tasks
     description: Task engine
   - name: booking
@@ -89,6 +97,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Update own name and preferred locale
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '422': { $ref: '#/components/responses/Problem' }
   /organizations:
     post:
       tags: [organizations]
@@ -121,6 +141,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Organization' }
         '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [organizations]
+      operationId: updateOrganization
+      summary: Update organization profile (identity changes send a verified organization back to review)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200':
+          description: Updated organization
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /retail-locations:
     get:
       tags: [retail]
@@ -166,6 +199,391 @@ paths:
                 properties:
                   duplicates: { type: array, items: { $ref: '#/components/schemas/RetailLocation' } }
         '409': { $ref: '#/components/responses/Problem' }
+  /meta/governorates:
+    get:
+      tags: [meta]
+      operationId: listGovernorates
+      summary: List governorates (public reference data)
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /meta/skills:
+    get:
+      tags: [meta]
+      operationId: listSkills
+      summary: List worker skills (public reference data)
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the current token
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '#/components/responses/Problem' }
+  /auth/mfa/setup:
+    post:
+      tags: [auth]
+      operationId: mfaSetup
+      summary: Start TOTP enrolment (returns secret and otpauth URI)
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /auth/mfa/confirm:
+    post:
+      tags: [auth]
+      operationId: mfaConfirm
+      summary: Confirm TOTP enrolment with a first code
+      requestBody: { $ref: '#/components/requestBodies/TotpCode' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /auth/mfa/verify:
+    post:
+      tags: [auth]
+      operationId: mfaVerify
+      summary: Exchange a TOTP code for a 12-hour admin token (platform staff)
+      requestBody: { $ref: '#/components/requestBodies/TotpCode' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/devices:
+    get:
+      tags: [me]
+      operationId: listMyDevices
+      summary: List signed-in devices
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/devices/{device}:
+    parameters:
+      - { name: device, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [me]
+      operationId: revokeMyDevice
+      summary: Sign out a device
+      responses:
+        '204': { description: Revoked }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/deletion-request:
+    post:
+      tags: [me]
+      operationId: requestAccountDeletion
+      summary: Request account deletion (processed per retention policy)
+      responses:
+        '202': { $ref: '#/components/responses/Object' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/invitations:
+    get:
+      tags: [me]
+      operationId: listMyInvitations
+      summary: Pending invitations to organizations
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /invitations/{invitation}/accept:
+    parameters:
+      - { name: invitation, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [organizations]
+      operationId: acceptInvitation
+      summary: Accept an invitation; returns the new context key
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '410': { $ref: '#/components/responses/Problem' }
+  /me/worker-profile:
+    get:
+      tags: [workers]
+      operationId: getMyWorkerProfile
+      summary: Own worker profile (includes private fields)
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [workers]
+      operationId: upsertMyWorkerProfile
+      summary: Create or replace own worker profile
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '201': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/verification:
+    get:
+      tags: [verification]
+      operationId: getMyVerification
+      summary: Worker verification status, uploaded document types and whether booking is allowed
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/verification/documents:
+    post:
+      tags: [verification]
+      operationId: uploadVerificationDocument
+      summary: Upload an identity document (JPEG, PNG or PDF, max 8 MB)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [doc_type, file]
+              properties:
+                doc_type: { type: string, enum: [national_id_front, national_id_back, passport, residence_card] }
+                file: { type: string, format: binary }
+                id_number: { type: string }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/verification/submit:
+    post:
+      tags: [verification]
+      operationId: submitMyVerification
+      summary: Submit worker profile for verification
+      responses:
+        '202': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/verification/submit:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    post:
+      tags: [verification]
+      operationId: submitOrganizationVerification
+      summary: Submit organization for verification (needs registration number and address)
+      responses:
+        '202': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/branches:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [organizations]
+      operationId: listBranches
+      summary: List branches visible to the caller's scope
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [organizations]
+      operationId: createBranch
+      summary: Create a branch (location must be inside Iraq)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/branches/{branch}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: branch, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [organizations]
+      operationId: updateBranch
+      summary: Update a branch
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/members:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [organizations]
+      operationId: listMembers
+      summary: List members with role grants (phones masked)
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    post:
+      tags: [organizations]
+      operationId: inviteMember
+      summary: Invite by phone with role grants (organization, branch or region scope)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/members/{member}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: member, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [organizations]
+      operationId: removeMember
+      summary: Remove a member (the last owner cannot be removed)
+      responses:
+        '204': { description: Removed }
+        '409': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/members/{member}/grants:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: member, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [organizations]
+      operationId: replaceMemberGrants
+      summary: Replace a member's role grants
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /retail-locations/{location}:
+    parameters:
+      - { name: location, in: path, required: true, description: ULID or RafGo Retail ID (merged IDs resolve to the survivor), schema: { type: string } }
+    get:
+      tags: [retail]
+      operationId: getRetailLocation
+      summary: Get a retail location
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /retail-locations/{location}/claims:
+    parameters:
+      - { name: location, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [retail]
+      operationId: claimRetailLocation
+      summary: Claim ownership of a retail location for the active organization
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/verification/cases:
+    get:
+      tags: [admin]
+      operationId: adminListVerificationCases
+      summary: Verification queue ordered by SLA due time
+      parameters:
+        - { name: status, in: query, schema: { type: string, default: open } }
+        - { name: subject_type, in: query, schema: { type: string, enum: [worker_profile, organization] } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/verification/cases/{case}:
+    parameters:
+      - { name: case, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [admin]
+      operationId: adminGetVerificationCase
+      summary: Case detail with subject, documents and history
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/verification/cases/{case}/documents/{document}:
+    parameters:
+      - { name: case, in: path, required: true, schema: { type: string } }
+      - { name: document, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [admin]
+      operationId: adminViewVerificationDocument
+      summary: Stream an identity document (every view is logged)
+      responses:
+        '200':
+          description: Document bytes
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/verification/cases/{case}/decision:
+    parameters:
+      - { name: case, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      operationId: adminDecideVerificationCase
+      summary: Record a decision (reviewers cannot decide their own case)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/retail/queue:
+    get:
+      tags: [admin]
+      operationId: adminRetailQueue
+      summary: Unverified retail locations with possible duplicates
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/retail/claims:
+    get:
+      tags: [admin]
+      operationId: adminRetailClaims
+      summary: Pending ownership claims
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/retail/locations/{location}/decision:
+    parameters:
+      - { name: location, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      operationId: adminDecideRetailLocation
+      summary: Verify or reject a retail location
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/retail/merge:
+    post:
+      tags: [admin]
+      operationId: adminMergeRetailLocations
+      summary: Merge a duplicate into a survivor (old Retail ID keeps resolving)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/retail/claims/{claim}/decision:
+    parameters:
+      - { name: claim, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      operationId: adminDecideRetailClaim
+      summary: Approve or reject an ownership claim
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/settings:
+    get:
+      tags: [admin]
+      operationId: adminListSettings
+      summary: All platform settings with approval status
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+  /admin/settings/{key}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [admin]
+      operationId: adminUpdateSetting
+      summary: Change a setting (reason required; financial keys need extra permission)
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/audit:
+    get:
+      tags: [admin]
+      operationId: adminListAudit
+      summary: Recent audit events
+      parameters:
+        - { name: action, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 200 } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
   /tasks/{task}/terms:
     parameters:
       - $ref: '#/components/parameters/TaskId'
@@ -229,6 +647,34 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    Object:
+      description: JSON object (shape documented in docs/API_SPECIFICATION.md until Phase 2 schemas land)
+      content:
+        application/json:
+          schema: { type: object }
+    DataList:
+      description: List wrapped in `data`
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { type: array, items: { type: object } }
+  requestBodies:
+    TotpCode:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: { type: string, pattern: '^[0-9]{6}$' }
+    AnyObject:
+      required: true
+      content:
+        application/json:
+          schema: { type: object }
   schemas:
     Ulid: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
     Money:
