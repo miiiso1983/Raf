@@ -1,0 +1,102 @@
+<?php
+
+namespace Tests\Feature\Phase1;
+
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Settings\Services\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+/** @covers REQ-SET-001 REQ-SET-002 REQ-SET-003 REQ-FIN-006 REQ-AUD-001 REQ-ASG-013 AT-53 AT-54 AT-60 */
+class PlatformKernelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_settings_seeded_with_approved_and_proposed_status(): void
+    {
+        $s = app(Settings::class);
+        $this->assertSame(20, $s->get('attendance.geofence_radius_m'));
+        $this->assertSame('15.0000', $s->get('commission.default_rate_pct'));
+        $this->assertSame('approved', DB::table('settings')->where('key', 'attendance.geofence_radius_m')->value('status'));
+        $this->assertSame('proposed', DB::table('settings')->where('key', 'commission.default_rate_pct')->value('status'));
+        $this->expectException(\LogicException::class);
+        $s->get('commission.made_up_policy'); // no code defaults for business policies
+    }
+
+    public function test_settings_change_is_versioned_audited_and_permissioned(): void
+    {
+        [, $finance] = $this->platformStaff('finance_manager');
+        [, $ops] = $this->platformStaff('platform_operations_manager');
+        $this->as($ops)->patchJson('/api/v1/admin/settings/commission.default_rate_pct', ['value' => '12.5000', 'reason' => 'pilot pricing'])->assertForbidden();
+        $this->as($finance)->patchJson('/api/v1/admin/settings/commission.default_rate_pct', ['value' => '12.5000', 'reason' => 'pilot pricing'])
+            ->assertOk()->assertJsonPath('value', '12.5000')->assertJsonPath('version', 2);
+        $this->as($finance)->patchJson('/api/v1/admin/settings/commission.default_rate_pct', ['value' => 12.5, 'reason' => 'float not allowed'])->assertStatus(422)->assertJsonPath('code', 'settings.invalid_type');
+        $this->as($finance)->patchJson('/api/v1/admin/settings/attendance.geofence_radius_m', ['value' => 30, 'reason' => 'non-financial'])->assertForbidden();
+        $this->assertDatabaseHas('settings_history', ['key' => 'commission.default_rate_pct', 'version' => 2, 'reason' => 'pilot pricing']);
+        $this->assertDatabaseHas('audit_events', ['action' => 'settings.updated']);
+    }
+
+    public function test_wallet_and_money_transfer_cannot_be_enabled(): void
+    {
+        [, $admin] = $this->platformStaff('super_admin');
+        foreach (['features.wallet', 'features.money_transfer'] as $flag) {
+            $this->as($admin)->patchJson("/api/v1/admin/settings/{$flag}", ['value' => true, 'reason' => 'try to enable'])->assertStatus(422)->assertJsonPath('code', 'settings.locked_by_policy');
+            $this->assertFalse(app(Settings::class)->enabled($flag));
+        }
+    }
+
+    public function test_no_wallet_or_transfer_code_paths_exist(): void
+    {
+        $offenders = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Modules')));
+        foreach ($it as $file) {
+            if ($file->isFile() && $file->getExtension() === 'php' && preg_match('/\b(class|function)\s+\w*(Wallet|Escrow|Payout|Withdraw)\w*/i', file_get_contents($file))) {
+                $offenders[] = $file->getPathname();
+            }
+        }
+        $this->assertSame([], $offenders, 'Release 1 must not implement wallets, escrow, payouts or withdrawals (MDP §4).');
+    }
+
+    public function test_audit_chain_verifies_and_detects_tampering(): void
+    {
+        $audit = app(AuditLogger::class);
+        for ($i = 0; $i < 5; $i++) {
+            $audit->record('test.event', null, null, ['i' => $i]);
+        }
+        $this->artisan('rafgo:audit:verify')->assertExitCode(0);
+        $id = DB::table('audit_events')->orderBy('id')->skip(2)->value('id');
+        DB::table('audit_events')->where('id', $id)->update(['after' => json_encode(['i' => 999])]);
+        $result = $audit->verifyChain();
+        $this->assertFalse($result['ok']);
+        $this->assertSame($id, $result['broken_at']);
+        $this->artisan('rafgo:audit:verify')->assertExitCode(1);
+    }
+
+    public function test_idempotency_replays_and_rejects_key_reuse(): void
+    {
+        Route::middleware(['api', 'auth:sanctum', 'idempotent'])->post('/api/v1/_test/echo', fn () => response()->json(['n' => DB::table('audit_events')->insertGetId([
+            'ulid' => (string) \Illuminate\Support\Str::ulid(), 'occurred_at' => now(), 'actor_type' => 'system', 'action' => 'test', 'prev_hash' => str_repeat('0', 64), 'hash' => bin2hex(random_bytes(32)),
+        ])], 201));
+        [, $token] = $this->loginViaOtp();
+        $key = '11111111-2222-3333-4444-555555555555';
+        $first = $this->as($token)->withHeader('Idempotency-Key', $key)->postJson('/api/v1/_test/echo', ['a' => 1])->assertCreated();
+        $again = $this->as($token)->withHeader('Idempotency-Key', $key)->postJson('/api/v1/_test/echo', ['a' => 1])->assertCreated()->assertHeader('Idempotent-Replayed', 'true');
+        $this->assertSame($first->json('n'), $again->json('n'));
+        $this->as($token)->withHeader('Idempotency-Key', $key)->postJson('/api/v1/_test/echo', ['a' => 2])->assertStatus(422)->assertJsonPath('code', 'idempotency.key_reused');
+        $this->as($token)->postJson('/api/v1/_test/echo', ['a' => 1])->assertStatus(400)->assertJsonPath('code', 'idempotency.key_required');
+    }
+
+    public function test_every_api_route_requires_auth_except_public_ones(): void
+    {
+        $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/meta/governorates'];
+        foreach (Route::getRoutes() as $route) {
+            if (! str_starts_with($route->uri(), 'api/') || in_array($route->uri(), $public, true)) {
+                continue;
+            }
+            $this->assertContains('auth:sanctum', $route->gatherMiddleware(), $route->uri().' must require authentication');
+            $this->assertContains('ctx', array_map(fn ($m) => explode(':', $m)[0], $route->gatherMiddleware()), $route->uri().' must resolve context');
+        }
+    }
+}

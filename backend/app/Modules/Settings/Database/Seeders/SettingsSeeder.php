@@ -1,0 +1,94 @@
+<?php
+
+namespace App\Modules\Settings\Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Initial platform settings from docs/BUSINESS_RULES.md and MDP §44.
+ * status = approved (decided in MDP) | proposed (suggested default, owner may change; OD-25).
+ * Inserts missing keys only — never overwrites values changed in Admin.
+ */
+class SettingsSeeder extends Seeder
+{
+    /** key => [value, type, status, category, allowsOrgOverride, isFinancial] */
+    public const CATALOG = [
+        // Accounts
+        'billing.registration_fee_iqd' => [0, 'int', 'approved', 'accounts', false, true],
+        'workers.min_age' => [18, 'int', 'approved', 'accounts', false, false],
+        'academy.orientation_required' => [true, 'bool', 'proposed', 'accounts', false, false],
+        'privacy.deletion_grace_days' => [30, 'int', 'proposed', 'privacy', false, false],
+        // OTP / auth (technical-business)
+        'auth.otp_ttl_seconds' => [300, 'int', 'proposed', 'auth', false, false],
+        'auth.otp_max_attempts' => [5, 'int', 'proposed', 'auth', false, false],
+        'auth.otp_resend_cooldown_seconds' => [60, 'int', 'proposed', 'auth', false, false],
+        'auth.otp_max_per_phone_per_hour' => [5, 'int', 'proposed', 'auth', false, false],
+        // Tasks & booking
+        'tasks.min_pay_per_hour_iqd' => [0, 'int', 'proposed', 'tasks', false, true],
+        'tasks.recurring_horizon_days' => [14, 'int', 'proposed', 'tasks', true, false],
+        'booking.min_travel_buffer_min' => [30, 'int', 'proposed', 'booking', false, false],
+        'booking.offer_expiry_min' => [120, 'int', 'proposed', 'booking', true, false],
+        'booking.selection_hold_min' => [60, 'int', 'proposed', 'booking', true, false],
+        'booking.waitlist_hold_min' => [10, 'int', 'proposed', 'booking', false, false],
+        // Matching
+        'matching.waves' => [[[0, 1000], [5, 3000], [10, 5000], [20, 10000], [30, null]], 'json', 'proposed', 'matching', false, false],
+        'matching.new_worker_prior' => ['4.0', 'decimal', 'proposed', 'matching', false, false],
+        'matching.exploration_share' => ['0.20', 'decimal', 'proposed', 'matching', false, false],
+        'matching.weights' => [['distance' => 0.30, 'skills' => 0.20, 'availability' => 0.15, 'rating' => 0.10, 'reliability' => 0.15, 'experience' => 0.05, 'training' => 0.05], 'json', 'proposed', 'matching', false, false],
+        // Attendance
+        'attendance.geofence_radius_m' => [20, 'int', 'approved', 'attendance', false, false],
+        'attendance.early_checkin_min' => [15, 'int', 'proposed', 'attendance', false, false],
+        'attendance.max_accuracy_m' => [50, 'int', 'proposed', 'attendance', false, false],
+        'attendance.no_show_grace_min' => [30, 'int', 'proposed', 'attendance', false, false],
+        'attendance.qr_ttl_sec' => [30, 'int', 'proposed', 'attendance', false, false],
+        'evidence.allow_gallery' => [false, 'bool', 'proposed', 'evidence', false, false],
+        // Review
+        'review.auto_approve_hours' => [24, 'int', 'approved', 'review', false, false],
+        'review.max_correction_rounds' => [2, 'int', 'proposed', 'review', false, false],
+        'review.resubmission_window_hours' => [12, 'int', 'proposed', 'review', false, false],
+        // Finance
+        'finance.weekly_due_weekday' => [4, 'int', 'proposed', 'finance', true, true],
+        'commission.payer_model' => ['requester', 'string', 'approved', 'commission', false, true],
+        'commission.default_rate_pct' => ['15.0000', 'decimal', 'proposed', 'commission', false, true],
+        'commission.rounding' => ['half_up_1', 'string', 'proposed', 'commission', false, true],
+        'billing.cycle' => ['monthly', 'string', 'approved', 'billing', false, true],
+        'billing.invoice_due_days' => [15, 'int', 'proposed', 'billing', false, true],
+        'billing.over_limit_policy' => ['block_publish_and_confirm', 'string', 'approved', 'billing', false, true],
+        'billing.default_credit_limit_iqd' => [2000000, 'int', 'proposed', 'billing', false, true],
+        'finance.direct_payment_tracking' => [true, 'bool', 'approved', 'finance', false, true],
+        // Ratings / platform
+        'ratings.window_days' => [7, 'int', 'proposed', 'ratings', false, false],
+        'platform.default_currency' => ['IQD', 'string', 'approved', 'platform', false, true],
+        'platform.timezone' => ['Asia/Baghdad', 'string', 'approved', 'platform', false, false],
+        // Retail network
+        'retail.duplicate_radius_m' => [75, 'int', 'proposed', 'retail', false, false],
+        'retail.duplicate_block_radius_m' => [25, 'int', 'proposed', 'retail', false, false],
+        'retail.name_similarity_threshold' => ['0.80', 'decimal', 'proposed', 'retail', false, false],
+        // Feature flags (MDP §44) — wallet & transfers are locked off in release 1
+        'features.wallet' => [false, 'bool', 'approved', 'features', false, true],
+        'features.money_transfer' => [false, 'bool', 'approved', 'features', false, true],
+        'features.ai_pricing' => [false, 'bool', 'approved', 'features', false, false],
+        'features.outsourcing' => [false, 'bool', 'approved', 'features', false, false],
+    ];
+
+    public function run(): void
+    {
+        $now = now();
+        foreach (self::CATALOG as $key => [$value, $type, $status, $category, $override, $financial]) {
+            DB::table('settings')->insertOrIgnore([
+                'key' => $key,
+                'value' => json_encode($value),
+                'value_type' => $type,
+                'status' => $status,
+                'category' => $category,
+                'allows_org_override' => $override,
+                'is_financial' => $financial,
+                'version' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+        app(\App\Modules\Settings\Services\Settings::class)->flush();
+    }
+}
