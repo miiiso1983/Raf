@@ -1,0 +1,12 @@
+{
+  "name": "rafgo",
+  "private": true,
+  "workspaces": ["packages/web-core", "apps/business-web", "apps/admin-web"],
+  "scripts": {
+    "tokens": "node packages/design-tokens/build.mjs",
+    "rtm": "python3 scripts/build_rtm.py",
+    "web:typecheck": "npm run typecheck -w apps/business-web && npm run typecheck -w apps/admin-web",
+    "web:test": "npm run test -w packages/web-core",
+    "web:build": "npm run build -w apps/business-web && npm run build -w apps/admin-web"
+  }
+}

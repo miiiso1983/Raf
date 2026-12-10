@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/verification/cases/{case}/documents/{document}', [AdminVerificationController::class, 'document']);
             Route::post('/verification/cases/{case}/decision', [AdminVerificationController::class, 'decide']);
             Route::get('/retail/queue', [AdminRetailController::class, 'queue']);
+            Route::get('/retail/claims', [AdminRetailController::class, 'claims']);
             Route::post('/retail/locations/{location}/decision', [AdminRetailController::class, 'decide']);
             Route::post('/retail/merge', [AdminRetailController::class, 'merge']);
             Route::post('/retail/claims/{claim}/decision', [AdminRetailController::class, 'decideClaim']);

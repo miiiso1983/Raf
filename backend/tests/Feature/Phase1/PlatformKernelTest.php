@@ -99,4 +99,17 @@ class PlatformKernelTest extends TestCase
             $this->assertContains('ctx', array_map(fn ($m) => explode(':', $m)[0], $route->gatherMiddleware()), $route->uri().' must resolve context');
         }
     }
+
+    public function test_staff_grant_command_bootstraps_and_revokes_admin_access(): void
+    {
+        [$user] = $this->loginViaOtp();
+        $this->artisan('rafgo:staff:grant', ['phone' => $user->phone_e164, 'role' => 'nope'])->assertFailed();
+        $this->artisan('rafgo:staff:grant', ['phone' => $user->phone_e164, 'role' => 'super_admin'])->assertSuccessful();
+        $this->artisan('rafgo:staff:grant', ['phone' => $user->phone_e164, 'role' => 'super_admin'])->assertSuccessful();
+        $this->assertSame(1, \DB::table('platform_staff_roles')->where('user_id', $user->id)->whereNull('revoked_at')->count());
+        $this->assertTrue($user->fresh()->isPlatformStaff());
+        $this->artisan('rafgo:staff:grant', ['phone' => $user->phone_e164, 'role' => 'super_admin', '--revoke' => true])->assertSuccessful();
+        $this->assertFalse($user->fresh()->isPlatformStaff());
+        $this->assertDatabaseHas('audit_events', ['action' => 'platform.staff_revoked']);
+    }
 }

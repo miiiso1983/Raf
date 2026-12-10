@@ -1,0 +1,14 @@
+import { createApp } from 'vue'
+import '@rafgo/web-core/src/styles.css'
+import { applyDocumentLocale, applyTheme, initSession, messages, registerMessages } from '@rafgo/web-core'
+import appMessages from './messages'
+import App from './App.vue'
+import { router } from './router'
+
+registerMessages(messages)
+registerMessages(appMessages)
+applyDocumentLocale()
+applyTheme()
+initSession(import.meta.env.VITE_API_BASE ?? '/api/v1', () => router.push({ name: 'login' }))
+
+createApp(App).use(router).mount('#app')

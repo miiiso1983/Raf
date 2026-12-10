@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { ShellControls, localized, useI18n, useSession } from '@rafgo/web-core'
+
+defineProps<{ org: string }>()
+const { t, locale } = useI18n()
+const { activeContext, can, logout } = useSession()
+const router = useRouter()
+async function signOut() {
+  await logout()
+  router.push({ name: 'login' })
+}
+</script>
+
+<template>
+  <div class="rg-shell">
+    <nav class="rg-sidebar" :aria-label="t('app.business')">
+      <div class="rg-brand"><span dir="ltr">Raf<b>Go</b></span></div>
+      <RouterLink :to="{ name: 'overview', params: { org } }" exact-active-class="router-link-active">{{ t('nav.overview') }}</RouterLink>
+      <RouterLink v-if="can('branches.view')" :to="{ name: 'branches', params: { org } }">{{ t('nav.branches') }}</RouterLink>
+      <RouterLink v-if="can('members.view')" :to="{ name: 'members', params: { org } }">{{ t('nav.members') }}</RouterLink>
+      <RouterLink :to="{ name: 'retail', params: { org } }">{{ t('nav.retail') }}</RouterLink>
+    </nav>
+    <div>
+      <header class="rg-topbar">
+        <RouterLink :to="{ name: 'contexts' }" :title="t('shell.switch_account')">
+          {{ activeContext ? (typeof activeContext.name === 'string' ? activeContext.name : localized(activeContext.name, locale)) : '' }} ⇄
+        </RouterLink>
+        <div class="rg-row"><ShellControls /><button class="rg-btn rg-btn-secondary" @click="signOut">{{ t('auth.logout') }}</button></div>
+      </header>
+      <main id="rg-main" class="rg-main"><RouterView /></main>
+    </div>
+  </div>
+</template>

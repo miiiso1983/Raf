@@ -80,12 +80,15 @@ class RetailNetworkTest extends TestCase
         [, $admin] = $this->platformStaff('platform_operations_manager');
         $queue = $this->as($admin)->getJson('/api/v1/admin/retail/queue')->assertOk()->json('data');
         $this->assertCount(2, $queue);
+        $this->assertSame($b['id'], collect($queue)->firstWhere('id', $a['id'])['possible_duplicates'][0]['id']);
         $this->as($admin)->postJson('/api/v1/admin/retail/merge', ['survivor_id' => $a['id'], 'merged_id' => $b['id'], 'reason' => 'same store'])->assertOk();
         // Old Retail ID still resolves (to the survivor).
         $this->as($owner)->getJson('/api/v1/retail-locations/'.$b['retail_code'])->assertOk()->assertJsonPath('id', $a['id']);
 
         $claim = $this->as($owner, 'org:'.$org)->postJson("/api/v1/retail-locations/{$a['id']}/claims", ['evidence_note' => 'Owner licence'])->assertCreated()->json('id');
         $this->as($owner, 'org:'.$org)->postJson("/api/v1/retail-locations/{$a['id']}/claims", ['evidence_note' => 'again'])->assertStatus(409);
+        $this->as($admin)->getJson('/api/v1/admin/retail/claims')->assertOk()
+            ->assertJsonPath('data.0.id', $claim)->assertJsonPath('data.0.evidence_note', 'Owner licence');
         $this->as($admin)->postJson("/api/v1/admin/retail/claims/{$claim}/decision", ['decision' => 'approved'])->assertOk();
         $this->as($owner)->getJson('/api/v1/retail-locations/'.$a['id'])->assertJsonPath('claimed', true)->assertJsonPath('verification_status', 'verified');
     }

@@ -26,7 +26,23 @@ class AdminRetailController
         return response()->json(['data' => $rows->map(fn ($r) => [
             'id' => $r->ulid, 'retail_code' => $r->retail_code, 'name' => json_decode($r->name, true), 'store_type' => $r->store_type,
             'source' => $r->source, 'location' => ['lat' => (float) $r->lat, 'lng' => (float) $r->lng], 'created_at' => $r->created_at,
-            'possible_duplicates' => $this->directory->candidates((float) $r->lat, (float) $r->lng, 75)->where('ulid', '!=', $r->ulid)->pluck('retail_code')->values(),
+            'possible_duplicates' => $this->directory->candidates((float) $r->lat, (float) $r->lng, 75)->where('ulid', '!=', $r->ulid)->map(fn ($d) => ['id' => $d->ulid, 'retail_code' => $d->retail_code])->values(),
+        ])]);
+    }
+
+    /** Pending ownership claims, oldest first (REQ-RTL-007). */
+    public function claims(Request $request): JsonResponse
+    {
+        $this->authz->authorizePlatform($request->user(), 'admin.retail.review');
+        $rows = DB::table('retail_claims as c')
+            ->join('retail_locations as l', 'l.id', '=', 'c.retail_location_id')
+            ->join('organizations as o', 'o.id', '=', 'c.organization_id')
+            ->where('c.status', 'pending')->orderBy('c.created_at')->limit(100)
+            ->get(['c.ulid', 'c.evidence_note', 'c.created_at', 'l.retail_code', 'l.name as location_name', 'o.trade_name as organization_name']);
+
+        return response()->json(['data' => $rows->map(fn ($r) => [
+            'id' => $r->ulid, 'retail_code' => $r->retail_code, 'location_name' => json_decode($r->location_name, true),
+            'organization_name' => json_decode($r->organization_name, true), 'evidence_note' => $r->evidence_note, 'created_at' => $r->created_at,
         ])]);
     }
 
