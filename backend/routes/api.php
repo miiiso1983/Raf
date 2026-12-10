@@ -1,5 +1,9 @@
 <?php
 
+use App\Modules\FieldOps\Http\Controllers\EvidenceFileController;
+use App\Modules\FieldOps\Http\Controllers\RequesterWorkController;
+use App\Modules\FieldOps\Http\Controllers\SopController;
+use App\Modules\FieldOps\Http\Controllers\WorkerWorkController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MfaController;
@@ -25,6 +29,8 @@ Route::prefix('v1')->group(function () {
     Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true)])]));
     Route::get('/meta/service-types', fn () => response()->json(['data' => DB::table('service_types')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     Route::get('/meta/skills', fn () => response()->json(['data' => DB::table('skills')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
+    // Private evidence photo behind a short-lived signature (REQ-EVD-010); no bearer token needed, the signature is the grant.
+    Route::get('/evidence/{evidence}/file', EvidenceFileController::class)->middleware('signed')->name('evidence.file');
 
     Route::middleware('throttle:otp')->group(function () {
         Route::post('/auth/otp/request', [AuthController::class, 'requestOtp']);
@@ -78,6 +84,23 @@ Route::prefix('v1')->group(function () {
             Route::post('/tasks/{task}/offers', [TaskController::class, 'offer'])->middleware('idempotent');
             Route::post('/tasks/{task}/offers/{offer}/revoke', [TaskController::class, 'revokeOffer']);
             Route::get('/calendar', [TaskController::class, 'calendar']);
+
+            // Field operations — requester side (Phase 3)
+            Route::get('/tasks/{task}/check-in-qr', [RequesterWorkController::class, 'qr']);
+            Route::get('/tasks/{task}/assignments/{assignment}', [RequesterWorkController::class, 'show']);
+            Route::post('/tasks/{task}/assignments/{assignment}/site-approval', [RequesterWorkController::class, 'siteApprove']);
+            Route::post('/tasks/{task}/assignments/{assignment}/supervisor-check-in', [RequesterWorkController::class, 'supervisorCheckIn']);
+            Route::post('/tasks/{task}/assignments/{assignment}/approve', [RequesterWorkController::class, 'approve']);
+            Route::post('/tasks/{task}/assignments/{assignment}/request-correction', [RequesterWorkController::class, 'requestCorrection']);
+            Route::post('/tasks/{task}/assignments/{assignment}/reject', [RequesterWorkController::class, 'reject']);
+            Route::post('/tasks/{task}/assignments/{assignment}/no-show', [RequesterWorkController::class, 'resolveNoShow']);
+            Route::post('/tasks/{task}/assignments/{assignment}/extensions', [RequesterWorkController::class, 'proposeExtension']);
+            Route::post('/tasks/{task}/assignments/{assignment}/extensions/{extension}/decision', [RequesterWorkController::class, 'decideExtension']);
+            Route::get('/sop-templates', [SopController::class, 'index']);
+            Route::post('/sop-templates', [SopController::class, 'store']);
+            Route::get('/sop-templates/{template}', [SopController::class, 'show']);
+            Route::put('/sop-templates/{template}/draft', [SopController::class, 'saveDraft']);
+            Route::post('/sop-templates/{template}/publish', [SopController::class, 'publish']);
             Route::post('/campaigns', [PlanningController::class, 'storeCampaign'])->middleware('idempotent');
             Route::post('/campaigns/{campaign}/publish', [PlanningController::class, 'publishCampaign']);
             Route::get('/recurring-schedules', [PlanningController::class, 'indexRecurring']);
@@ -104,6 +127,15 @@ Route::prefix('v1')->group(function () {
             Route::post('/offers/{offer}/decline', [WorkerMarketController::class, 'declineOffer']);
             Route::get('/me/assignments', [WorkerMarketController::class, 'assignments']);
             Route::post('/me/assignments/{assignment}/cancel', [WorkerMarketController::class, 'cancelAssignment'])->middleware('idempotent');
+
+            // Field operations — worker side (Phase 3). Check-in and photos are idempotent by client_uuid (offline retries).
+            Route::get('/me/assignments/{assignment}', [WorkerWorkController::class, 'show']);
+            Route::post('/me/assignments/{assignment}/check-in', [WorkerWorkController::class, 'checkIn']);
+            Route::post('/me/assignments/{assignment}/photos', [WorkerWorkController::class, 'uploadPhoto']);
+            Route::put('/me/assignments/{assignment}/form', [WorkerWorkController::class, 'saveDraft']);
+            Route::post('/me/assignments/{assignment}/submit', [WorkerWorkController::class, 'submit']);
+            Route::post('/me/assignments/{assignment}/extensions', [WorkerWorkController::class, 'requestExtension']);
+            Route::post('/me/assignments/{assignment}/extensions/{extension}/decision', [WorkerWorkController::class, 'decideExtension']);
         });
 
         Route::get('/me/notifications', [NotificationController::class, 'index']);

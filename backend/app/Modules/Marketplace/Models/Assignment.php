@@ -16,7 +16,10 @@ class Assignment extends Model
 
     protected function casts(): array
     {
-        return ['booked_at' => 'datetime', 'cancelled_at' => 'datetime', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
+        return [
+            'booked_at' => 'datetime', 'cancelled_at' => 'datetime', 'starts_at' => 'datetime', 'ends_at' => 'datetime',
+            'arrived_at' => 'datetime', 'site_approved_at' => 'datetime', 'work_started_at' => 'datetime', 'work_ended_at' => 'datetime', 'submitted_at' => 'datetime',
+        ];
     }
 
     public function task(): BelongsTo

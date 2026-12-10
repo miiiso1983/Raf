@@ -47,8 +47,12 @@ class TaskPresenter
     {
         $slots = DB::table('task_slots')->where('task_id', $task->id)->orderBy('slot_no')->get(['ulid', 'slot_no', 'execution_status']);
         $assignments = DB::table('assignments as a')->join('worker_profiles as w', 'w.id', '=', 'a.worker_profile_id')->join('users as u', 'u.id', '=', 'w.user_id')
+            ->join('task_slots as s', 's.id', '=', 'a.task_slot_id')
             ->where('a.task_id', $task->id)->orderBy('a.id')
-            ->get(['a.ulid', 'a.status', 'a.method', 'a.booked_at', 'a.cancelled_at', 'w.ulid as worker_id', 'w.first_name', 'w.family_name', 'u.phone_e164']);
+            ->get(['a.ulid', 'a.status', 'a.method', 'a.booked_at', 'a.cancelled_at', 'w.ulid as worker_id', 'w.first_name', 'w.family_name', 'u.phone_e164',
+                's.execution_status', 's.review_status', 's.current_assignment_id', 'a.id as assignment_pk']);
+        $sop = $task->sop_version_id ? DB::table('sop_versions as v')->join('sop_templates as t', 't.id', '=', 'v.sop_template_id')
+            ->where('v.id', $task->sop_version_id)->first(['t.ulid', 't.name', 'v.version']) : null;
 
         return self::card($task) + [
             'description' => $task->description,
@@ -60,6 +64,9 @@ class TaskPresenter
             'payment_term_days' => $task->payment_term_days,
             'sop_summary' => $task->sop_summary,
             'photo_requirements' => $task->photo_requirements,
+            'sop_template' => $sop ? ['id' => $sop->ulid, 'name' => json_decode($sop->name, true), 'version' => (int) $sop->version] : null,
+            'requires_site_approval' => (bool) $task->requires_site_approval,
+            'geofence_radius_m' => $task->geofence_radius_m,
             'published_at' => $task->published_at?->toIso8601String(),
             'cancelled_at' => $task->cancelled_at?->toIso8601String(),
             'cancel_reason' => $task->cancel_reason,
@@ -72,6 +79,9 @@ class TaskPresenter
             'slots' => $slots->map(fn ($s) => ['id' => $s->ulid, 'slot_no' => $s->slot_no, 'status' => $s->execution_status]),
             'assignments' => $assignments->map(fn ($a) => [
                 'id' => $a->ulid, 'status' => $a->status, 'method' => $a->method, 'booked_at' => $a->booked_at, 'cancelled_at' => $a->cancelled_at,
+                // Field status applies to the slot's current booking only; earlier (cancelled) bookings keep their own status.
+                'execution_status' => $a->current_assignment_id === $a->assignment_pk ? $a->execution_status : null,
+                'review_status' => $a->current_assignment_id === $a->assignment_pk ? $a->review_status : null,
                 'worker' => ['id' => $a->worker_id, 'name' => $a->first_name.' '.$a->family_name,
                     // Contact only for a live or finished booking (REQ-MSG-002).
                     'phone' => in_array($a->status, ['active', 'completed'], true) ? $a->phone_e164 : null],

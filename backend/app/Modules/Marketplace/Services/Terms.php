@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Settings\Services\Settings;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The exact terms a worker sees before taking a slot (REQ-TSK-006). The client echoes `terms_hash`
@@ -31,6 +32,8 @@ class Terms
             'cancellation_policy' => $this->settings->get('cancellation.policy'),
             'sop_summary' => $task->sop_summary,
             'photo_requirements' => $task->photo_requirements,
+            'sop_version_id' => $task->sop_version_id ? DB::table('sop_versions')->where('id', $task->sop_version_id)->value('ulid') : null,
+            'requires_site_approval' => (bool) $task->requires_site_approval,
             'money_handling' => 'direct_between_parties',
         ];
     }

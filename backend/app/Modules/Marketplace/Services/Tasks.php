@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 class Tasks
 {
     /** Fields that may change only while no slot is booked (REQ-TSK-008, REQ-OVT-002). */
-    public const LOCKED_AFTER_BOOKING = ['pay_per_worker_iqd', 'starts_at', 'ends_at', 'payment_term', 'payment_term_days'];
+    public const LOCKED_AFTER_BOOKING = ['pay_per_worker_iqd', 'starts_at', 'ends_at', 'payment_term', 'payment_term_days', 'sop_template_id', 'requires_site_approval'];
 
     public function __construct(private Settings $settings, private AuditLogger $audit) {}
 
@@ -97,7 +97,8 @@ class Tasks
     {
         $data = $task->only(['title', 'service_type_id', 'description', 'branch_id', 'retail_location_id', 'address', 'governorate_id',
             'required_workers', 'pay_per_worker_iqd', 'required_skills', 'min_experience_years', 'min_rating', 'allow_unrated', 'max_distance_m',
-            'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent']);
+            'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent',
+            'sop_version_id', 'requires_site_approval', 'geofence_radius_m']);
         $point = $task->point();
         $data['location'] = $point;
         $data['starts_at'] = $startsAt ?? $task->starts_at->toIso8601String();
@@ -135,7 +136,8 @@ class Tasks
     {
         $map = [];
         foreach (['title', 'description', 'address', 'required_workers', 'pay_per_worker_iqd', 'required_skills', 'min_experience_years', 'min_rating',
-            'allow_unrated', 'max_distance_m', 'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent'] as $k) {
+            'allow_unrated', 'max_distance_m', 'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent',
+            'requires_site_approval', 'geofence_radius_m', 'sop_version_id'] as $k) {
             if (array_key_exists($k, $d)) {
                 $map[$k] = $d[$k];
             }
@@ -166,6 +168,17 @@ class Tasks
         }
         if (isset($d['governorate_id'])) {
             $map['governorate_id'] = $d['governorate_id'];
+        }
+        if (array_key_exists('sop_template_id', $d)) {
+            // The latest published version of a platform template or one of this organization's own (REQ-SOP-003).
+            $map['sop_version_id'] = $d['sop_template_id'] === null ? null : (DB::table('sop_templates as t')
+                ->join('sop_versions as v', 'v.id', '=', 't.latest_version_id')
+                ->where('t.ulid', $d['sop_template_id'])->where('v.status', 'published')
+                ->where(fn ($q) => $q->whereNull('t.organization_id')->orWhere('t.organization_id', $orgId))
+                ->value('v.id') ?? throw DomainError::make('sop.not_found', 422));
+        }
+        if (array_key_exists('requires_site_approval', $map) && $map['requires_site_approval'] === null) {
+            $map['requires_site_approval'] = false;
         }
 
         return $map;

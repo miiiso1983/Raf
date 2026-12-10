@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RafGo API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     RafGo public API v1. Phase 1 and Phase 2 endpoints are implemented. Covers authentication, context, organizations,
     retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
@@ -36,6 +36,8 @@ tags:
     description: Task engine
   - name: booking
     description: Assignment and booking
+  - name: fieldops
+    description: Attendance, SOP forms, evidence, review, extensions (Phase 3)
 paths:
   /auth/otp/request:
     post:
@@ -1060,6 +1062,312 @@ paths:
       requestBody: { $ref: '#/components/requestBodies/AnyObject' }
       responses:
         '200': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /evidence/{evidence}/file:
+    parameters:
+      - { name: evidence, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [fieldops]
+      operationId: getEvidenceFile
+      summary: "Private evidence photo behind a 5-minute signed URL (REQ-EVD-010)"
+      security: []
+      responses:
+        '200':
+          description: The original image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/check-in-qr:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [fieldops]
+      operationId: getCheckInQr
+      summary: "Rotating signed QR for site check-in (REQ-ATT-004)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [fieldops]
+      operationId: getAssignmentWork
+      summary: "Field work of one booking: SOP, evidence with signed URLs, attendance, risk signals, reviews"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/site-approval:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: approveSiteStart
+      summary: "Site confirms the worker may start (REQ-ATT-006)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/supervisor-check-in:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: supervisorCheckIn
+      summary: "Supervisor records arrival with a reason (REQ-ATT-004)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/approve:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: approveWork
+      summary: "Approve submitted work with optimistic review_version (REQ-REV-001, REQ-REV-004)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/request-correction:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: requestCorrection
+      summary: "Request a correction naming items and a reason (REQ-REV-003)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/reject:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: rejectWork
+      summary: "Reject submitted work with a reason"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/no-show:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: resolveNoShow
+      summary: "Confirm or reverse a provisional no-show (REQ-CAN-002)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/extensions:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: proposeExtension
+      summary: "Propose an extension with extra time and pay (REQ-OVT-001)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/assignments/{assignment}/extensions/{extension}/decision:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+      - { name: extension, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: decideExtensionRequester
+      summary: "Requester accepts or declines a worker extension request"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/sop-templates:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [fieldops]
+      operationId: listSopTemplates
+      summary: "Platform starter templates and own templates (REQ-SOP-007)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [fieldops]
+      operationId: createSopTemplate
+      summary: "Create an organization template, optionally copied from another"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/sop-templates/{template}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: template, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [fieldops]
+      operationId: getSopTemplate
+      summary: "Template with all versions and schemas"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/sop-templates/{template}/draft:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: template, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    put:
+      tags: [fieldops]
+      operationId: saveSopDraft
+      summary: "Save the draft version (published versions are immutable)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/sop-templates/{template}/publish:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: template, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: publishSop
+      summary: "Publish the draft as the next version"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [fieldops]
+      operationId: getMyWork
+      summary: "My booking on the day: frozen SOP, answers, evidence, timeline"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/check-in:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: checkIn
+      summary: "Check in by GPS geofence or site QR; idempotent by client_uuid (REQ-ATT-001)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/photos:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: uploadEvidence
+      summary: "Upload a photo; idempotent by client_uuid, hashed, duplicate-checked (REQ-EVD-002)"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, category, client_uuid]
+              properties:
+                file: { type: string, format: binary }
+                category: { type: string, enum: [before, after, other] }
+                form_field_key: { type: string }
+                client_uuid: { type: string, format: uuid }
+                captured_at: { type: string, format: date-time }
+                lat: { type: number }
+                lng: { type: number }
+                accuracy_m: { type: integer }
+                replaces: { type: string, description: Evidence id this photo replaces }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/form:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    put:
+      tags: [fieldops]
+      operationId: saveWorkDraft
+      summary: "Autosave form answers"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/submit:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: submitWork
+      summary: "Submit work; blocked until required fields and photos are complete (REQ-EVD-006)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/extensions:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: requestExtension
+      summary: "Worker asks for more time and pay"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/extensions/{extension}/decision:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+      - { name: extension, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: decideExtensionWorker
+      summary: "Worker accepts or declines a requester extension"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:

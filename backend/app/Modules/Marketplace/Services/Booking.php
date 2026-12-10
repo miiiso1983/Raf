@@ -33,6 +33,7 @@ class Booking
         private Settings $settings,
         private Notifier $notifier,
         private AuditLogger $audit,
+        private Cancellations $cancellations,
     ) {}
 
     /** Instant booking: first eligible worker to accept gets a free slot (REQ-ASG-001). */
@@ -296,6 +297,7 @@ class Booking
         try {
             $a = Assignment::create([
                 'task_id' => $task->id, 'task_slot_id' => $slot->id, 'worker_profile_id' => $worker->id, 'method' => $method,
+                'sop_version_id' => $task->sop_version_id,   // frozen for this booking (REQ-SOP-004)
                 'status' => 'active', 'booked_at' => now(), 'starts_at' => $task->starts_at, 'ends_at' => $task->ends_at,
             ]);
         } catch (UniqueConstraintViolationException $e) {
@@ -365,6 +367,9 @@ class Booking
             'cancel_notice_minutes' => (int) now()->diffInMinutes($a->starts_at, false),
         ]);
         $this->event($task->id, $a->worker_profile_id, 'cancelled', null);
+        if (str_starts_with($status, 'cancelled_by_')) {
+            $this->cancellations->record($a, substr($status, 13), $reason);
+        }
         if (! $reopen) {
             return;
         }

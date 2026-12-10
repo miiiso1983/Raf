@@ -14,6 +14,11 @@ class TaskSlot extends Model
 
     protected $guarded = ['id', 'ulid'];
 
+    protected function casts(): array
+    {
+        return ['submitted_at' => 'datetime', 'review_due_at' => 'datetime', 'approved_at' => 'datetime', 'dispute_open' => 'bool', 'risk_hold' => 'bool'];
+    }
+
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
