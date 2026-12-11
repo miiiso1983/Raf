@@ -6,9 +6,11 @@
 #   CW_SSH_HOST      server public IP
 #   CW_SSH_USER      SSH user (master user, or the application user with SSH enabled)
 #   CW_SSH_KEY       private key whose public half is added in Cloudways → Server → SSH public keys
+#   CW_DB_PASS       database password (Application → Access details → MySQL), used on the first deploy only
 # Repository variables:
 #   CW_APP           folder name of the single Cloudways application (Application → Access details)
 #   APP_URL          https URL of that application, no trailing slash
+#   CW_DB_NAME       optional; database name/user when it differs from CW_APP
 name: Deploy staging
 
 on:
@@ -44,13 +46,16 @@ jobs:
           HOST: ${{ secrets.CW_SSH_HOST }}
           USER: ${{ secrets.CW_SSH_USER }}
           APP: ${{ vars.CW_APP }}
+          APP_URL: ${{ vars.APP_URL }}
+          DB_PASS: ${{ secrets.CW_DB_PASS }}
+          DB_NAME: ${{ vars.CW_DB_NAME }}
         run: |
           set -euo pipefail
           cd dist/cloudways
           bundle=$(ls rafgo-*.tar.gz)
           dest="applications/$APP/private_html"
           scp -i ~/.ssh/id_cw "$bundle" deploy_api.sh "$USER@$HOST:$dest/"
-          ssh -i ~/.ssh/id_cw "$USER@$HOST" "bash $dest/deploy_api.sh \$HOME/$dest/$bundle && rm -f \$HOME/$dest/$bundle"
+          printf '%s\n' "$DB_PASS" | ssh -i ~/.ssh/id_cw "$USER@$HOST" "APP_URL='$APP_URL' CW_DB_NAME='$DB_NAME' bash $dest/deploy_api.sh \$HOME/$dest/$bundle && rm -f \$HOME/$dest/$bundle"
       - name: Health check
         env: { APP_URL: '${{ vars.APP_URL }}' }
         run: |

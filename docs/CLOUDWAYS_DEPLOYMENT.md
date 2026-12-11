@@ -53,9 +53,11 @@
 المستودع: `miiiso1983/Raf`. مسار العمل `.github/workflows/deploy-staging.yml` يبني الحزمة ويرفعها عبر SSH ويشغّل `deploy_api.sh` على الخادم، ثم يفحص `/up` و `/app/` و `/admin/`.
 
 **إعداد مرة واحدة** في المستودع (Settings ← Secrets and variables ← Actions):
-- Secrets: `CW_SSH_HOST` (IP الخادم)، `CW_SSH_USER` (مستخدم Master)، `CW_SSH_KEY` (المفتاح الخاص للنشر).
+- Secrets: `CW_SSH_HOST` (IP الخادم)، `CW_SSH_USER` (مستخدم Master)، `CW_SSH_KEY` (المفتاح الخاص للنشر)، `CW_DB_PASS` (كلمة مرور قاعدة بيانات التطبيق من Access Details، تُستخدم في أول نشر فقط).
 - Variables: `CW_APP` (اسم مجلد التطبيق من Access Details)، `APP_URL` (عنوان التطبيق بلا `/` في النهاية).
 - في Cloudways: Server ← Master Credentials ← SSH Public Keys ← أضف المفتاح العام المقابل.
+
+**أول نشر** ينشئ ملف `.env` للتجربة تلقائياً (مفاتيح عشوائية جديدة، اسم القاعدة = اسم مجلد التطبيق أو `CW_DB_NAME`)، ثم يطبق الترحيلات والبيانات الأولية. النشرات التالية لا تلمس `.env`.
 
 **التشغيل:** Actions ← Deploy staging ← Run workflow. للنشر التلقائي مع كل دفع إلى `main` أضف المتغير `STAGING_AUTO_DEPLOY=on`. الإنتاج لا يُنشر من هنا أبداً.
 

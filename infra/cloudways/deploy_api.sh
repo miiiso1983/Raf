@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs on the Cloudways server over SSH (as the application user) after uploading rafgo-api-<ver>.tar.gz to the
 # application's private_html folder. Keeps .env and storage/ across releases, then migrates and warms the caches.
-# Usage: bash deploy_api.sh ~/applications/<app>/private_html/rafgo-api-<ver>.tar.gz
+# Usage: bash deploy_api.sh ~/applications/<app>/private_html/rafgo-<ver>.tar.gz [< db-password on first deploy]
+# Env: APP_URL (first deploy), CW_DB_NAME (optional).
 set -euo pipefail
 bundle=$1
 app_root=$(cd "$(dirname "$bundle")/.." && pwd)        # /home/master/applications/<app>
@@ -11,7 +12,51 @@ staging="$app_root/private_html/release-$stamp"
 
 mkdir -p "$staging"
 tar -xzf "$bundle" -C "$staging"
-[ -f "$web/.env" ] || { echo "Create $web/.env first (see CLOUDWAYS_DEPLOYMENT.md)"; exit 2; }
+first_run=0
+if [ ! -f "$web/.env" ] || ! grep -q '^RAFGO_HMAC_KEY=.' "$web/.env"; then
+  # First deploy: write a staging .env. The database password arrives on stdin (GitHub secret CW_DB_PASS), never as an
+  # argument. On Cloudways the database name and user equal the application folder name unless CW_DB_NAME says otherwise.
+  first_run=1
+  read -r db_pass || true
+  [ -n "${db_pass:-}" ] || { echo "First deploy needs the database password on stdin (secret CW_DB_PASS)"; exit 2; }
+  db_name=${CW_DB_NAME:-$(basename "$app_root")}
+  rnd() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 48; }
+  [ -f "$web/.env" ] && cp "$web/.env" "$app_root/private_html/env.before-rafgo.$stamp"
+  umask 027
+  cat > "$web/.env" <<ENV
+APP_NAME=RafGo
+APP_ENV=staging
+APP_KEY=base64:$(head -c 32 /dev/urandom | base64)
+APP_DEBUG=false
+APP_URL=${APP_URL:-http://localhost}
+APP_LOCALE=ar
+APP_FALLBACK_LOCALE=ar
+LOG_CHANNEL=daily
+LOG_LEVEL=info
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=$db_name
+DB_USERNAME=$db_name
+DB_PASSWORD=$db_pass
+CACHE_STORE=redis
+REDIS_CLIENT=predis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+QUEUE_CONNECTION=sync
+SESSION_DRIVER=database
+BROADCAST_CONNECTION=log
+FILESYSTEM_DISK=local
+RAFGO_TRUSTED_PROXIES=127.0.0.1
+RAFGO_SMS_DRIVER=log
+RAFGO_OTP_PEPPER=$(rnd)
+RAFGO_HMAC_KEY=$(rnd)
+REVERB_APP_KEY=$(rnd)
+REVERB_APP_SECRET=$(rnd)
+ENV
+  umask 022
+  echo "Wrote a new staging .env (first deploy)"
+fi
 
 cd "$web"
 php artisan down --retry=30 || true
@@ -19,7 +64,10 @@ php artisan down --retry=30 || true
 rsync -a --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$web/"
 mkdir -p storage/app/private storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+php artisan config:clear >/dev/null
 php artisan migrate --force
+if [ "$first_run" = 1 ]; then php artisan db:seed --force; fi   # reference data, settings and staging demo data
+chmod -R ug+rwX storage bootstrap/cache
 php artisan config:cache && php artisan route:cache && php artisan event:cache && php artisan view:cache || true
 php artisan queue:restart || true
 php artisan up
