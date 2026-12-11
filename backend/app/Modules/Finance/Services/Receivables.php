@@ -172,6 +172,12 @@ class Receivables
                 }
             } elseif ($outcome === 'not_received') {
                 throw DomainError::make('validation.failed', 422, [], ['errors' => ['payment_id' => ['required']]]);
+            } elseif ($outcome === 'confirmed_full' && ! isset($data['amount_iqd'])) {
+                // "I received everything" with no record named: settle the oldest open record (if any) so the requester sees it confirmed.
+                $rec = DB::table('direct_payment_records as p')->where('p.receivable_id', $row->id)->where('p.amount_iqd', '>', 0)
+                    ->whereNotExists(fn ($q) => $q->from('direct_payment_records as v')->whereColumn('v.voids_record_id', 'p.id'))
+                    ->whereNotExists(fn ($q) => $q->from('payment_confirmations as c')->whereColumn('c.direct_payment_record_id', 'p.id'))
+                    ->where('p.amount_iqd', '<=', $remaining)->orderBy('p.id')->first();
             }
             $amount = match ($outcome) {
                 'confirmed_full' => $rec ? (int) $rec->amount_iqd : (int) ($data['amount_iqd'] ?? $remaining),
@@ -310,7 +316,7 @@ class Receivables
         return $due->count();
     }
 
-    /** Totals and status from the append-only children (§4.1–4.3). */
+    /** Totals and status from the append-only children (§4.1–4.3, REQ-FIN-005). */
     public function recompute(int $id): object
     {
         $total = (int) DB::table('receivable_lines')->where('receivable_id', $id)->sum('amount_iqd');

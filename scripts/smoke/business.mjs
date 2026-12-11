@@ -133,15 +133,16 @@ await step('recurring weekly schedule generates occurrences', async () => {
   await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-recurring-ar.png`, fullPage: true })
   tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
 })
+const API = 'http://localhost:8000/api/v1'
+const call = async (method, path, body, headers = {}) => {
+  const isForm = body instanceof FormData
+  const r = await fetch(API + path, { method, headers: { Accept: 'application/json', ...(isForm ? {} : { 'Content-Type': 'application/json' }), ...headers }, body: isForm ? body : body ? JSON.stringify(body) : undefined })
+  const data = r.status === 204 ? null : await r.json()
+  if (r.status >= 400) throw new Error(`${method} ${path} → ${r.status} ${JSON.stringify(data)}`)
+  return data
+}
+let workerAuth = {}
 await step('field work: worker books, checks in, submits; requester reviews photos and approves', async () => {
-  const API = 'http://localhost:8000/api/v1'
-  const call = async (method, path, body, headers = {}) => {
-    const isForm = body instanceof FormData
-    const r = await fetch(API + path, { method, headers: { Accept: 'application/json', ...(isForm ? {} : { 'Content-Type': 'application/json' }), ...headers }, body: isForm ? body : body ? JSON.stringify(body) : undefined })
-    const data = r.status === 204 ? null : await r.json()
-    if (r.status >= 400) throw new Error(`${method} ${path} → ${r.status} ${JSON.stringify(data)}`)
-    return data
-  }
   // Task with the merchandising template, published from the UI.
   tinker("DB::table('organizations')->update(['verification_status' => 'verified', 'verified_at' => now()]);")
   await page.click('a:text-is("المهام")')
@@ -161,6 +162,7 @@ await step('field work: worker books, checks in, submits; requester reviews phot
   await call('POST', '/auth/otp/request', { phone, purpose: 'login' })
   const { token } = await call('POST', '/auth/otp/verify', { phone, code: otp(phone), device: { device_uid: 'smoke-worker', platform: 'android' } })
   const W = { Authorization: `Bearer ${token}`, 'X-RafGo-Context': 'worker' }
+  workerAuth = W
   await call('PUT', '/me/worker-profile', { first_name: 'حيدر', father_name: 'علي', grandfather_name: 'كاظم', family_name: 'الساعدي', birth_date: '1999-05-01', governorate_code: 'BGD',
     home_location: { lat: 33.3128, lng: 44.4211 }, transport_mode: 'motorbike', experience_years: 2, skills: ['shelf_merchandising'] }, { Authorization: `Bearer ${token}` })
   tinker("DB::table('worker_profiles')->update(['verification_status' => 'verified']);")
@@ -190,6 +192,27 @@ await step('field work: worker books, checks in, submits; requester reviews phot
   await page.waitForSelector('text=اعتُمد العمل')
   await page.waitForSelector('.rg-chip >> text=معتمد')
   tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
+})
+await step('finance: record a payment to the worker, worker confirms, credit summary', async () => {
+  await page.click('a:has-text("مستحقات العمال")')
+  await page.waitForSelector('td:has-text("حيدر")')
+  await page.locator('tr', { hasText: 'حيدر' }).locator('a:has-text("عرض")').click()
+  await page.waitForSelector('text=الأجر المتفق عليه')
+  await page.click('button:has-text("تسجيل دفعة")')
+  await page.click('form button:has-text("حفظ")')
+  await page.waitForSelector('text=سُجّلت الدفعة')
+  await page.waitForSelector('.rg-chip >> text=بانتظار تأكيد العامل')
+  const rid = page.url().split('/').pop()
+  await call('POST', `/me/receivables/${rid}/confirmations`, { outcome: 'confirmed_full' }, { ...workerAuth, 'Idempotency-Key': crypto.randomUUID() })
+  await page.reload()
+  await page.waitForSelector('h1 ~ div >> text=مدفوع ومؤكَّد')
+  await page.waitForSelector('text=أكّد استلام')
+  await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-receivable-ar.png`, fullPage: true })
+  await page.click('a:has-text("الفواتير والرصيد")')
+  await page.waitForSelector('[data-testid="credit-available"]')
+  await page.waitForSelector('text=لا توجد فواتير بعد')
+  await page.click('button:has-text("عرض الكشف")')
+  await page.waitForSelector('text=الرصيد الختامي')
 })
 await step('work templates: copy a platform template, add a field, publish', async () => {
   await page.click('a:has-text("قوالب العمل")')

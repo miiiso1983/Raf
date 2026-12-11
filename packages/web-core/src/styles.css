@@ -24,6 +24,7 @@ h2 { font-size: var(--rg-font-size-h3); font-weight: 600; margin: 0 0 var(--rg-s
   border: 1px solid var(--rg-border); background: var(--rg-surface); color: var(--rg-text); font: inherit; }
 .rg-input[dir='ltr'] { text-align: start; }
 .rg-error { color: var(--rg-danger); font-size: var(--rg-font-size-small); }
+.rg-kpi { font-size: 1.5rem; font-weight: 700; margin-block: var(--rg-space-1); font-variant-numeric: tabular-nums; }
 .rg-muted { color: var(--rg-text-muted); }
 .rg-num { font-variant-numeric: tabular-nums; }
 .rg-row { display: flex; gap: var(--rg-space-3); flex-wrap: wrap; align-items: center; }

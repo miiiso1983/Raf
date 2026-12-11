@@ -39,7 +39,7 @@ class CommissionBillingTest extends TestCase
         $this->assertSame([], $offenders, 'No floating point in money code (FINANCIAL_RULES §2)');
     }
 
-    /** AT-34, AT-35 · REQ-COM-001…003: precedence, two-person activation, snapshot per booking never changed by later rules. */
+    /** AT-34, AT-35 · REQ-COM-001, REQ-COM-002, REQ-COM-003: precedence, two-person activation, snapshot per booking never changed by later rules. */
     public function test_rules_precedence_and_snapshot(): void
     {
         [, $fm1] = $this->platformStaff('finance_manager');
@@ -94,7 +94,7 @@ class CommissionBillingTest extends TestCase
         $this->assertSame(['volume_tier', 3000], $this->snap($next['assignment']));   // 1 approved slot → 12%
     }
 
-    /** AT-36, AT-37, AT-38 · REQ-BIL-001…004, REQ-BIL-008, REQ-BIL-009: monthly invoice, rerun is a no-op, credit note, collection, ageing, statement, documents. */
+    /** AT-36, AT-37, AT-38 · REQ-BIL-001, REQ-BIL-002, REQ-BIL-003, REQ-BIL-004, REQ-BIL-008, REQ-BIL-009, REQ-BIL-010 (tax off): monthly invoice, rerun is a no-op, credit note, collection, ageing, statement, documents. */
     public function test_monthly_invoice_collections_and_ageing(): void
     {
         [$org, $token] = $this->verifiedOrg();
@@ -152,7 +152,7 @@ class CommissionBillingTest extends TestCase
         $this->as($token)->getJson('/api/v1/admin/finance/overview')->assertNotFound();   // admin area is hidden from non-staff
     }
 
-    /** AT-39 · REQ-BIL-005…007: over the limit, publishing and booking stop; releasing a reservation frees credit; settlement continues. */
+    /** AT-39 · REQ-BIL-005, REQ-BIL-006, REQ-BIL-007: over the limit, publishing and booking stop; releasing a reservation frees credit; settlement continues. */
     public function test_credit_limit_blocks_publish_and_booking(): void
     {
         [$org, $token] = $this->verifiedOrg();

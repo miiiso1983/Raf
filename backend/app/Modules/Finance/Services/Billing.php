@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Platform revenue: monthly commission invoices, credit notes, collections and receivables ageing (FINANCIAL_RULES §7–8).
+ * Platform revenue: monthly commission invoices (REQ-BIL-001), credit notes (REQ-BIL-002), collections and ageing (REQ-BIL-003)
+ * (FINANCIAL_RULES §7–8).
  * Issued invoices are never edited; corrections are credit notes. Re-running a period never duplicates anything (REQ-BIL-008):
  * one regular invoice per organization and period (unique key), one invoice line per commission record (unique key).
  */
@@ -82,7 +83,7 @@ class Billing
             $subtotal = (int) $records->sum('amount_iqd');
             $issue = now()->setTimezone(self::TZ);
             $taxRate = $this->settings->get('billing.tax_enabled') ? (string) $this->settings->get('billing.tax_rate_pct') : null;
-            $tax = $taxRate !== null ? Money::percent($subtotal, $taxRate) : 0;   // disabled until counsel advises (OD-09)
+            $tax = $taxRate !== null ? Money::percent($subtotal, $taxRate) : 0;   // REQ-BIL-010: disabled until counsel advises (OD-09)
             $number = sprintf('RG-INV-%s-%06d', str_replace('-', '', $period), $seq->last_value + 1);
             DB::table('document_sequences')->where('name', $seqName)->update(['last_value' => $seq->last_value + 1]);
             $id = DB::table('invoices')->insertGetId([

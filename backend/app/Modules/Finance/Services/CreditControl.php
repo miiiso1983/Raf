@@ -63,6 +63,7 @@ class CreditControl
         ]);
     }
 
+    /** REQ-BIL-007: cancellation, rejection and no-show give the reserved commission back. */
     public function release(int $assignmentId, string $reason): void
     {
         DB::table('credit_reservations')->where(['assignment_id' => $assignmentId, 'status' => 'reserved'])

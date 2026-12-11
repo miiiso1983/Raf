@@ -61,7 +61,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-TSK-004 | Recurring tasks generate concrete task occurrences from an RRULE-like schedule within a horizon (policy, default 14 days); edits apply to… | M | §10 | 2 | Tasks | AT-07 | Feature, Unit | Implemented + tested |
 | REQ-TSK-005 | Route tasks: ordered list of stops (locations) for one worker, each stop with its own check-in/evidence. | M | §10 | 2 | Tasks | AT-10 | Feature, Mobile | Tested |
 | REQ-TSK-006 | Before booking, the worker sees all terms: pay, duration, payment term and computed due date, cancellation terms, SOP summary, required e… | P | §10 | 2 | Tasks | AT-12 | Feature, Mobile | Implemented + tested |
-| REQ-TSK-007 | Publishing requires: org verified, internal approvals complete (REQ-APR-005), budget reservation success if budgets enabled, credit reser… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Implemented + tested |
+| REQ-TSK-007 | Publishing requires: org verified, internal approvals complete (REQ-APR-005), budget reservation success if budgets enabled, credit reser… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Tested |
 | REQ-TSK-008 | Pay and duration cannot be changed unilaterally after any slot is booked; changes go through the extension/amendment flow (REQ-OVT-*). | P | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-ASG-001 | Instant booking: first eligible worker to accept gets a free slot. | P | §11 | 2 | Booking | AT-12 | Feature, Mobile | Implemented + tested |
 | REQ-ASG-002 | Application & approval: workers apply; requester selects; selection expiry (policy) returns slot to pool. | P | §11 | 2 | Booking | AT-13 | E2E, Feature | Implemented + tested |
@@ -124,27 +124,27 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-CAN-002 | No-show detection: no check-in by start + grace (policy) → `no_show` pending confirmation by site/requester; worker can contest. | P | §17 | 3 | Cancellation | AT-50 | Feature | Implemented + tested |
 | REQ-CAN-003 | Exceptions and appeals route into Dispute Center. | M | §17 | 3 | Cancellation | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-CAN-004 | Cancellation releases budget and credit reservations according to rules (REQ-BIL-007). | P | §17 | 3 | Cancellation | AT-50 | Feature | Specified |
-| REQ-FIN-001 | On approval, create exactly one worker receivable per slot (agreed + approved overtime + cancellation compensation as separate lines). | P | §18 | 4 | Receivables | AT-30 | Feature, Unit | Specified |
-| REQ-FIN-002 | Due date computed from payment term snapshot (Immediate, End of Day, Weekly, Biweekly, Monthly, Custom N days). | P | §18 | 4 | Receivables | AT-30 | Feature, Unit | Specified |
-| REQ-FIN-003 | Requester records off-platform payments (amount, method, date, reference, optional proof); partial payments supported. | P | §18 | 4 | Receivables | AT-31 | Feature | Specified |
-| REQ-FIN-004 | Worker confirms full/partial receipt or disputes. Requester record alone is not proof (MDP §18). | P | §18 | 4 | Receivables | AT-32 AT-33 | Feature, Mobile | Specified |
-| REQ-FIN-005 | Receivable statuses: due, overdue, partially_paid_recorded, partially_confirmed, paid_confirmed, disputed, written_off(admin, audited). | P | §18 | 4 | Receivables | AT-31 | Feature | Specified |
+| REQ-FIN-001 | On approval, create exactly one worker receivable per slot (agreed + approved overtime + cancellation compensation as separate lines). | P | §18 | 4 | Receivables | AT-30 | Feature, Unit | Implemented + tested |
+| REQ-FIN-002 | Due date computed from payment term snapshot (Immediate, End of Day, Weekly, Biweekly, Monthly, Custom N days). | P | §18 | 4 | Receivables | AT-30 | Feature, Unit | Implemented + tested |
+| REQ-FIN-003 | Requester records off-platform payments (amount, method, date, reference, optional proof); partial payments supported. | P | §18 | 4 | Receivables | AT-31 | Feature | Implemented + tested |
+| REQ-FIN-004 | Worker confirms full/partial receipt or disputes. Requester record alone is not proof (MDP §18). | P | §18 | 4 | Receivables | AT-32 AT-33 | Feature, Mobile | Implemented + tested |
+| REQ-FIN-005 | Receivable statuses: due, overdue, partially_paid_recorded, partially_confirmed, paid_confirmed, disputed, written_off(admin, audited). | P | §18 | 4 | Receivables | AT-31 | Feature | Implemented + tested |
 | REQ-FIN-006 | No wallet, no balance held, no transfer, no escrow; feature flags `wallet=false`, `money_transfer=false` enforced in code paths. | P | §18 | 4 | Receivables | AT-54 | Arch, Feature | Implemented + tested |
-| REQ-COM-001 | Commission rule types: percentage, fixed, company-specific, retailer-specific, service-based, promotional (date-bounded), volume-based (t… | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Specified |
-| REQ-COM-002 | Payer models: requester_pays (active), worker_pays, shared (inactive until enabled by admin with owner approval). | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Specified |
-| REQ-COM-003 | Rule + computed values snapshotted at booking; recomputed only on approved amendments, never retroactively from rule changes. | P | §19 | 4 | Commission | AT-35 | Feature | Specified |
-| REQ-COM-004 | Commission becomes earned at task approval, independent of worker receipt confirmation. | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Specified |
-| REQ-COM-005 | Money as integer IQD (`BIGINT`), rates `DECIMAL(9,4)`, documented rounding (half-up to 1 IQD **[PROPOSED]**, or to 250 IQD — OD-08). | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Specified |
-| REQ-BIL-001 | Monthly invoice per payer org per period with per-task lines; unique `(organization_id, period)` for regular invoices. | P | §20 | 4 | Billing | AT-36 | Feature | Specified |
-| REQ-BIL-002 | Credit notes, discounts, adjustments as separate documents; issued invoices immutable. | P | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-BIL-003 | Collection receipts (full/partial), allocation to invoices, accounts receivable, aging (0–30/31–60/61–90/90+), customer statements. | P | §20 | 4 | Billing | AT-38 | E2E, Feature | Specified |
-| REQ-BIL-004 | PDF and Excel export of invoices/statements, Arabic and English. | P | §20 | 4 | Billing | AT-36 | Feature | Specified |
-| REQ-BIL-005 | Credit limit per org; exposure = outstanding invoices + uninvoiced earned commission + reserved commission on open bookings. | P | §20 | 4 | Billing | AT-39 | Concurrency, Feature | Specified |
-| REQ-BIL-006 | Over-limit: block new publish/confirm per policy; existing tasks can still be managed and settled. | P | §20 | 4 | Billing | AT-39 | Concurrency, Feature | Specified |
-| REQ-BIL-007 | Reservations released on cancellation/expiry per rules. | P | §20 | 4 | Billing | AT-39 | Concurrency, Feature | Specified |
-| REQ-BIL-008 | Idempotent generation: rerunning billing for a period never duplicates invoices, lines, commissions or receivables. | P | §20 | 4 | Billing | AT-37 | Concurrency, Feature | Specified |
-| REQ-BIL-009 | Reports separate worker wages (off-platform GMV) from platform revenue. | P | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-BIL-010 | Tax fields on invoices ready (rate, tax id) but disabled until legal advice (OD-09). | M | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-COM-001 | Commission rule types: percentage, fixed, company-specific, retailer-specific, service-based, promotional (date-bounded), volume-based (t… | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Implemented + tested |
+| REQ-COM-002 | Payer models: requester_pays (active), worker_pays, shared (inactive until enabled by admin with owner approval). | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Implemented + tested |
+| REQ-COM-003 | Rule + computed values snapshotted at booking; recomputed only on approved amendments, never retroactively from rule changes. | P | §19 | 4 | Commission | AT-35 | Feature | Implemented + tested |
+| REQ-COM-004 | Commission becomes earned at task approval, independent of worker receipt confirmation. | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Implemented + tested |
+| REQ-COM-005 | Money as integer IQD (`BIGINT`), rates `DECIMAL(9,4)`, documented rounding (half-up to 1 IQD **[PROPOSED]**, or to 250 IQD — OD-08). | P | §19 | 4 | Commission | AT-34 | Feature, Unit | Implemented + tested |
+| REQ-BIL-001 | Monthly invoice per payer org per period with per-task lines; unique `(organization_id, period)` for regular invoices. | P | §20 | 4 | Billing | AT-36 | Feature | Implemented + tested |
+| REQ-BIL-002 | Credit notes, discounts, adjustments as separate documents; issued invoices immutable. | P | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-BIL-003 | Collection receipts (full/partial), allocation to invoices, accounts receivable, aging (0–30/31–60/61–90/90+), customer statements. | P | §20 | 4 | Billing | AT-38 | E2E, Feature | Implemented + tested |
+| REQ-BIL-004 | PDF and Excel export of invoices/statements, Arabic and English. | P | §20 | 4 | Billing | AT-36 | Feature | Implemented + tested |
+| REQ-BIL-005 | Credit limit per org; exposure = outstanding invoices + uninvoiced earned commission + reserved commission on open bookings. | P | §20 | 4 | Billing | AT-39 | Concurrency, Feature | Implemented + tested |
+| REQ-BIL-006 | Over-limit: block new publish/confirm per policy; existing tasks can still be managed and settled. | P | §20 | 4 | Billing | AT-39 | Concurrency, Feature | Implemented + tested |
+| REQ-BIL-007 | Reservations released on cancellation/expiry per rules. | P | §20 | 4 | Billing | AT-39 | Concurrency, Feature | Implemented + tested |
+| REQ-BIL-008 | Idempotent generation: rerunning billing for a period never duplicates invoices, lines, commissions or receivables. | P | §20 | 4 | Billing | AT-37 | Concurrency, Feature | Implemented + tested |
+| REQ-BIL-009 | Reports separate worker wages (off-platform GMV) from platform revenue. | P | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-BIL-010 | Tax fields on invoices ready (rate, tax id) but disabled until legal advice (OD-09). | M | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-CMP-001 | Campaigns: multiple locations, workers, dates, recurring visits, brands, products, supervisors, SOP templates, KPIs, bulk task generation… | M | §21 | 5 | Campaigns, Budgets | AT-09 | E2E, Feature | Implemented |
 | REQ-CMP-002 | Optional budgets by org, branch, region, department, brand, campaign, financial period. | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Specified |
 | REQ-CMP-003 | Budget figures: allocated, reserved, approved cost, paid cost, available = allocated − reserved − approved(unpaid) − paid; transitions mo… | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Specified |

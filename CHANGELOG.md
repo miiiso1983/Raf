@@ -4,6 +4,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Phase 4 (Financial Operations), 2026-12-11
+- Worker receivables created at approval (agreed pay, overtime, late-cancellation compensation) with due dates from the frozen payment term.
+- Direct payment records by the requester, receipt confirmation by the worker (full, partial, not received), payment disputes, two-person write-offs, daily overdue flag.
+- Commission engine (organization, promotional, service, outlet, volume tiers, exemption, default) with two-person activation and per-booking snapshots.
+- Credit limits with reservations per booking; monthly invoices with gap-free numbers, credit notes, collections, ageing, statements; printable invoice and statement CSV.
+- Business web receivables and invoices; admin finance area; worker app Earnings tab. OpenAPI 0.5.0 (145 routes).
+
+### Fixed — Phase 4
+- Parallel bookings could exceed an organization's credit limit (snapshot reads).
+- Parallel billing runs could deadlock on the invoice number sequence.
+
 ### Added — Phase 3 (Field Operations), 2026-12-11
 - Check-in by GPS geofence, rotating QR code or supervisor; site approval; risk signals that survive refused requests.
 - Work templates (12 platform templates), versioned and frozen per booking; forms with conditional fields and alerts.

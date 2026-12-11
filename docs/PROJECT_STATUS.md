@@ -1,6 +1,6 @@
 # RafGo — Project Status
 
-**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 4 — Financial operations (starting) · **Updated:** 2026-12-11
+**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 5 — Enterprise (starting) · **Updated:** 2026-12-11
 
 ## Completed
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
@@ -10,24 +10,27 @@
 
 - **Phase 3** — Field operations (see `PHASE_3_REPORT.md`): GPS / QR / supervisor check-in with risk signals, work templates and forms, photo evidence with duplicate detection, review with corrections and auto-approval, extensions, no-shows and cancellations; business web review and template screens; worker app work screen with offline outbox.
 
+- **Phase 4** — Financial operations (see `PHASE_4_REPORT.md`): worker receivables with direct payment records and worker confirmation, payment disputes and write-offs, commission engine with snapshots, credit limits, monthly invoices, credit notes, collections, ageing, statements; finance screens in business web, admin web and the worker app. No wallet, no transfers.
+
 ## In progress
-- Phase 4: receivables, direct payment recording, receipt confirmation, commission and invoices (no wallet).
+- Phase 5: campaigns, budgets, approval engine, product catalog, reports, bulk imports.
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
 - Staging deployment: needs hosting (OD-06) and domain (OD-14).
 - SMS provider for real OTP delivery (OD-05).
 - Brand production assets (OD-01) and legal review (RISK-01): block launch, not development.
+- Invoice legal entity details (OD-19) and the commission rate (OD-24).
 - Other open decisions run on the recommended answers listed in `DECISION_LOG.md` until the owner changes them.
 
-## Test results (real, 2026-12-11, end of Phase 3)
+## Test results (real, 2026-12-11, end of Phase 4)
 | Check | Result |
 |---|---|
-| Backend PHPUnit on MySQL 8.4 | 91 / 91 passed, 1,721 assertions |
-| Booking concurrency (parallel HTTP, real MySQL) | 3 / 3 passed, repeated 4 times |
+| Backend PHPUnit on MySQL 8.4 | 104 / 104 passed, 2,295 assertions |
+| Concurrency (parallel HTTP / processes, real MySQL) | 5 / 5 passed, repeated 3 times (booking, credit limit, billing) |
 | Web: vitest / typecheck / build | 7 / 7 · 0 errors · both apps built |
-| Browser smoke (business + admin, real API) | business 13 / 13 · admin 6 / 6, 0 console errors |
-| Flutter analyze / test | No issues · 8 / 8 passed |
+| Browser smoke (business + admin, real API) | business 14 / 14 · admin 7 / 7, 0 console errors |
+| Flutter analyze / test | No issues · 10 / 10 passed |
 | OpenAPI lint · token contrast · audit chain | Valid · 22 / 22 · OK |
 
 ## Known issues
