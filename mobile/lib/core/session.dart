@@ -63,6 +63,9 @@ class Session extends ChangeNotifier {
   List<AccountContext> contexts = const [];
   AccountContext? active;
 
+  /// Runs before a deliberate sign-out while the token still works (push: stop sending to this phone).
+  Future<void> Function()? beforeSignOut;
+
   bool get signedIn => api.token != null && me != null;
 
   /// What the person chose at sign-up: `company` or `promoter` (null for older accounts).
@@ -101,6 +104,11 @@ class Session extends ChangeNotifier {
 
   Future<void> signOut({bool remote = true}) async {
     if (remote && api.token != null) {
+      try {
+        await beforeSignOut?.call();
+      } on Exception {
+        // Best effort.
+      }
       try {
         await api.post('/auth/logout');
       } on Exception {

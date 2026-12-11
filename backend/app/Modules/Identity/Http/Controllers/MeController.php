@@ -67,4 +67,19 @@ class MeController
 
         return response()->json(['status' => 'deletion_pending'], 202);
     }
+
+    /** PUT /me/push-token — the app registers (or clears) its Firebase token for the device of this session (ADR-067). */
+    public function pushToken(Request $request): JsonResponse
+    {
+        $data = $request->validate(['push_token' => ['present', 'nullable', 'string', 'max:500']]);
+        $tokenId = $request->user()->currentAccessToken()?->id;
+        $n = $tokenId ? DB::table('devices')->where(['user_id' => $request->user()->id, 'token_id' => $tokenId])->whereNull('revoked_at')
+            ->update(['push_token' => $data['push_token'], 'updated_at' => now()]) : 0;
+        if ($data['push_token'] !== null) {
+            // A token belongs to one installation: another account that signed in on this phone earlier stops receiving it.
+            DB::table('devices')->where('push_token', $data['push_token'])->where('user_id', '!=', $request->user()->id)->update(['push_token' => null]);
+        }
+
+        return response()->json(['registered' => $n > 0]);
+    }
 }

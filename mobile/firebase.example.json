@@ -1,0 +1,9 @@
+{
+  "FIREBASE_PROJECT_ID": "your-project-id",
+  "FIREBASE_SENDER_ID": "GCM_SENDER_ID from GoogleService-Info.plist",
+  "FIREBASE_IOS_API_KEY": "API_KEY from GoogleService-Info.plist",
+  "FIREBASE_IOS_APP_ID": "GOOGLE_APP_ID from GoogleService-Info.plist",
+  "FIREBASE_IOS_BUNDLE_ID": "iq.rafgo.rafgoMobile",
+  "FIREBASE_ANDROID_API_KEY": "current_key from google-services.json",
+  "FIREBASE_ANDROID_APP_ID": "mobilesdk_app_id from google-services.json"
+}

@@ -74,5 +74,9 @@
 	<string>RafGo lets you attach documents to verification and disputes. / يتيح لك رف غو إرفاق مستندات للتوثيق والنزاعات.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>RafGo lets you pick an ID photo for verification. / يتيح لك رف غو اختيار صورة الهوية للتوثيق.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

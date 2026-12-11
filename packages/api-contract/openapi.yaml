@@ -326,6 +326,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '422': { $ref: '#/components/responses/Problem' }
+  /me/push-token:
+    put:
+      tags: [me]
+      operationId: setPushToken
+      summary: "Register or clear the Firebase token of this session's device (ADR-067)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [push_token]
+              properties:
+                push_token: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
   /organizations:
     post:
       tags: [organizations]

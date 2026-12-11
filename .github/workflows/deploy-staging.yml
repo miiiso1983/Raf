@@ -15,6 +15,7 @@
 #   INFOBIP_SMS_SENDER, and for WhatsApp INFOBIP_WA_SENDER, INFOBIP_WA_TEMPLATE, INFOBIP_WA_LANGUAGE (all optional).
 # E-mail codes (ADR-060): secrets MAIL_USERNAME, MAIL_PASSWORD; variables MAIL_HOST, MAIL_PORT (587 default, 465 = SSL),
 #   MAIL_FROM_ADDRESS, MAIL_FROM_NAME. Until they are set, codes go to the server log (Staging tools → otp shows them).
+# Push notifications (ADR-067): secret FIREBASE_SERVICE_ACCOUNT = the whole service account JSON from Firebase.
 name: Deploy staging
 
 on:
@@ -102,6 +103,7 @@ jobs:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           MAIL_FROM_ADDRESS: ${{ vars.MAIL_FROM_ADDRESS }}
           MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           set -euo pipefail
           APP_URL=${APP_URL%/}
@@ -130,6 +132,10 @@ jobs:
               printf 'MAIL_SCHEME=%s\n' "$( [ "${MAIL_PORT:-587}" = 465 ] && echo smtps || echo smtp )"
               printf 'MAIL_FROM_ADDRESS=%s\n' "${MAIL_FROM_ADDRESS:-$MAIL_USERNAME}"
               printf 'MAIL_FROM_NAME=%s\n' "${MAIL_FROM_NAME:-RafGo}"
+            fi
+            # Push notifications (ADR-067): the Firebase service account JSON travels base64 on one line.
+            if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+              printf 'RAFGO_FCM_CREDENTIALS_B64=%s\n' "$(printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | base64 -w0)"
             fi
           } | ssh -i ~/.ssh/id_cw "$USER@$HOST" "APP_URL='$APP_URL' CW_DB_NAME='$DB_NAME' bash $dest/deploy_api.sh \$HOME/$dest/$bundle && rm -f \$HOME/$dest/$bundle"
       - name: Health check

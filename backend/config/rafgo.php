@@ -20,6 +20,8 @@ return [
         ],
     ],
     // Inbox that receives every company verification request, with a one-click approve link (ADR-066).
+    // Firebase Cloud Messaging service account JSON, base64 on one line (ADR-067). Empty: pushes are only logged.
+    'fcm' => ['credentials_b64' => env('RAFGO_FCM_CREDENTIALS_B64', '')],
     'verification_inbox' => env('RAFGO_VERIFICATION_INBOX', 'rafgoapp@gmail.com'),
     'verification_link_hours' => (int) env('RAFGO_VERIFICATION_LINK_HOURS', 72),
     'otp' => [

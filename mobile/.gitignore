@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase project values for --dart-define-from-file (ADR-067); each developer keeps their own copy.
+firebase.json
+GoogleService-Info.plist
+google-services.json

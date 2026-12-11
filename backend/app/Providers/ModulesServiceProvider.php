@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Modules\Identity\Services\Sms\InfobipSmsSender;
 use App\Modules\Identity\Services\Sms\LogSmsSender;
 use App\Modules\Identity\Services\Sms\SmsSender;
+use App\Modules\Notifications\Services\FcmPushSender;
 use App\Modules\Notifications\Services\LogPushSender;
 use App\Modules\Notifications\Services\PushSender;
 use App\Modules\Shared\Support\Memo;
@@ -33,7 +34,8 @@ class ModulesServiceProvider extends ServiceProvider
             }
         );
         // Push channel: FCM adapter arrives with release signing (Phase 7); until then deliveries are logged.
-        $this->app->bind(PushSender::class, LogPushSender::class);
+        // ADR-067: Firebase when its service account is configured, otherwise pushes are only logged.
+        $this->app->bind(PushSender::class, fn () => FcmPushSender::fromConfig() ?? new LogPushSender);
     }
 
     public function boot(): void

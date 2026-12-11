@@ -89,6 +89,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/me', [MeController::class, 'show']);
         Route::patch('/me', [MeController::class, 'update']);
+        Route::put('/me/push-token', [MeController::class, 'pushToken']);
         Route::post('/me/credentials', [PasswordAuthController::class, 'setCredentials'])->middleware('throttle:auth');
         Route::post('/me/credentials/verify', [PasswordAuthController::class, 'verifyCredentials'])->middleware('throttle:auth');
         Route::get('/me/devices', [MeController::class, 'devices']);
