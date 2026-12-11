@@ -51,5 +51,5 @@ jobs:
               [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:staff:grant '$PHONE' super_admin" ;;
             logs)
-              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd applications/$APP; echo '--- web requests with errors'; grep -hE '\" (4[0-9][0-9]|5[0-9][0-9]) ' logs/backend_*access.log | grep -v ' /up' | tail -40; echo '--- application errors'; grep -hE '\.(ERROR|CRITICAL)' private_html/rafgo/storage/logs/laravel*.log | grep -v 'DomainError' | tail -15 | cut -c1-600" | sed -E 's/(code|token|password|key)[=:][^ &\"]+/\1=***/Ig' ;;
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd applications/$APP; echo '--- web requests with errors'; grep -hE '\" (4[0-9][0-9]|5[0-9][0-9]) ' logs/backend_*access.log | grep -v ' /up' | tail -40; echo '--- web server errors'; tail -8 logs/backend_*error.log logs/nginx-app.error.log 2>/dev/null | cut -c1-400; echo '--- application errors'; grep -hE '\.(ERROR|CRITICAL)' private_html/rafgo/storage/logs/laravel*.log | grep -v 'DomainError' | tail -15 | cut -c1-600" | sed -E 's/(code|token|password|key)[=:][^ &\"]+/\1=***/Ig' ;;
           esac

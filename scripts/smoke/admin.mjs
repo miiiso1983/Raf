@@ -55,11 +55,17 @@ await step('retail review: merge duplicate and verify', async () => {
 })
 await step('settings: edit with reason', async () => {
   await page.click('a:has-text("الإعدادات")')
-  await page.fill('input[aria-label="بحث"]', 'geofence')
-  await page.locator('tr:has-text("attendance.geofence_radius_m") button').click()
+  // Plain-language page: Arabic names, explanations and units (no raw keys needed to find a setting).
+  await page.waitForSelector('h2:has-text("تسجيل الدخول برمز الهاتف")')
+  await page.waitForSelector('text=300 ثانية')
+  await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/admin-settings-ar.png`, fullPage: true })
+  await page.fill('input[aria-label="ابحث عن إعداد…"]', 'نطاق الحضور')
+  await page.locator('li.set-item:has-text("نطاق الحضور حول الموقع") button').click()
+  await page.waitForSelector('dialog >> text=متر')
   await page.fill('#sv', '25'); await page.fill('#sr', 'تجربة ميدانية في الكرادة')
   await page.click('dialog button:has-text("حفظ")')
   await page.waitForSelector('text=حُفظ الإعداد')
+  await page.waitForSelector('li.set-item:has-text("نطاق الحضور حول الموقع") >> text=25 متر')
 })
 await step('finance: separate ledgers, billing run, commission rule needs a second approver, credit limits', async () => {
   await page.click('a:has-text("المالية")')
