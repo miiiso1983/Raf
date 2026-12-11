@@ -1,0 +1,52 @@
+# Small operator tools for the Cloudways STAGING server (never production).
+#   otp          shows the latest sign-in codes. Staging has no SMS provider yet (OD-05), so codes go to the server log.
+#   grant-admin  makes a phone number a platform super admin. The person must have signed in once first.
+name: Staging tools
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [otp, grant-admin]
+        default: otp
+      phone:
+        description: Iraqi mobile number, digits only (for grant-admin)
+        required: false
+        default: ''
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.CW_SSH_KEY }}
+          HOST: ${{ secrets.CW_SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          k=$(printf '%s' "$KEY" | tr -d '\r')
+          case "$k" in *"-----BEGIN OPENSSH PRIVATE KEY-----"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s' "$k") ;; esac
+          case "$k" in *"-----END OPENSSH PRIVATE KEY-----"*) ;; *) k=$(printf -- '%s\n-----END OPENSSH PRIVATE KEY-----' "$k") ;; esac
+          printf '%s\n' "$k" | sed '/^[[:space:]]*$/d' > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Run
+        env:
+          HOST: ${{ secrets.CW_SSH_HOST }}
+          USER: ${{ secrets.CW_SSH_USER }}
+          APP: ${{ vars.CW_APP }}
+          ACTION: ${{ inputs.action }}
+          PHONE: ${{ inputs.phone }}
+        run: |
+          set -euo pipefail
+          code="applications/$APP/private_html/rafgo"
+          php='$(command -v php8.3 || command -v php)'
+          case "$ACTION" in
+            otp)
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "grep -h 'DEV OTP' $code/storage/logs/laravel*.log 2>/dev/null | tail -5" | sed -E 's/^\[([^]]+)\].*\[DEV OTP\] (\+[0-9]+) → ([0-9]{6}).*/\1 UTC  \2  code \3/' ;;
+            grant-admin)
+              [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:staff:grant '$PHONE' super_admin" ;;
+          esac

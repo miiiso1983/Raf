@@ -24,7 +24,7 @@
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
-- Staging deployment: hosting is Cloudways (OD-06, ADR-057). Release scripts are in `infra/cloudways/` and the guide is `docs/CLOUDWAYS_DEPLOYMENT.md`. Waiting on the server (MySQL 8.4) and the domain (OD-14).
+- Staging deployment: **live on Cloudways** (ADR-057/058) at the temporary Cloudways URL, deployed from GitHub `miiiso1983/Raf` by the *Deploy staging* workflow; health check passes (/up, /app, /admin, API 401, private files hidden). Server runs MariaDB 10.11 (supported, CI covers it). Domain (OD-14) and SMS provider (OD-05) still open; sign-in codes are read with the *Staging tools* workflow.
 - SMS provider for real OTP delivery (OD-05).
 - Brand production assets (OD-01) and legal review (RISK-01): block launch, not development.
 - Invoice legal entity details (OD-19) and the commission rate (OD-24).
