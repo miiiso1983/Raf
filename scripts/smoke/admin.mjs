@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { createHmac } from 'node:crypto'
-const log = new URL('../../backend/storage/logs/laravel.log', import.meta.url).pathname
+const log = (process.env.BACKEND_DIR ?? new URL('../../backend', import.meta.url).pathname) + '/storage/logs/laravel.log'
 const otp = (phone) => [...readFileSync(log, 'utf8').matchAll(new RegExp(`\\[DEV OTP\\] \\${phone} → (\\d{6})`, 'g'))].at(-1)[1]
 function totp(secret) {
   const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''

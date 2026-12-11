@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const log = new URL('../../backend/storage/logs/laravel.log', import.meta.url).pathname
+const log = (process.env.BACKEND_DIR ?? new URL('../../backend', import.meta.url).pathname) + '/storage/logs/laravel.log'
 const otp = (phone) => { const m = [...readFileSync(log, 'utf8').matchAll(new RegExp(`\\[DEV OTP\\] \\${phone} → (\\d{6})`, 'g'))]; return m.at(-1)[1] }
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
 const page = await browser.newPage()
@@ -21,7 +21,7 @@ const step = async (name, fn) => {
 }
 const B = process.env.BUSINESS_URL ?? 'http://localhost:5173'
 const snap = (n) => page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-${n}.png`, fullPage: true })
-const tinker = (code) => execFileSync('php', [new URL('../../backend/artisan', import.meta.url).pathname, 'tinker', '--execute', code], { encoding: 'utf8' })
+const tinker = (code) => execFileSync('php', [(process.env.BACKEND_DIR ?? new URL('../../backend', import.meta.url).pathname) + '/artisan', 'tinker', '--execute', code], { encoding: 'utf8' })
 let prevStatus = ''
 await step('login page renders RTL', async () => {
   await page.goto(B + '/')

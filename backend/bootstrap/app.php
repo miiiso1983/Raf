@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         if ($proxies !== '') {
             $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
         }
+        // No web login route exists: API guests get the JSON 401 problem, browsers go to the business app's login.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/app/login');
         $middleware->alias([
             'ctx' => ResolveContext::class,
             'idempotent' => Idempotency::class,

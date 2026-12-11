@@ -94,4 +94,10 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame('9.9.9.9', $ip, 'an untrusted client cannot spoof its IP');
         TrustProxies::flushState();
     }
+
+    public function test_api_guest_without_json_accept_gets_401_not_500(): void
+    {
+        $this->get('/api/v1/me')->assertStatus(401)->assertJsonPath('code', 'auth.unauthenticated');
+        $this->get('/')->assertRedirect();
+    }
 }
