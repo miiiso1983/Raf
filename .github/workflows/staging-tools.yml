@@ -3,6 +3,7 @@
 #   logs         recent API errors (status >= 400) and application errors, codes and secrets masked.
 #   mail-test    sends one test e-mail to the sending account itself (MAIL_FROM_ADDRESS) and prints the SMTP answer.
 #   grant-admin  makes a phone number a platform super admin. The person must have signed in once first.
+#   push-check   says whether Firebase push is configured and its service account can sign in (ADR-067).
 #   set-email    sets the confirmed sign-in e-mail of the account with that phone (ADR-065).
 name: Staging tools
 
@@ -12,7 +13,7 @@ on:
       action:
         description: What to do
         type: choice
-        options: [otp, grant-admin, set-email, logs, probe, mail-test]
+        options: [otp, grant-admin, set-email, logs, probe, mail-test, push-check]
         default: otp
       phone:
         description: Iraqi mobile number, digits only (for grant-admin)
@@ -72,6 +73,8 @@ jobs:
             grant-admin)
               [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:staff:grant '$PHONE' super_admin" ;;
+            push-check)
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:push:check" || true ;;
             set-email)
               [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
               [[ "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "bad e-mail"; exit 1; }

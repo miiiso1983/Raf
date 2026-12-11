@@ -29,6 +29,10 @@ class PushNotificationTest extends TestCase
     public function test_without_a_service_account_pushes_are_only_logged(): void
     {
         $this->assertInstanceOf(LogPushSender::class, app(PushSender::class));
+        $this->artisan('rafgo:push:check')->assertFailed();
+        $this->useFcm();
+        Http::fake(['oauth2.googleapis.com/*' => Http::response(['access_token' => 'ya29.x'])]);
+        $this->artisan('rafgo:push:check')->expectsOutputToContain('rafgo-test')->assertSuccessful();
     }
 
     public function test_app_registers_its_token_and_receives_the_push_in_its_language(): void

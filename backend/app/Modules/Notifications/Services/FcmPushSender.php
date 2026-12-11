@@ -65,6 +65,17 @@ class FcmPushSender implements PushSender
         return $sent ? 'sent' : 'failed';
     }
 
+    public function projectId(): string
+    {
+        return $this->account['project_id'];
+    }
+
+    /** Fetches (and caches) an access token; throws when the service account is refused. */
+    public function signIn(): void
+    {
+        $this->accessToken();
+    }
+
     private function accessToken(): string
     {
         return Cache::remember('fcm.access_token.'.md5($this->account['client_email']), 3000, function () {
