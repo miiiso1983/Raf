@@ -4,6 +4,7 @@ namespace App\Modules\Verification\Services;
 
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Notifications\Services\Notifier;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Tenancy\Models\Organization;
@@ -26,7 +27,7 @@ class VerificationService
         'info_requested' => ['verification_pending'],
     ];
 
-    public function __construct(private AuditLogger $audit, private Settings $settings) {}
+    public function __construct(private AuditLogger $audit, private Settings $settings, private Notifier $notifier) {}
 
     public function submit(Model $subject, User $by): VerificationCase
     {
@@ -90,6 +91,7 @@ class VerificationService
             }
             $this->audit->record('verification.decided', $case, null, ['decision' => $decision, 'reason' => $reasonCode], [], $officer->id);
         });
+        $this->notifyDecision($case->fresh(), $decision, $reasonCode);
 
         return $case->fresh();
     }
@@ -106,6 +108,25 @@ class VerificationService
         }
         $subject->forceFill(['verification_status' => $suspended ? 'suspended' : 'verified'])->save();
         $this->audit->record($suspended ? 'verification.suspended' : 'verification.reinstated', $subject, ['status' => $from], ['status' => $subject->verification_status], ['reason' => $reason], $actor->id);
+    }
+
+    /** The company's active members (or the worker) learn the decision in the app. */
+    private function notifyDecision(VerificationCase $case, string $decision, ?string $reasonCode): void
+    {
+        if (! in_array($decision, ['verified', 'rejected', 'info_requested'], true)) {
+            return;
+        }
+        $subject = $case->subjectModel();
+        if ($subject instanceof Organization) {
+            $users = DB::table('organization_memberships')->where(['organization_id' => $subject->id, 'status' => 'active'])->pluck('user_id');
+            $data = ['organization_id' => $subject->ulid, 'name' => $subject->trade_name['ar'] ?? $subject->legal_name, 'reason' => $reasonCode];
+        } else {
+            $users = collect([$subject->user_id]);
+            $data = ['reason' => $reasonCode];
+        }
+        foreach ($users as $uid) {
+            $this->notifier->notify((int) $uid, 'verification', "verification.$decision", $data, "verification:{$case->ulid}:$decision:".now()->timestamp);
+        }
     }
 
     private function move(VerificationCase $case, string $to, ?int $actor, ?string $reason, ?string $note = null): void

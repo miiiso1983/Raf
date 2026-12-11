@@ -33,6 +33,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await _reload();
   }
 
+  /// Known types have their own text; anything newer than this app version still shows a readable line.
+  String _title(BuildContext context, Map<String, dynamic> n) {
+    final key = 'notification.${n['type']}';
+    final text = tr(context, key);
+    final base = text == key ? tr(context, 'notification.generic') : text;
+    final name = (n['data'] as Map?)?['name'];
+    return name is String && name.isNotEmpty ? '$base — $name' : base;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -67,7 +76,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 for (final n in items)
                   ListTile(
                     leading: Icon(n['read_at'] == null ? Icons.circle : Icons.circle_outlined, size: 12),
-                    title: Text(tr(context, 'notification.${n['type']}')),
+                    title: Text(_title(context, n)),
                     subtitle: Text(baghdad('${n['created_at']}'.replaceFirst(' ', 'T')).toIso8601String().substring(0, 16).replaceFirst('T', ' ')),
                   ),
               ],

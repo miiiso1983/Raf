@@ -9,6 +9,7 @@ use App\Modules\Tenancy\Http\Resources\OrganizationResource;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Services\OrganizationService;
 use App\Modules\Tenancy\Support\TenantContext;
+use App\Modules\Verification\Services\VerificationEmail;
 use App\Modules\Verification\Services\VerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class OrganizationController
     }
 
     /** REQ-VER-004/006: submit organization for verification. */
-    public function submitVerification(Request $request, Organization $organization, VerificationService $verification): JsonResponse
+    public function submitVerification(Request $request, Organization $organization, VerificationService $verification, VerificationEmail $email): JsonResponse
     {
         $this->authz->authorizeMembership($this->ctx->membership(), 'org.verification.submit');
         if (! $organization->registration_number || ! $organization->address) {
@@ -80,7 +81,11 @@ class OrganizationController
                 $organization->address ? null : 'address',
             ]))]);
         }
+        $wasOpen = in_array($organization->verification_status, ['verification_pending', 'under_review'], true);
         $case = $verification->submit($organization, $request->user());
+        if (! $wasOpen) {
+            $email->send($case); // ADR-066
+        }
 
         return response()->json(['status' => $organization->fresh()->verification_status, 'case_id' => $case->ulid], 202);
     }

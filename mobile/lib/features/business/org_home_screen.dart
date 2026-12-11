@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -5,6 +7,7 @@ import '../../core/session.dart';
 import '../../l10n/strings.dart';
 import '../../theme/rg_widgets.dart';
 import '../market/market_format.dart';
+import '../market/notifications_screen.dart';
 import '../shell/status_chip.dart';
 import 'approvals_screen.dart';
 import 'org_tasks_screen.dart';
@@ -20,15 +23,64 @@ class OrgHomeScreen extends StatefulWidget {
   State<OrgHomeScreen> createState() => _OrgHomeScreenState();
 }
 
-class _OrgHomeScreenState extends State<OrgHomeScreen> {
+class _OrgHomeScreenState extends State<OrgHomeScreen> with WidgetsBindingObserver {
   int tab = 0;
+  int unread = 0;
+  Timer? poll;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    poll = Timer.periodic(const Duration(seconds: 60), (_) => _unread());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _unread();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _unread();
+  }
+
+  @override
+  void dispose() {
+    poll?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _unread() async {
+    try {
+      final r = await SessionScope.of(context).api.get('/me/notifications?unread=1&limit=1');
+      final n = ((r['meta'] as Map?)?['unread'] as num?)?.toInt() ?? 0;
+      if (mounted && n != unread) setState(() => unread = n);
+    } on Exception catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
     final org = widget.account.organizationId!;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.account.displayName(lang)), actions: commonActions(context)),
+      appBar: AppBar(
+        title: Text(widget.account.displayName(lang)),
+        actions: [
+          IconButton(
+            key: const Key('org-notifications'),
+            tooltip: tr(context, 'market.notifications'),
+            icon: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const Icon(Icons.notifications_outlined)),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+              _unread();
+            },
+          ),
+          ...commonActions(context),
+        ],
+      ),
       body: IndexedStack(
         index: tab,
         children: [
@@ -57,8 +109,27 @@ class _Overview extends StatefulWidget {
   State<_Overview> createState() => _OverviewState();
 }
 
-class _OverviewState extends State<_Overview> {
+class _OverviewState extends State<_Overview> with WidgetsBindingObserver {
   Map<String, dynamic>? kpis;
+  // Fresh from the server, so a decision made in the admin panel shows without signing in again.
+  String? status;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !loading) _load();
+  }
   Map<String, int> byStatus = const {};
   int toReview = 0;
   bool loading = true;
@@ -78,6 +149,13 @@ class _OverviewState extends State<_Overview> {
       error = null;
     });
     try {
+      final o = await api.get('/organizations/$org').catchError((_) => <String, dynamic>{});
+      final fresh = o['verification_status'] as String?;
+      if (mounted && fresh != null) {
+        setState(() => status = fresh);
+        // Keep the session's account list in step (task publishing checks it too).
+        if (fresh != widget.account.verificationStatus) unawaited(SessionScope.of(context).loadMe().catchError((_) {}));
+      }
       final k = await api.get('/organizations/$org/reports/kpis');
       final tasks = await api.get('/organizations/$org/tasks');
       final counts = <String, int>{};
@@ -123,6 +201,7 @@ class _OverviewState extends State<_Overview> {
   @override
   Widget build(BuildContext context) {
     final a = widget.account;
+    final vs = status ?? a.verificationStatus;
     final k = kpis ?? const {};
     String pct(Object? v) => v == null ? '—' : '${(v as num).round()}%';
     return RefreshIndicator(
@@ -141,18 +220,18 @@ class _OverviewState extends State<_Overview> {
             ),
           ),
           const SizedBox(height: 8),
-          if (a.verificationStatus != null) Align(alignment: AlignmentDirectional.centerStart, child: StatusChip(a.verificationStatus!)),
-          if (a.verificationStatus != 'verified')
+          if (vs != null) Align(key: Key('org-status-$vs'), alignment: AlignmentDirectional.centerStart, child: StatusChip(vs)),
+          if (vs != 'verified')
             Card(
               child: ListTile(
                 key: const Key('open-verification'),
                 leading: const RgIconTile(Icons.verified_outlined),
                 title: Text(tr(context, 'ov.title')),
-                subtitle: Text(tr(context, OrgVerificationScreen.locked.contains(a.verificationStatus) ? 'ov.waiting' : 'ov.card_hint')),
+                subtitle: Text(tr(context, OrgVerificationScreen.locked.contains(vs) ? 'ov.waiting' : 'ov.card_hint')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => OrgVerificationScreen(orgId: a.organizationId!, canSubmit: a.permissions.contains('org.verification.submit')),
-                )),
+                )).then((_) => _load()),
               ),
             ),
           if (loading)

@@ -67,4 +67,49 @@ void main() {
     expect(find.byKey(const Key('ov-submit')), findsNothing, reason: 'back on the overview');
     expect(find.text('طلب التوثيق قيد المراجعة. ستصلك النتيجة بعد المراجعة.'), findsOneWidget);
   });
+
+  testWidgets('a decision made in the admin panel shows without signing in again, with a notification (owner bug report)', (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const base = '/api/v1/organizations/01ABC';
+    var meCalls = 0;
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient((r) async {
+        if (r.url.path == '/api/v1/me') meCalls++;
+        return switch (r.url.path) {
+          // The session still remembers the old status; the server already says verified.
+          '/api/v1/me' => json({
+              'id': '01J', 'phone': '+9647701112233', 'locale': 'ar', 'mfa_enabled': false, 'is_platform_staff': false, 'account_type': 'company',
+              'contexts': [
+                {'key': 'org:01ABC', 'type': 'organization', 'organization_id': '01ABC', 'name': {'ar': 'الرافدين'}, 'verification_status': meCalls > 1 ? 'verified' : 'verification_pending', 'permissions': []},
+              ],
+            }),
+          base => json({'id': '01ABC', 'legal_name': 'شركة الرافدين', 'verification_status': 'verified'}),
+          '$base/reports/kpis' => json({'kpis': {}}),
+          '$base/tasks' => json({'data': []}),
+          '$base/work/review-queue' => json({'data': []}),
+          '/api/v1/me/notifications' => json({
+              'data': [{'id': 'N1', 'type': 'verification.verified', 'data': {'name': 'الرافدين'}, 'read_at': null, 'created_at': '2026-12-11 19:00:00'}],
+              'meta': {'unread': 1},
+            }),
+          _ => json({}, 404),
+        };
+      }),
+    );
+    final session = Session(api: api, store: MemoryTokenStore());
+    await session.signIn('tok');
+    await tester.pumpWidget(RafGoApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('org-status-verified')), findsOneWidget);
+    expect(find.byKey(const Key('open-verification')), findsNothing);
+    expect(session.active?.verificationStatus, 'verified', reason: 'the session is refreshed too');
+    expect(find.text('1'), findsOneWidget, reason: 'unread badge');
+
+    await tester.tap(find.byKey(const Key('org-notifications')));
+    await tester.pumpAndSettle();
+    expect(find.text('تم توثيق شركتك. تقدر تنشر المهام الآن — الرافدين'), findsOneWidget);
+  });
 }

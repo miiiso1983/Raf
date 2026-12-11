@@ -93,7 +93,7 @@ class PlatformKernelTest extends TestCase
     public function test_every_api_route_requires_auth_except_public_ones(): void
     {
         $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/auth/register', 'api/v1/auth/register/resend', 'api/v1/auth/register/verify', 'api/v1/auth/login', 'api/v1/auth/password/forgot', 'api/v1/auth/password/reset', 'api/v1/meta/governorates', 'api/v1/meta/skills', 'api/v1/meta/service-types', 'api/v1/public/certificates/{code}'];
-        $signedOnly = ['api/v1/evidence/{evidence}/file', 'api/v1/documents/invoices/{invoice}', 'api/v1/documents/statements/{organization}', 'api/v1/documents/reports/{scope}', 'api/v1/files/disputes/{event}', 'api/v1/files/messages/{message}', 'api/v1/files/portfolio/{item}'];   // authorized by a short-lived URL signature instead of a token
+        $signedOnly = ['api/v1/evidence/{evidence}/file', 'api/v1/documents/invoices/{invoice}', 'api/v1/documents/statements/{organization}', 'api/v1/documents/reports/{scope}', 'api/v1/files/disputes/{event}', 'api/v1/files/messages/{message}', 'api/v1/files/portfolio/{item}', 'api/v1/email-actions/verification/{case}'];   // authorized by a short-lived URL signature instead of a token
         $apiKeyOnly = ['api/v1/public/products'];   // organization API keys (REQ-PRD-002)
         foreach (Route::getRoutes() as $route) {
             if (in_array($route->uri(), $apiKeyOnly, true)) {

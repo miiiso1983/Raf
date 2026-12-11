@@ -3214,6 +3214,28 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Object' }
         '404': { $ref: '#/components/responses/Problem' }
+  /email-actions/verification/{case}:
+    parameters:
+      - { name: case, in: path, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+    get:
+      tags: [verification]
+      operationId: verificationEmailShow
+      summary: "HTML page with the company request, opened from the verification e-mail (ADR-066)"
+      security: []
+      responses:
+        '200': { description: HTML page, content: { text/html: { schema: { type: string } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [verification]
+      operationId: verificationEmailApprove
+      summary: "Approves the company from the e-mail page; same signature, single use (ADR-066)"
+      security: []
+      responses:
+        '200': { description: HTML page, content: { text/html: { schema: { type: string } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { description: HTML page, content: { text/html: { schema: { type: string } } } }
   /public/certificates/{code}:
     parameters:
       - { name: code, in: path, required: true, schema: { type: string } }

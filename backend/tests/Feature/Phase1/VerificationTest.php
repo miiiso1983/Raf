@@ -147,6 +147,41 @@ class VerificationTest extends TestCase
         $this->as($owner)->getJson("/api/v1/organizations/{$org}")->assertJsonPath('verification_status', 'verified');
     }
 
+    /** ADR-066: the request is mailed to the RafGo inbox with a signed link; the link page approves it once; members are notified. */
+    public function test_organization_request_is_mailed_and_approved_from_the_email_link(): void
+    {
+        config(['mail.default' => 'array', 'rafgo.verification_inbox' => 'inbox@example.com']);
+        [$staffUser] = $this->platformStaff('verification_officer');
+        [$org, $ownerUser, $owner] = $this->createOrg();
+        $case = $this->as($owner)->postJson("/api/v1/organizations/{$org}/verification/submit")->assertStatus(202)->json('case_id');
+        $this->as($owner)->postJson("/api/v1/organizations/{$org}/verification/submit")->assertStatus(202);
+
+        $sent = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $sent, 'one e-mail per request, not per resubmit');
+        $msg = $sent[0]->getOriginalMessage();
+        $this->assertSame('inbox@example.com', $msg->getTo()[0]->getAddress());
+        $html = $msg->getHtmlBody();
+        $this->assertStringContainsString('REG-1', $html);
+        $this->assertStringContainsString($ownerUser->phone_e164, $html);
+        preg_match('/href="([^"]+email-actions[^"]+)"/', $html, $m);
+        $url = html_entity_decode($m[1]);
+
+        $this->get(str_replace('signature=', 'signature=x', $url))->assertForbidden();
+        $this->post("/api/v1/email-actions/verification/{$case}")->assertForbidden();
+        $this->get($url)->assertOk()->assertSee('REG-1')->assertSee('<form method="post"', false);
+        $this->assertSame('verification_pending', DB::table('organizations')->where('ulid', $org)->value('verification_status'), 'opening the link does not approve');
+
+        $this->post($url)->assertOk()->assertSee('تم توثيق الشركة');
+        $this->assertSame('verified', DB::table('organizations')->where('ulid', $org)->value('verification_status'));
+        $this->assertDatabaseHas('verification_events', ['to_status' => 'verified', 'actor_user_id' => $staffUser->id]);
+        $this->assertDatabaseHas('audit_events', ['action' => 'verification.approved_by_email']);
+        $this->post($url)->assertOk()->assertSee('مسبقاً');
+        $this->as($owner)->getJson('/api/v1/me/notifications')->assertOk()->assertJsonPath('data.0.type', 'verification.verified')->assertJsonPath('meta.unread', 1);
+
+        $this->travel(config('rafgo.verification_link_hours') + 1)->hours();
+        $this->get($url)->assertForbidden();
+    }
+
     public function test_officer_cannot_review_own_submission(): void
     {
         [$officerUser, $officer] = $this->platformStaff('verification_officer');

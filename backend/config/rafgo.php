@@ -19,6 +19,9 @@ return [
             'wa_language' => env('RAFGO_INFOBIP_WA_LANGUAGE'),  // template language code, defaults to the user's locale
         ],
     ],
+    // Inbox that receives every company verification request, with a one-click approve link (ADR-066).
+    'verification_inbox' => env('RAFGO_VERIFICATION_INBOX', 'rafgoapp@gmail.com'),
+    'verification_link_hours' => (int) env('RAFGO_VERIFICATION_LINK_HOURS', 72),
     'otp' => [
         // Hash key for OTP codes; falls back to APP_KEY.
         'pepper' => env('RAFGO_OTP_PEPPER'),

@@ -36,6 +36,7 @@ use App\Modules\Tenancy\Http\Controllers\OrganizationController;
 use App\Modules\Trust\Http\Controllers\AdminTrustController;
 use App\Modules\Trust\Http\Controllers\TrustController;
 use App\Modules\Verification\Http\Controllers\AdminVerificationController;
+use App\Modules\Verification\Http\Controllers\EmailApprovalController;
 use App\Modules\Workers\Http\Controllers\WorkerProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -62,6 +63,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/files/disputes/{event}', [TrustController::class, 'file'])->middleware('signed')->name('disputes.file');
     Route::get('/files/messages/{message}', [MessagingController::class, 'file'])->middleware('signed')->name('messages.file');
     Route::get('/files/portfolio/{item}', [AcademyController::class, 'portfolioPhoto'])->middleware('signed')->name('portfolio.photo');
+    // ADR-066: one-tap company approval from the verification e-mail; the signature is the grant.
+    Route::get('/email-actions/verification/{case}', [EmailApprovalController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->name('verification.email');
+    Route::post('/email-actions/verification/{case}', [EmailApprovalController::class, 'approve'])->middleware(['signed', 'throttle:10,1']);
     Route::get('/public/certificates/{code}', [AcademyController::class, 'verify'])->middleware('throttle:30,1');
 
     Route::middleware('throttle:otp')->group(function () {
