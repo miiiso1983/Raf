@@ -12,6 +12,10 @@ async function signOut() {
 }
 const userName = computed(() => state.me?.full_name_ar ?? state.me?.full_name_en ?? '')
 const groups = computed<NavGroup[]>(() => [
+  { label: t('nav.g_directory'), items: [
+    { to: { name: 'companies' }, label: t('nav.companies'), icon: 'briefcase' },
+    { to: { name: 'promoters' }, label: t('nav.promoters'), icon: 'users' },
+  ] },
   { label: t('nav.g_platform'), items: [
     { to: { name: 'verification' }, label: t('nav.verification'), icon: 'shield' },
     { to: { name: 'retail' }, label: t('nav.retail'), icon: 'store' },

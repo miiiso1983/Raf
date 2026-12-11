@@ -247,6 +247,51 @@ paths:
       responses:
         '200': { description: Confirmed }
         '422': { $ref: '#/components/responses/Problem' }
+  /admin/organizations:
+    get:
+      tags: [admin]
+      operationId: adminListOrganizations
+      summary: Registered companies with counts (admin.organizations.view)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: 'Page of companies; owner phone masked' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/organizations/{id}:
+    get:
+      tags: [admin]
+      operationId: adminShowOrganization
+      summary: Company details, members, branches and task counts
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Company details }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/promoters:
+    get:
+      tags: [admin]
+      operationId: adminListPromoters
+      summary: Registered promoters (accounts that are not company members or staff) (admin.users.view)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: status, in: query, description: 'Worker verification status, or no_profile', schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: 'Page of promoters; phones masked' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/promoters/{id}:
+    get:
+      tags: [admin]
+      operationId: adminShowPromoter
+      summary: Promoter details with work profile
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Promoter details }
+        '404': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       tags: [me]

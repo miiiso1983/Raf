@@ -17,6 +17,7 @@ use App\Modules\Finance\Http\Controllers\FinanceDocumentController;
 use App\Modules\Finance\Http\Controllers\RequesterFinanceController;
 use App\Modules\Finance\Http\Controllers\WorkerFinanceController;
 use App\Modules\Growth\Http\Controllers\GrowthController;
+use App\Modules\Identity\Http\Controllers\AdminDirectoryController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MfaController;
@@ -302,6 +303,12 @@ Route::prefix('v1')->group(function () {
             Route::get('/settings', [AdminSettingsController::class, 'index']);
             Route::patch('/settings/{key}', [AdminSettingsController::class, 'update'])->where('key', '[a-z_.]+');
             Route::get('/audit', [AdminSettingsController::class, 'audit']);
+
+            // Directory: registered companies and promoters (owner request)
+            Route::get('/organizations', [AdminDirectoryController::class, 'organizations']);
+            Route::get('/organizations/{id}', [AdminDirectoryController::class, 'organization']);
+            Route::get('/promoters', [AdminDirectoryController::class, 'promoters']);
+            Route::get('/promoters/{id}', [AdminDirectoryController::class, 'promoter']);
 
             // Platform finance (Phase 4)
             Route::get('/finance/overview', [AdminFinanceController::class, 'overview']);
