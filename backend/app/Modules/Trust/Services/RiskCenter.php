@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Risk Center (REQ-RSK-001..004, BR-RSK-01/02, MDP §31).
+ * Risk Center (REQ-RSK-001, REQ-RSK-002, REQ-RSK-003, REQ-RSK-004, BR-RSK-01/02, MDP §31).
  * Signals are evidence only. Hard rule violations are refused where they happen (e.g. check-in outside the geofence);
  * everything else waits for a person. No API here can fine anyone, touch money, or close an account for good:
  * the strongest outcome is a temporary restriction (max `risk.max_restriction_days`) on a case a person confirmed.

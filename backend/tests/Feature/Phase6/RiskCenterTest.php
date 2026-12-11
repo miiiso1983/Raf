@@ -13,6 +13,7 @@ class RiskCenterTest extends TestCase
 {
     use EnterpriseHelpers, RefreshDatabase;
 
+    /** REQ-RSK-002 human review before any action; REQ-RSK-003 case notes, outcome and audit. */
     public function test_duplicate_photo_goes_to_human_review_and_is_never_auto_penalized(): void
     {
         $a = $this->bookedWork();
@@ -51,6 +52,7 @@ class RiskCenterTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'risk.case_closed']);
     }
 
+    /** REQ-RSK-004 duplicate devices. */
     public function test_scan_detects_shared_devices_and_late_payers_once_per_week(): void
     {
         [$u1] = $this->loginViaOtp(null, 'shared-phone');

@@ -7,7 +7,7 @@ use App\Modules\Settings\Services\Settings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Professional levels Trainee → Bronze → Silver → Gold → Platinum (REQ-ACD-004, BR-LVL-01).
+ * Professional levels Trainee → Bronze → Silver → Gold → Platinum (REQ-ACD-004, BR-LVL-01); bronze needs the orientation course once published (REQ-ACD-003).
  * Criteria live in the `academy.levels` setting. Levels only go up automatically (ADR-047): a drop in a
  * number never removes a level on its own, in line with "no penalty from an automated signal" (BR-RSK-02).
  */

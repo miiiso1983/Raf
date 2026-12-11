@@ -4,6 +4,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Phase 6 (Trust & Engagement), 2026-12-11
+- Mutual double-blind ratings, reliability score v1 from facts only, upgrade-only levels (ADR-046/047).
+- Dispute Center with append-only events, decision, enforcement and one appeal; Risk Center with signals, weekly scan and human-confirmed, time-boxed restrictions (ADR-048/049).
+- Messaging (task, campaign, direct, support) with phone masking, encrypted bodies and private live channels (ADR-050/051).
+- Academy (courses, quizzes, verifiable certificates, task training requirements), Worker Passport, referrals with non-cash rewards (ADR-052), CRM.
+- Business web, admin web and worker app screens for all of the above. OpenAPI 0.7.0 (266 routes).
+
+### Fixed — Phase 6
+- Mobile screen loader threw on reload (setState returned a Future).
+- Web level names did not match the backend.
+
 ### Changed — Design refresh (owner request), 2026-12-11
 - Almarai is now the only typeface on web and mobile, bundled locally (ADR-054); replaces Cairo/Inter.
 - Web: new dashboard shell (grouped sidebar with icons, header with quick page search, account pill, user area), split-screen sign-in, softer cards, tables, chips and inputs, warm paper background (ADR-054).

@@ -1,6 +1,6 @@
 # RafGo — Project Status
 
-**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 6 — Trust & engagement (starting) · **Updated:** 2026-12-11
+**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 7 — Production readiness (starting) · **Updated:** 2026-12-11
 
 ## Completed
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
@@ -14,8 +14,11 @@
 
 - **Phase 5** — Enterprise (see `PHASE_5_REPORT.md`): budgets with an exactly-once ledger, approval engine with delegation and escalation, product catalog with a public API, Excel/CSV import, campaigns, KPI reports with exports; approval center on web and mobile, platform reports in admin.
 
+- **Phase 6** — Trust & engagement (see `PHASE_6_REPORT.md`): double-blind ratings, reliability, levels, Dispute Center, Risk Center, messaging, Academy with certificates, Worker Passport, referrals (non-cash), CRM; screens on business web, admin web and the worker app.
+- **Design refresh** (owner request): Almarai everywhere, new web shell and mobile theme (ADR-054/055).
+
 ## In progress
-- Phase 6: ratings, disputes center, risk center, badges and engagement.
+- Phase 7: security audit, performance, full regression, backup test, deployment docs, store preparation, pilot readiness.
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
@@ -25,15 +28,15 @@
 - Invoice legal entity details (OD-19) and the commission rate (OD-24).
 - Other open decisions run on the recommended answers listed in `DECISION_LOG.md` until the owner changes them.
 
-## Test results (real, 2026-12-11, end of Phase 5)
+## Test results (real, 2026-12-11, end of Phase 6)
 | Check | Result |
 |---|---|
-| Backend PHPUnit on MySQL 8.4 | 115 / 115 passed, 2,772 assertions |
-| Concurrency (parallel HTTP / processes, real MySQL) | 6 / 6 passed (booking, credit limit, billing, budget) |
+| Backend PHPUnit on MySQL 8.4 | 133 / 133 passed, 3,479 assertions |
+| Concurrency (parallel HTTP / processes, real MySQL) | 6 / 6 passed (booking, credit limit, billing, budget); last run end of Phase 5, no Phase 6 change to these paths |
 | Web: vitest / typecheck / build | 7 / 7 · 0 errors · both apps built |
 | Browser smoke (business + admin, real API) | all steps passed, 0 console errors |
-| Flutter analyze / test | No issues · 11 / 11 passed |
-| OpenAPI lint | Valid (0.6.0, 182 routes) |
+| Flutter analyze / test | No issues · 15 / 15 passed |
+| OpenAPI | 0.7.0, 266 routes |
 
 ## Known issues
 - Web apps keep the bearer token in sessionStorage (ADR-015); move to SPA cookies before the pilot.

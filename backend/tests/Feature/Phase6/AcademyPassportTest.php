@@ -71,6 +71,7 @@ class AcademyPassportTest extends TestCase
         $this->as($w, 'worker')->postJson("/api/v1/academy/courses/$course/attempts", ['answers' => [$q1 => 0]])->assertStatus(429)->assertJsonPath('code', 'academy.attempts_exhausted');
     }
 
+    /** REQ-ACD-003 orientation, REQ-ACD-004 levels. */
     public function test_orientation_is_required_only_once_published_and_levels_go_up(): void
     {
         [, $staff] = $this->platformStaff('quality_manager');

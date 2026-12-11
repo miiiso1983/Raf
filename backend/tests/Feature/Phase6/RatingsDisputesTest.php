@@ -64,6 +64,7 @@ class RatingsDisputesTest extends TestCase
         $this->assertSame(['completed_on_time' => 1], app(Reliability::class)->explain($wid));
     }
 
+    /** REQ-DSP-002 lifecycle, REQ-DSP-003 append-only events, REQ-RAT-002 rating appeal. */
     public function test_dispute_lifecycle_with_clarification_decision_enforcement_and_appeal(): void
     {
         $c = $this->approvedWork();

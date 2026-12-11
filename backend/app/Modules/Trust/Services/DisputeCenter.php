@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
- * Dispute Center (REQ-DSP-001..003, MDP §30). Lifecycle:
+ * Dispute Center (REQ-DSP-001, REQ-DSP-002, REQ-DSP-003, MDP §30); rating appeals (REQ-RAT-002). Lifecycle:
  * open → (awaiting_parties ⇄ under_review) → resolved (documented decision + enforcement) → closed; appeal within the window.
  * Evidence and messages are append-only `dispute_events`; nothing a party sent can be edited or deleted (REQ-DSP-003).
  * Payment disputes keep the Phase 4 money path (Receivables::resolveDispute) and appear here like every other type.
