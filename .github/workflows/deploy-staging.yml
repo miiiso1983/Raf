@@ -3,14 +3,12 @@
 # variable STAGING_AUTO_DEPLOY is set to "on". Production is never deployed from here.
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
-#   CW_SSH_HOST      server public IP (Cloudways → Server → Master credentials)
-#   CW_SSH_USER      SSH user (master user, or an application user with SSH enabled)
+#   CW_SSH_HOST      server public IP
+#   CW_SSH_USER      SSH user (master user, or the application user with SSH enabled)
 #   CW_SSH_KEY       private key whose public half is added in Cloudways → Server → SSH public keys
 # Repository variables:
-#   CW_API_APP       application folder of the API app      (e.g. abcdefghij)
-#   CW_BUSINESS_APP  application folder of the business app
-#   CW_ADMIN_APP     application folder of the admin app
-#   API_URL          https URL of the API app, no trailing slash
+#   CW_APP           folder name of the single Cloudways application (Application → Access details)
+#   APP_URL          https URL of that application, no trailing slash
 name: Deploy staging
 
 on:
@@ -31,8 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22', cache: npm }
       - run: npm ci
-      - name: Build bundles
-        env: { API_URL: '${{ vars.API_URL }}' }
+      - name: Build bundle
         run: bash infra/cloudways/build_release.sh
       - name: SSH setup
         env:
@@ -46,22 +43,17 @@ jobs:
         env:
           HOST: ${{ secrets.CW_SSH_HOST }}
           USER: ${{ secrets.CW_SSH_USER }}
-          API_APP: ${{ vars.CW_API_APP }}
-          BUSINESS_APP: ${{ vars.CW_BUSINESS_APP }}
-          ADMIN_APP: ${{ vars.CW_ADMIN_APP }}
+          APP: ${{ vars.CW_APP }}
         run: |
           set -euo pipefail
-          ssh_() { ssh -i ~/.ssh/id_cw "$USER@$HOST" "$@"; }
-          base=applications
           cd dist/cloudways
-          api=$(ls rafgo-api-*.tar.gz)
-          scp -i ~/.ssh/id_cw "$api" deploy_api.sh "$USER@$HOST:$base/$API_APP/private_html/"
-          ssh_ "bash $base/$API_APP/private_html/deploy_api.sh \$HOME/$base/$API_APP/private_html/$api"
-          for app in business admin; do
-            dir=$([ "$app" = business ] && echo "$BUSINESS_APP" || echo "$ADMIN_APP")
-            file=$(ls rafgo-$app-*.tar.gz)
-            scp -i ~/.ssh/id_cw "$file" "$USER@$HOST:$base/$dir/private_html/"
-            ssh_ "set -e; cd $base/$dir; rm -rf private_html/next && mkdir private_html/next && tar -xzf private_html/$file -C private_html/next && rsync -a --delete private_html/next/ public_html/ && rm -rf private_html/next private_html/$file"
-          done
+          bundle=$(ls rafgo-*.tar.gz)
+          dest="applications/$APP/private_html"
+          scp -i ~/.ssh/id_cw "$bundle" deploy_api.sh "$USER@$HOST:$dest/"
+          ssh -i ~/.ssh/id_cw "$USER@$HOST" "bash $dest/deploy_api.sh \$HOME/$dest/$bundle && rm -f \$HOME/$dest/$bundle"
       - name: Health check
-        run: curl -fsS -o /dev/null -w "%{http_code}\n" "${{ vars.API_URL }}/up"
+        env: { APP_URL: '${{ vars.APP_URL }}' }
+        run: |
+          curl -fsS -o /dev/null -w "up %{http_code}\n" "$APP_URL/up"
+          curl -fsS -o /dev/null -w "app %{http_code}\n" "$APP_URL/app/"
+          curl -fsS -o /dev/null -w "admin %{http_code}\n" "$APP_URL/admin/"

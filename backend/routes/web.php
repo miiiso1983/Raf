@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Single Cloudways application (ADR-057): the business web app lives under /app/, the admin web app under /admin/.
+Route::redirect('/', '/app/');

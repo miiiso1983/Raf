@@ -19,7 +19,7 @@ const step = async (name, fn) => {
   }
   console.log('✓', name)
 }
-const B = 'http://localhost:5173'
+const B = process.env.BUSINESS_URL ?? 'http://localhost:5173'
 const snap = (n) => page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-${n}.png`, fullPage: true })
 const tinker = (code) => execFileSync('php', [new URL('../../backend/artisan', import.meta.url).pathname, 'tinker', '--execute', code], { encoding: 'utf8' })
 let prevStatus = ''
@@ -134,7 +134,7 @@ await step('recurring weekly schedule generates occurrences', async () => {
   await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-recurring-ar.png`, fullPage: true })
   tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
 })
-const API = 'http://localhost:8000/api/v1'
+const API = process.env.API_URL ?? 'http://localhost:8000/api/v1'
 const call = async (method, path, body, headers = {}) => {
   const isForm = body instanceof FormData
   const r = await fetch(API + path, { method, headers: { Accept: 'application/json', ...(isForm ? {} : { 'Content-Type': 'application/json' }), ...headers }, body: isForm ? body : body ? JSON.stringify(body) : undefined })

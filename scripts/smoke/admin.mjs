@@ -18,7 +18,7 @@ const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'نفس المتجر بعد التحقق الميداني' : undefined))
 const step = async (name, fn) => { await fn(); console.log('✓', name) }
-const A = 'http://localhost:5174'
+const A = process.env.ADMIN_URL ?? 'http://localhost:5174'
 const login = async () => {
   await page.goto(A + '/login')
   await page.fill('#rg-phone', '07705556666'); await page.click('text=أرسل الرمز')

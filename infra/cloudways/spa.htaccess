@@ -1,10 +1,11 @@
-# RafGo web app (business or admin) on a Cloudways "Custom PHP" application. Copied into public_html next to index.html
-# by build_release.sh, with API_ORIGIN replaced by the API application's URL.
+# RafGo web app (business or admin), served from the Laravel application's public/app or public/admin folder on the single
+# Cloudways application (ADR-057). build_release.sh copies it next to index.html and replaces SPA_BASE with /app/ or /admin/.
+# The API is on the same origin, so CSP needs no extra origin. Rules here replace public/.htaccess for this folder.
 Options -Indexes
 DirectoryIndex index.html
 
 <IfModule mod_headers.c>
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: API_ORIGIN; font-src 'self'; connect-src 'self' API_ORIGIN; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
     Header always set Referrer-Policy "no-referrer"
@@ -12,13 +13,17 @@ DirectoryIndex index.html
     <FilesMatch "^index\.html$">
         Header always set Cache-Control "no-cache"
     </FilesMatch>
-    <If "%{REQUEST_URI} =~ m#^/assets/#">
+    <If "%{REQUEST_URI} =~ m#^SPA_BASEassets/#">
         Header always set Cache-Control "public, max-age=31536000, immutable"
     </If>
 </IfModule>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteBase SPA_BASE
+    # Pass the bearer token through (same as public/.htaccess).
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
     # Source maps are never served.
     RewriteRule \.map$ - [R=404,L]
     # Real files are served as they are; every other path is a client-side route.
