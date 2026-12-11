@@ -40,6 +40,12 @@ const groups = computed<NavGroup[]>(() => {
       ...item('favorites', 'nav.favorites', 'star', can('favorites.manage')),
       ...item('members', 'nav.members', 'users', can('members.view')),
     ] },
+    { label: t('nav.g_trust'), items: [
+      ...item('messages', 'nav.messages', 'chat', can('messages.task')),
+      ...item('disputes', 'nav.disputes', 'scale', can('disputes.manage')),
+      ...item('courses', 'nav.courses', 'cap', can('tasks.view')),
+      ...item('referral', 'nav.referral', 'gift', can('org.profile.update')),
+    ] },
     { label: t('nav.g_insights'), items: item('reports', 'nav.reports', 'chart', can('reports.view')) },
   ]
 })

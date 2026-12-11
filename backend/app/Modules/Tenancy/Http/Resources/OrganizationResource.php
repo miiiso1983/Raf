@@ -23,6 +23,8 @@ class OrganizationResource extends JsonResource
             'verification_status' => $this->verification_status,
             'verified_at' => $this->verified_at,
             'settings_profile' => $this->settings_profile,
+            'show_in_worker_passport' => (bool) $this->show_in_worker_passport,
+            'rating' => ['average' => $this->rating_avg !== null ? (float) $this->rating_avg : null, 'count' => (int) $this->rating_count],
             'created_at' => $this->created_at,
         ];
     }

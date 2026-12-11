@@ -20,6 +20,7 @@ const step = async (name, fn) => {
   console.log('✓', name)
 }
 const B = 'http://localhost:5173'
+const snap = (n) => page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-${n}.png`, fullPage: true })
 const tinker = (code) => execFileSync('php', [new URL('../../backend/artisan', import.meta.url).pathname, 'tinker', '--execute', code], { encoding: 'utf8' })
 let prevStatus = ''
 await step('login page renders RTL', async () => {
@@ -142,6 +143,8 @@ const call = async (method, path, body, headers = {}) => {
   return data
 }
 let workerAuth = {}
+let workUrl = ''
+let bookingId = ''
 await step('field work: worker books, checks in, submits; requester reviews photos and approves', async () => {
   // Task with the merchandising template, published from the UI.
   tinker("DB::table('organizations')->update(['verification_status' => 'verified', 'verified_at' => now()]);")
@@ -184,6 +187,8 @@ await step('field work: worker books, checks in, submits; requester reviews phot
   await page.reload()
   await page.click('a:has-text("عرض العمل")')
   await page.waitForSelector('h1:has-text("حيدر")')
+  workUrl = page.url()
+  bookingId = booking.id
   await page.waitForSelector('text=قيد المراجعة')
   await page.waitForFunction(() => [...document.querySelectorAll('.rg-photos img')].filter((i) => i.complete && i.naturalWidth > 0).length === 2)
   await page.waitForSelector('text=الرف فارغ')
@@ -325,6 +330,68 @@ await step('enterprise: budget, approval workflow + bulk approval, catalog impor
   await page.waitForSelector('text=تحتاج نماذج تدقيق الرفوف')
   await shot('reports-ar')
   tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
+})
+await step('trust: double-blind rating, task chat, dispute, company course, referral code, worker passport', async () => {
+  await page.goto(workUrl)
+  await page.waitForSelector('[data-testid=rating-form]')
+  const sets = page.locator('[data-testid=rating-form] .rg-stars')
+  for (let i = 0; i < await sets.count(); i++) await sets.nth(i).locator('label').nth(4).click()
+  await page.click('button:has-text("إرسال التقييم")')
+  await page.waitForSelector('text=أُرسل التقييم.')
+  await page.waitForSelector('text=مخفي حتى يظهر التقييمان معاً')
+  await call('POST', `/me/assignments/${bookingId}/rating`, { scores: { payment_reliability: 5, instruction_clarity: 4, conduct: 5, working_conditions: 4, approval_speed: 5 }, comment: 'تعامل ممتاز' }, workerAuth)
+  await page.reload()
+  await page.waitForSelector('text=“تعامل ممتاز”')
+
+  await page.click('[data-testid=message-worker]')
+  await page.waitForURL(/\/messages\?c=/)
+  await page.fill('.rg-chat-compose input.rg-input', 'شكراً على العمل، نحتاجك الأسبوع القادم')
+  await page.click('.rg-chat-compose button:has-text("إرسال")')
+  await page.waitForSelector('.rg-bubble.mine >> text=نحتاجك الأسبوع القادم')
+  const conv = new URL(page.url()).searchParams.get('c')
+  await call('POST', `/conversations/${conv}/messages`, { body: 'أكيد، أنا متاح' }, workerAuth)
+  await page.reload()
+  await page.waitForSelector('.rg-bubble:not(.mine) >> text=أكيد، أنا متاح')
+  await snap('messages-ar')
+
+  await page.goto(workUrl)
+  await page.click('[data-testid=open-dispute]')
+  await page.selectOption('#dt', 'overtime')
+  await page.fill('#dr', 'بقي العامل ساعة إضافية لم تُحتسب في الطلب')
+  await page.click('dialog button:has-text("تأكيد")')
+  await page.waitForURL(/\/disputes\/[0-9A-Z]{26}$/)
+  await page.fill('#rb', 'نرفق صورة جدول الحضور لاحقاً')
+  await page.click('button:has-text("إرسال")')
+  await page.waitForSelector('.rg-timeline >> text=نرفق صورة جدول الحضور لاحقاً')
+  await snap('dispute-ar')
+  await page.click('a:has-text("النزاعات")')
+  await page.waitForSelector('td >> text=وقت إضافي')
+
+  await page.click('a:has-text("الدورات والتدريب")')
+  await page.click('[data-testid=new-course]')
+  await page.fill('#ct', 'معايير ترتيب رفوف الشركة')
+  await page.fill('#lt0', 'ترتيب الواجهة')
+  await page.fill('#lb0', 'ضع المنتجات الأحدث في الخلف (FIFO) وابدأ بالواجهة.')
+  await page.fill('#qp0', 'أين توضع المنتجات الأحدث؟')
+  await page.fill('[placeholder="خيار 1"]', 'في الخلف')
+  await page.fill('[placeholder="خيار 2"]', 'في الأمام')
+  await page.click('[data-testid=save-course]')
+  await page.waitForURL(/\/courses\/[0-9A-Z]{26}$/)
+  await page.click('[data-testid=publish-course]')
+  await page.waitForSelector('.rg-chip >> text=منشورة')
+
+  await page.click('a:has-text("برنامج الإحالة")')
+  const code = (await page.textContent('[data-testid=ref-code]'))?.trim() ?? ''
+  if (!/^[A-Z0-9]{8}$/.test(code)) throw new Error('referral code ' + code)
+
+  await page.goto(workUrl)
+  await page.click('a:has-text("جواز العامل")')
+  await page.waitForSelector('h1:has-text("حيدر")')
+  await page.waitForSelector('text=مهام مكتملة')
+  await snap('passport-ar')
+  await page.click('a:has-text("نظرة عامة")')
+  await page.click('[data-testid=passport-visibility]')
+  await page.waitForFunction(() => document.querySelector('[data-testid=passport-visibility]')?.checked === true)
 })
 await step('switch to English → LTR', async () => {
   await page.click('button:has-text("English")')

@@ -17,6 +17,17 @@ const groups = computed<NavGroup[]>(() => [
     { to: { name: 'retail' }, label: t('nav.retail'), icon: 'store' },
     { to: { name: 'finance' }, label: t('nav.finance'), icon: 'wallet' },
   ] },
+  { label: t('nav.g_trust'), items: [
+    { to: { name: 'disputes' }, label: t('nav.dispute_center'), icon: 'scale' },
+    { to: { name: 'risk' }, label: t('nav.risk_center'), icon: 'alert' },
+    { to: { name: 'academy' }, label: t('nav.academy'), icon: 'cap' },
+    { to: { name: 'portfolio' }, label: t('nav.portfolio'), icon: 'image' },
+  ] },
+  { label: t('nav.g_growth'), items: [
+    { to: { name: 'support' }, label: t('nav.support'), icon: 'headset' },
+    { to: { name: 'growth' }, label: t('nav.growth'), icon: 'gift' },
+    { to: { name: 'crm' }, label: t('nav.crm'), icon: 'briefcase' },
+  ] },
   { label: t('nav.g_insights'), items: [{ to: { name: 'reports' }, label: t('rpt.title'), icon: 'chart' }] },
   { label: t('nav.g_governance'), items: [
     { to: { name: 'settings' }, label: t('nav.settings'), icon: 'cog' },

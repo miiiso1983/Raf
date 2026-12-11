@@ -17,6 +17,7 @@ const skills = useResource(() => get<{ data: Named[] }>('/meta/skills'))
 const templates = useResource(() => get<{ data: { id: string; name: Record<string, string>; scope: string; latest_version: unknown }[] }>(`/organizations/${props.org}/sop-templates`))
 const branches = useResource(() => get<{ data: Branch[] }>(`/organizations/${props.org}/branches`))
 const brands = useResource(() => get<{ data: { id: string; name: string }[] }>(`/organizations/${props.org}/brands`))
+const courses = useResource(() => get<{ data: { id: string; title: Record<string, string>; status: string }[] }>(`/organizations/${props.org}/courses`))
 const products = useResource(() => get<{ data: { id: string; sku: string; name: string; brand: { id: string } | null }[] }>(`/organizations/${props.org}/products`))
 const brandProducts = computed(() => (products.data.value?.data ?? []).filter((p) => !form.brand_id || p.brand?.id === form.brand_id))
 const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
@@ -25,7 +26,7 @@ const form = reactive({
   title: '', service_type: '', description: '', where: 'branch' as 'branch' | 'point', branch_id: '', lat: '', lng: '', governorate_code: '', address: '',
   date: tomorrow, start: '09:00', end: '13:00', required_workers: 1, pay: 25000, assignment_method: 'instant', payment_term: 'end_of_day', payment_term_days: 7,
   is_urgent: false, sop_template_id: '', requires_site_approval: false, required_skills: [] as string[], min_experience_years: 0, sop_summary: '',
-  repeat: false, weekdays: [] as number[], end_date: '', brand_id: '', product_ids: [] as string[],
+  repeat: false, weekdays: [] as number[], end_date: '', brand_id: '', product_ids: [] as string[], required_course_ids: [] as string[],
 })
 const action = useAction()
 const err = (f: string) => fieldError(action.error.value, f) ?? fieldError(action.error.value, `task.${f}`)
@@ -38,7 +39,7 @@ function taskBody() {
     address: form.address || null, required_workers: form.required_workers, pay_per_worker_iqd: form.pay, assignment_method: form.assignment_method,
     payment_term: form.payment_term, payment_term_days: form.payment_term === 'custom_days' ? form.payment_term_days : null,
     is_urgent: form.is_urgent, sop_template_id: form.sop_template_id || null, requires_site_approval: form.requires_site_approval, required_skills: form.required_skills, min_experience_years: form.min_experience_years || null, sop_summary: form.sop_summary || null,
-    brand_id: form.brand_id || null, product_ids: form.product_ids,
+    brand_id: form.brand_id || null, product_ids: form.product_ids, required_course_ids: form.required_course_ids,
   }
 }
 
@@ -156,6 +157,11 @@ async function save(publish: boolean) {
         <option v-for="x in (templates.data.value?.data ?? []).filter((x) => x.latest_version)" :key="x.id" :value="x.id">{{ localized(x.name, locale) }}{{ x.scope === 'organization' ? ' ★' : '' }}</option>
       </select>
     </div>
+    <fieldset v-if="courses.data.value?.data.some((c) => c.status === 'published')" class="rg-checks">
+      <legend>{{ t('course.required') }}</legend>
+      <label v-for="c in courses.data.value.data.filter((c) => c.status === 'published')" :key="c.id"><input v-model="form.required_course_ids" type="checkbox" :value="c.id" />{{ localized(c.title, locale) }}</label>
+      <p class="rg-muted" style="width: 100%; margin: 0">{{ t('course.required_hint') }}</p>
+    </fieldset>
     <label class="rg-row"><input v-model="form.requires_site_approval" type="checkbox" />{{ t('task.requires_site_approval') }}</label>
     <div class="rg-field"><label for="tsop">{{ t('task.sop') }}</label><textarea id="tsop" v-model="form.sop_summary" class="rg-textarea" maxlength="2000" /></div>
     <div class="rg-field"><label for="tdesc">{{ t('task.description') }}</label><textarea id="tdesc" v-model="form.description" class="rg-textarea" maxlength="5000" /></div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import TrustPanel from '../trust/TrustPanel.vue'
 import { StatePanel, StatusChip, formatDateTime, formatIQD, get, localized, post, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
 
 interface Field { key: string; type: string; label: Record<string, string>; category?: string; options?: { value: string; label: Record<string, string> }[]; items?: { value: string; label: Record<string, string> }[] }
@@ -161,6 +162,8 @@ function confirmDialog() {
           <li v-for="(r, i) in w.reviews" :key="i">{{ t(`work.action.${r.action}`) }} · {{ formatDateTime(r.at, locale) }}<template v-if="r.note"> — {{ r.note }}</template></li>
         </ul>
       </section>
+
+      <TrustPanel :org="org" :task="task" :assignment="assignment" :worker="w.worker.id" :approved="w.review_status === 'approved'" />
 
       <dialog ref="dialog" class="rg-dialog" aria-labelledby="decision-title">
         <form @submit.prevent="confirmDialog">

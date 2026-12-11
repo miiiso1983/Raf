@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
-import { StatePanel, StatusChip, get, patch, post, loadMe, fieldError, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
+import { StatePanel, StatusChip, get, patch, post, put, loadMe, fieldError, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
 
-interface Org { id: string; type: string; legal_name: string; trade_name: Record<string, string>; registration_number: string | null; address: string | null; billing_email: string | null; verification_status: string }
+interface Org { id: string; type: string; legal_name: string; trade_name: Record<string, string>; registration_number: string | null; address: string | null; billing_email: string | null; verification_status: string; show_in_worker_passport: boolean; rating: { average: number | null; count: number } }
 
 const props = defineProps<{ org: string }>()
 const { t } = useI18n()
@@ -16,6 +16,11 @@ const verify = useAction()
 async function submitProfile() {
   const r = await save.run(() => patch<Org>(`/organizations/${props.org}`, { ...form, billing_email: form.billing_email || null }), t('org.saved'))
   if (r) res.data.value = r
+}
+const ratings = useResource(() => get<{ average: number | null; count: number; criteria: Record<string, number | null> }>(`/organizations/${props.org}/ratings/summary`))
+const vis = useAction()
+async function setVisibility(v: boolean) {
+  if (await vis.run(() => put(`/organizations/${props.org}/passport-visibility`, { show_in_worker_passport: v }))) res.reload()
 }
 async function submitVerification() {
   const r = await verify.run(() => post(`/organizations/${props.org}/verification/submit`), t('org.verification_sent'))
@@ -59,6 +64,18 @@ async function submitVerification() {
             v-if="can('org.verification.submit') && !['verification_pending', 'under_review', 'verified', 'suspended'].includes(res.data.value.verification_status)"
             class="rg-btn rg-btn-primary" :disabled="verify.busy.value" @click="submitVerification"
           >{{ t('org.submit_verification') }}</button>
+        </section>
+        <section class="rg-card">
+          <h2>{{ t('rating.summary') }}</h2>
+          <template v-if="ratings.data.value">
+            <p class="rg-kpi rg-num">{{ ratings.data.value.average ?? '—' }} <span class="rg-muted" style="font-size: 14px; font-weight: 400">/ 5 · {{ t('rating.count', { n: ratings.data.value.count }) }}</span></p>
+            <dl class="rg-dl"><template v-for="(v, k) in ratings.data.value.criteria" :key="k"><dt>{{ t(`rating.c.${k}`) }}</dt><dd class="rg-num">{{ v ?? '—' }}</dd></template></dl>
+          </template>
+          <hr />
+          <label class="rg-row" style="flex-wrap: nowrap; align-items: flex-start">
+            <input type="checkbox" :checked="res.data.value.show_in_worker_passport" :disabled="!can('org.profile.update') || vis.busy.value" data-testid="passport-visibility" @change="setVisibility(($event.target as HTMLInputElement).checked)" />
+            <span><strong>{{ t('passport.visibility') }}</strong><br /><span class="rg-muted">{{ t('passport.visibility_hint') }}</span></span>
+          </label>
         </section>
       </div>
     </template>

@@ -1,5 +1,6 @@
 // Phase 6 (trust & engagement) strings shared by the business and admin apps. `:name` placeholders are filled by t().
 const ar: Record<string, string> = {
+  'common.date': 'التاريخ',
   'nav.g_trust': 'الثقة والتواصل',
   'nav.disputes': 'النزاعات',
   'nav.messages': 'الرسائل',
@@ -126,6 +127,11 @@ const ar: Record<string, string> = {
   'course.draft_only': 'لا يمكن تعديل الدورة بعد نشرها. أنشئ نسخة جديدة عند الحاجة.',
   'course.required': 'دورات مطلوبة قبل الحجز',
   'course.required_hint': 'لن يتمكن العامل من حجز المهمة قبل اجتياز هذه الدورات.',
+  'course.kind': 'نوع الدورة',
+  'course.lesson_kind': 'نوع الدرس',
+  'course.lesson_kind.text': 'نص',
+  'course.lesson_kind.video': 'فيديو',
+  'course.lesson_kind.document': 'مستند',
   'course.kind.orientation': 'تعريفية',
   'course.kind.professional': 'مهنية',
   'passport.title': 'جواز العامل',
@@ -168,6 +174,7 @@ const ar: Record<string, string> = {
 }
 
 const en: Record<string, string> = {
+  'common.date': 'Date',
   'nav.g_trust': 'Trust & messages',
   'nav.disputes': 'Disputes',
   'nav.messages': 'Messages',
@@ -294,6 +301,11 @@ const en: Record<string, string> = {
   'course.draft_only': 'A published course cannot be edited. Create a new version if needed.',
   'course.required': 'Courses required before booking',
   'course.required_hint': 'Workers cannot book this task until they pass these courses.',
+  'course.kind': 'Course type',
+  'course.lesson_kind': 'Lesson type',
+  'course.lesson_kind.text': 'Text',
+  'course.lesson_kind.video': 'Video',
+  'course.lesson_kind.document': 'Document',
   'course.kind.orientation': 'Orientation',
   'course.kind.professional': 'Professional',
   'passport.title': 'Worker passport',
