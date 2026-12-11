@@ -1,6 +1,7 @@
 # Small operator tools for the Cloudways STAGING server (never production).
 #   otp          shows the latest sign-in codes. Staging has no SMS provider yet (OD-05), so codes go to the server log.
 #   logs         recent API errors (status >= 400) and application errors, codes and secrets masked.
+#   mail-test    sends one test e-mail to the sending account itself (MAIL_FROM_ADDRESS) and prints the SMTP answer.
 #   grant-admin  makes a phone number a platform super admin. The person must have signed in once first.
 name: Staging tools
 
@@ -10,7 +11,7 @@ on:
       action:
         description: What to do
         type: choice
-        options: [otp, grant-admin, logs, probe]
+        options: [otp, grant-admin, logs, probe, mail-test]
         default: otp
       phone:
         description: Iraqi mobile number, digits only (for grant-admin)
@@ -57,6 +58,8 @@ jobs:
           code="applications/$APP/private_html/rafgo"
           php='$(command -v php8.3 || command -v php)'
           case "$ACTION" in
+            mail-test)
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan tinker --execute=\"try { \\\$to = config('mail.from.address'); Illuminate\\Support\\Facades\\Mail::raw('RafGo staging: e-mail works.', fn (\\\$m) => \\\$m->to(\\\$to)->subject('RafGo test')); echo 'SENT via '.config('mail.default').' '.config('mail.mailers.smtp.host').PHP_EOL; } catch (Throwable \\\$e) { echo 'FAILED: '.substr(\\\$e->getMessage(), 0, 400).PHP_EOL; }\"" ;;
             otp)
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "grep -hE 'DEV OTP|DEV EMAIL CODE' $code/storage/logs/laravel*.log 2>/dev/null | tail -6" \
                 | sed -E 's/^\[([^]]+)\].*\[DEV (OTP|EMAIL CODE)\] ([^ ]+) → ([0-9]{6}).*/\1 UTC  \3  code \4/' ;;
