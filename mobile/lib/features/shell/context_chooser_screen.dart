@@ -59,7 +59,8 @@ class ContextChooserScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(tr(context, s.accountType == 'company' ? 'ctx.start_company' : 'ctx.start_promoter'), style: Theme.of(context).textTheme.bodyMedium),
             ),
-          for (final tile in s.accountType == 'company' ? [companyTile, if (!hasWorker) workerTile] : [if (!hasWorker) workerTile, companyTile]) tile,
+          // A company account never sees the promoter option (it is for promoters only).
+          for (final tile in s.accountType == 'company' ? [companyTile] : [if (!hasWorker) workerTile, companyTile]) tile,
         ],
       ),
     );

@@ -11,7 +11,7 @@ import 'package:rafgo_mobile/l10n/strings.dart';
 
 http.Response json(Object body, [int status = 200]) => http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
-Map<String, dynamic> me({List<Map<String, dynamic>> contexts = const []}) => {
+Map<String, dynamic> me({List<Map<String, dynamic>> contexts = const [], String? accountType}) => {
   'id': '01J',
   'phone': '+9647701112233',
   'full_name_ar': null,
@@ -20,6 +20,7 @@ Map<String, dynamic> me({List<Map<String, dynamic>> contexts = const []}) => {
   'mfa_enabled': false,
   'is_platform_staff': false,
   'contexts': contexts,
+  'account_type': accountType,
 };
 
 void main() {
@@ -120,6 +121,22 @@ void main() {
     expect(bodies['/api/v1/auth/register/verify']?['email'], 'a@b.iq');
     expect(api.token, 'tok2');
     expect(calls.last, 'GET /api/v1/me');
+  });
+
+  testWidgets('company account does not see the promoter option in the chooser', (tester) async {
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient((r) async => switch (r.url.path) {
+            '/api/v1/me' => json(me(accountType: 'company')),
+            _ => json({}, 404),
+          }),
+    );
+    final session = Session(api: api, store: MemoryTokenStore());
+    await session.signIn('tok');
+    await tester.pumpWidget(RafGoApp(session: session));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('create-company')), findsOneWidget);
+    expect(find.byKey(const Key('become-worker')), findsNothing);
   });
 
   testWidgets('OTP sign-in in Arabic (RTL) leads to the account chooser', (tester) async {
