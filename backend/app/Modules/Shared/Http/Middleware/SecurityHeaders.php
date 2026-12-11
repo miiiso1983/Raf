@@ -23,7 +23,10 @@ class SecurityHeaders
         }
         $h->set('Referrer-Policy', 'no-referrer');
         $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-        $h->set('Cross-Origin-Resource-Policy', 'same-site');
+        // JSON stays with RafGo's own sites; signed files (evidence, portfolio, printable documents) are authorized by their
+        // signature and are shown by the web apps, which may live on another site in development or behind a CDN.
+        $isJson = str_contains((string) $h->get('Content-Type'), 'json');
+        $h->set('Cross-Origin-Resource-Policy', $isJson ? 'same-site' : 'cross-origin');
         if (! $h->has('Content-Security-Policy')) {
             // Printable pages (invoice, report) are server-escaped HTML with inline style and a print button only.
             $html = str_starts_with((string) $h->get('Content-Type'), 'text/html');

@@ -24,6 +24,9 @@ class SecurityHardeningTest extends TestCase
                 ->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
             $this->assertFalse($res->headers->has('Strict-Transport-Security'), 'HSTS only over HTTPS');
         }
+        // Files and pages (signed evidence, printable documents) may be shown by the web apps on another site.
+        $this->get('/up')->assertHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        $this->getJson('/api/v1/me')->assertHeader('Cross-Origin-Resource-Policy', 'same-site');
         $this->get('https://localhost/api/v1/health')->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
 
