@@ -6,17 +6,17 @@ use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Identity\Http\Resources\MeResource;
 use App\Modules\Identity\Services\OtpService;
+use App\Modules\Identity\Services\SessionIssuer;
 use App\Modules\Identity\Support\Phone;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Trust\Services\RiskCenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class AuthController
 {
-    public function __construct(private OtpService $otp, private AuditLogger $audit) {}
+    public function __construct(private OtpService $otp, private AuditLogger $audit, private SessionIssuer $sessions) {}
 
     /** POST /auth/otp/request — same 202 response whether or not the phone is registered. */
     public function requestOtp(Request $request): JsonResponse
@@ -65,27 +65,9 @@ class AuthController
             $user->last_login_at = now();
             $user->save();
 
-            $d = $data['device'];
-            $uidHash = hash('sha256', $d['device_uid']);
-            $device = DB::table('devices')->where(['user_id' => $user->id, 'device_uid_hash' => $uidHash])->first();
-            if ($device && $device->token_id) {
-                $user->tokens()->where('id', $device->token_id)->delete(); // rotate token on re-login
-            }
-            // Web sessions are short (browser storage, ADR-056); app tokens last longer and rotate on every sign-in.
-            $expires = $d['platform'] === 'web' ? now()->addHours((int) config('rafgo.auth.web_token_hours')) : now()->addDays((int) config('rafgo.auth.app_token_days'));
-            $newToken = $user->createToken($d['platform'].':'.substr($uidHash, 0, 12), ['app'], $expires);
-            $values = [
-                'platform' => $d['platform'], 'app_version' => $d['app_version'] ?? null, 'os_version' => $d['os_version'] ?? null,
-                'push_token' => $d['push_token'] ?? null, 'token_id' => $newToken->accessToken->id,
-                'last_seen_at' => now(), 'revoked_at' => null, 'updated_at' => now(),
-            ];
-            if ($device) {
-                DB::table('devices')->where('id', $device->id)->update($values);
-            } else {
-                DB::table('devices')->insert($values + ['ulid' => (string) Str::ulid(), 'user_id' => $user->id, 'device_uid_hash' => $uidHash, 'created_at' => now()]);
-            }
+            $token = $this->sessions->issue($user, $data['device']);
 
-            return [$user, $newToken->plainTextToken, $isNew];
+            return [$user, $token, $isNew];
         });
 
         $integrity = array_keys(array_filter($data['device']['integrity'] ?? []));

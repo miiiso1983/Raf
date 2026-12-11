@@ -13,6 +13,8 @@
 #   CW_DB_NAME       optional; database name/user when it differs from CW_APP
 # Sign-in codes (OD-05, Infobip): secrets INFOBIP_BASE_URL, INFOBIP_API_KEY; variables SMS_DRIVER=infobip,
 #   INFOBIP_SMS_SENDER, and for WhatsApp INFOBIP_WA_SENDER, INFOBIP_WA_TEMPLATE, INFOBIP_WA_LANGUAGE (all optional).
+# E-mail codes (ADR-060): secrets MAIL_USERNAME, MAIL_PASSWORD; variables MAIL_HOST, MAIL_PORT (587 default, 465 = SSL),
+#   MAIL_FROM_ADDRESS, MAIL_FROM_NAME. Until they are set, codes go to the server log (Staging tools → otp shows them).
 name: Deploy staging
 
 on:
@@ -94,6 +96,12 @@ jobs:
           INFOBIP_WA_SENDER: ${{ vars.INFOBIP_WA_SENDER }}
           INFOBIP_WA_TEMPLATE: ${{ vars.INFOBIP_WA_TEMPLATE }}
           INFOBIP_WA_LANGUAGE: ${{ vars.INFOBIP_WA_LANGUAGE }}
+          MAIL_HOST: ${{ vars.MAIL_HOST }}
+          MAIL_PORT: ${{ vars.MAIL_PORT }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_FROM_ADDRESS: ${{ vars.MAIL_FROM_ADDRESS }}
+          MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
         run: |
           set -euo pipefail
           APP_URL=${APP_URL%/}
@@ -110,6 +118,17 @@ jobs:
             printf 'RAFGO_INFOBIP_WA_SENDER=%s\n' "$INFOBIP_WA_SENDER"
             printf 'RAFGO_INFOBIP_WA_TEMPLATE=%s\n' "$INFOBIP_WA_TEMPLATE"
             printf 'RAFGO_INFOBIP_WA_LANGUAGE=%s\n' "$INFOBIP_WA_LANGUAGE"
+            # E-mail codes (ADR-060): SMTP is switched on only when host, user and password are all set.
+            if [ -n "$MAIL_HOST" ] && [ -n "$MAIL_USERNAME" ] && [ -n "$MAIL_PASSWORD" ]; then
+              printf 'MAIL_MAILER=smtp\n'
+              printf 'MAIL_HOST=%s\n' "$MAIL_HOST"
+              printf 'MAIL_PORT=%s\n' "${MAIL_PORT:-587}"
+              printf 'MAIL_USERNAME=%s\n' "$MAIL_USERNAME"
+              printf 'MAIL_PASSWORD=%s\n' "$MAIL_PASSWORD"
+              printf 'MAIL_SCHEME=%s\n' "$( [ "${MAIL_PORT:-587}" = 465 ] && echo smtps || echo smtp )"
+              printf 'MAIL_FROM_ADDRESS=%s\n' "${MAIL_FROM_ADDRESS:-$MAIL_USERNAME}"
+              printf 'MAIL_FROM_NAME=%s\n' "${MAIL_FROM_NAME:-RafGo}"
+            fi
           } | ssh -i ~/.ssh/id_cw "$USER@$HOST" "APP_URL='$APP_URL' CW_DB_NAME='$DB_NAME' bash $dest/deploy_api.sh \$HOME/$dest/$bundle && rm -f \$HOME/$dest/$bundle"
       - name: Health check
         env: { APP_URL: '${{ vars.APP_URL }}' }

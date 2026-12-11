@@ -79,8 +79,16 @@ fi
 # Apply allowed settings from GitHub secrets on every deploy (empty values are skipped, so removing a secret keeps the server value).
 for kv in "${overrides[@]+"${overrides[@]}"}"; do
   key=${kv%%=*}; val=${kv#*=}
-  case "$key" in RAFGO_SMS_DRIVER|RAFGO_INFOBIP_BASE_URL|RAFGO_INFOBIP_API_KEY|RAFGO_INFOBIP_SMS_SENDER|RAFGO_INFOBIP_WA_SENDER|RAFGO_INFOBIP_WA_TEMPLATE|RAFGO_INFOBIP_WA_LANGUAGE) ;; *) continue ;; esac
+  case "$key" in
+    RAFGO_SMS_DRIVER|RAFGO_INFOBIP_BASE_URL|RAFGO_INFOBIP_API_KEY|RAFGO_INFOBIP_SMS_SENDER|RAFGO_INFOBIP_WA_SENDER|RAFGO_INFOBIP_WA_TEMPLATE|RAFGO_INFOBIP_WA_LANGUAGE) ;;
+    MAIL_MAILER|MAIL_HOST|MAIL_PORT|MAIL_USERNAME|MAIL_PASSWORD|MAIL_ENCRYPTION|MAIL_SCHEME|MAIL_FROM_ADDRESS|MAIL_FROM_NAME) ;;
+    *) continue ;;
+  esac
   [ -n "$val" ] || continue
+  # Passwords and names may hold spaces, # or $: single quotes keep them literal in .env (a ' inside falls back to "…").
+  case "$key" in MAIL_PASSWORD|MAIL_USERNAME|MAIL_FROM_NAME)
+    if [[ "$val" != *"'"* ]]; then val="'$val'"; else val="\"$(printf '%s' "$val" | sed 's/[\\"$]/\\&/g')\""; fi ;;
+  esac
   grep -v "^$key=" "$code/.env" > "$code/.env.tmp" || true
   printf '%s=%s\n' "$key" "$val" >> "$code/.env.tmp"
   cat "$code/.env.tmp" > "$code/.env" && rm -f "$code/.env.tmp"

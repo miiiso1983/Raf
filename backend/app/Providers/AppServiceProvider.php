@@ -23,6 +23,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by('ip:'.$r->ip()),
             Limit::perHour(60)->by('ip-h:'.$r->ip()),
         ]);
+        // Password sign-in and sign-up (ADR-060): looser per address than SMS codes, since offices share one IP;
+        // wrong passwords are also limited per account in PasswordAuthController.
+        RateLimiter::for('auth', fn (Request $r) => [
+            Limit::perMinute(30)->by('ip:'.$r->ip()),
+            Limit::perHour(300)->by('ip-h:'.$r->ip()),
+        ]);
         RateLimiter::for('uploads', fn (Request $r) => Limit::perMinute(30)->by('u:'.optional($r->user())->id));
         RateLimiter::for('contributions', fn (Request $r) => Limit::perHour(60)->by('u:'.optional($r->user())->id));
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(240)->by($r->user()?->id ?: $r->ip()));

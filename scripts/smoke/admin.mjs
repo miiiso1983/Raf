@@ -21,6 +21,7 @@ const step = async (name, fn) => { await fn(); console.log('✓', name) }
 const A = process.env.ADMIN_URL ?? 'http://localhost:5174'
 const login = async () => {
   await page.goto(A + '/login')
+  await page.click('text=الدخول برمز الهاتف بدلاً من ذلك')
   await page.fill('#rg-phone', '07705556666'); await page.click('text=أرسل الرمز')
   await page.waitForSelector('#rg-code'); await page.fill('#rg-code', otp('+9647705556666')); await page.click('text=تحقق وادخل')
 }

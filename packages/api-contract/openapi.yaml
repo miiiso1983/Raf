@@ -101,6 +101,152 @@ paths:
                   user: { $ref: '#/components/schemas/Me' }
         '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: registerWithEmail
+      summary: Sign up with username, e-mail and password; e-mails a confirmation code (ADR-060)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, username, email, phone, password, password_confirmation]
+              properties:
+                full_name: { type: string, minLength: 2, maxLength: 120 }
+                username: { type: string, pattern: '^[A-Za-z0-9_.]{3,30}$' }
+                email: { type: string, format: email }
+                phone: { type: string }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+      responses:
+        '202': { description: Code e-mailed }
+        '422': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
+  /auth/register/resend:
+    post:
+      tags: [auth]
+      operationId: resendRegisterCode
+      summary: Send the confirmation code again
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email } } } } }
+      responses:
+        '202': { description: Sent when the e-mail awaits confirmation (same answer otherwise) }
+  /auth/register/verify:
+    post:
+      tags: [auth]
+      operationId: verifyRegisterCode
+      summary: Confirm the e-mail and sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, device]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                device: { $ref: '#/components/schemas/DeviceInfo' }
+      responses:
+        '201':
+          description: Authenticated
+          content: { application/json: { schema: { type: object, required: [token, user], properties: { token: { type: string }, user: { $ref: '#/components/schemas/Me' } } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: loginWithPassword
+      summary: Sign in with username or e-mail and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password, device]
+              properties:
+                login: { type: string, description: Username, or e-mail when it contains @ }
+                password: { type: string }
+                device: { $ref: '#/components/schemas/DeviceInfo' }
+      responses:
+        '200':
+          description: Authenticated
+          content: { application/json: { schema: { type: object, required: [token, user], properties: { token: { type: string }, user: { $ref: '#/components/schemas/Me' } } } } }
+        '403': { description: 'auth.email_unverified (a new code is e-mailed; body has `email`) or auth.account_unavailable', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      summary: E-mail a reset code (same answer whether or not the e-mail exists)
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email } } } } }
+      responses:
+        '202': { description: Accepted }
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      summary: Set a new password with the e-mailed code; signs out every device
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, password, password_confirmation]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+      responses:
+        '200': { description: Password changed }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/credentials:
+    post:
+      tags: [me]
+      operationId: setCredentials
+      summary: Set username, e-mail and password for this account; a new e-mail gets a confirmation code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password, password_confirmation]
+              properties:
+                username: { type: string, pattern: '^[A-Za-z0-9_.]{3,30}$' }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string }
+                current_password: { type: string, description: Required when the account already has a password }
+      responses:
+        '200': { description: Saved }
+        '202': { description: Saved; confirmation code e-mailed }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/credentials/verify:
+    post:
+      tags: [me]
+      operationId: verifyCredentialsEmail
+      summary: Confirm the e-mail set with /me/credentials
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[0-9]{6}$' } } } } }
+      responses:
+        '200': { description: Confirmed }
+        '422': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       tags: [me]
@@ -3139,6 +3285,10 @@ components:
         id: { $ref: '#/components/schemas/Ulid' }
         full_name: { type: string }
         phone_verified: { type: boolean }
+        username: { type: [string, 'null'] }
+        email: { type: [string, 'null'] }
+        email_verified: { type: boolean }
+        has_password: { type: boolean }
         locale: { type: string, enum: [ar, en, ku] }
         worker_verification_status: { type: [string, 'null'] }
         contexts: { type: array, items: { $ref: '#/components/schemas/Context' } }

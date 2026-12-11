@@ -61,6 +61,8 @@
 
 **رموز الدخول عبر Infobip (ADR-059):** Secrets: `INFOBIP_BASE_URL` و `INFOBIP_API_KEY`. Variables: `SMS_DRIVER=infobip`، و `INFOBIP_SMS_SENDER` (اختياري)، وللواتساب `INFOBIP_WA_SENDER` و `INFOBIP_WA_TEMPLATE` و `INFOBIP_WA_LANGUAGE`. تُكتب في `.env` على الخادم مع كل نشر.
 
+**البريد الإلكتروني لرموز التسجيل ونسيت كلمة المرور (ADR-060):** Secrets: `MAIL_USERNAME` و `MAIL_PASSWORD`. Variables: `MAIL_HOST` و `MAIL_PORT` (587 افتراضياً، 465 للاتصال المشفّر) و `MAIL_FROM_ADDRESS` و `MAIL_FROM_NAME` (اختياريان). يُفعَّل SMTP فقط عند وجود المضيف والاسم وكلمة المرور. قبل ذلك تُكتب الرموز في سجل الخادم ويعرضها `Staging tools` بخيار `otp`.
+
 **أول نشر** ينشئ ملف `.env` للتجربة تلقائياً (مفاتيح عشوائية جديدة، اسم القاعدة = اسم مجلد التطبيق أو `CW_DB_NAME`)، ثم يطبق الترحيلات والبيانات الأولية. النشرات التالية لا تلمس `.env`.
 
 **التشغيل:** Actions ← Deploy staging ← Run workflow. للنشر التلقائي مع كل دفع إلى `main` أضف المتغير `STAGING_AUTO_DEPLOY=on`. الإنتاج لا يُنشر من هنا أبداً.

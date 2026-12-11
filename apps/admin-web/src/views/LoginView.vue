@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { AuthLayout, OtpLogin, clearSession, loadMe, post, setToken, useAction, useI18n } from '@rafgo/web-core'
+import { AuthLayout, OtpLogin, PasswordAuth, clearSession, loadMe, post, setToken, useAction, useI18n } from '@rafgo/web-core'
 
 const { t } = useI18n()
 const router = useRouter()
 const step = ref<'otp' | 'not_staff' | 'setup' | 'mfa'>('otp')
+const usePhone = ref(false)
 const setup = ref<{ secret: string; otpauth_uri: string } | null>(null)
 const code = ref('')
 const action = useAction()
@@ -39,10 +40,16 @@ async function verify() {
 
 <template>
   <AuthLayout :eyebrow="t('app.admin')" :title="t('auth.welcome')" :subtitle="t('auth.admin_hint')" :tagline="t('auth.admin_tagline')" :points="[t('auth.admin_p1'), t('auth.admin_p2'), t('auth.admin_p3')]">
-      <OtpLogin v-if="step === 'otp'" @authenticated="afterOtp" />
+      <template v-if="step === 'otp'">
+        <div v-if="usePhone" class="rg-stack">
+          <OtpLogin @authenticated="afterOtp" />
+          <button type="button" class="rg-btn rg-btn-secondary" @click="usePhone = false">{{ t('auth.pw_use_password') }}</button>
+        </div>
+        <PasswordAuth v-else :allow-register="false" @authenticated="afterOtp" @phone="usePhone = true" />
+      </template>
       <div v-else-if="step === 'not_staff'" class="rg-stack">
         <p class="rg-banner rg-banner-danger" role="alert">{{ t('admin.not_staff') }}</p>
-        <button class="rg-btn rg-btn-secondary" @click="step = 'otp'">{{ t('auth.change_phone') }}</button>
+        <button class="rg-btn rg-btn-secondary" @click="step = 'otp'">{{ t('auth.pw_back') }}</button>
       </div>
       <form v-else-if="step === 'setup'" @submit.prevent="confirmSetup">
         <h2>{{ t('admin.mfa_enable') }}</h2>

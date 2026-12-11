@@ -20,6 +20,7 @@ use App\Modules\Growth\Http\Controllers\GrowthController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MfaController;
+use App\Modules\Identity\Http\Controllers\PasswordAuthController;
 use App\Modules\Marketplace\Http\Controllers\PlanningController;
 use App\Modules\Marketplace\Http\Controllers\TaskController;
 use App\Modules\Marketplace\Http\Controllers\WorkerMarketController;
@@ -66,6 +67,14 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/otp/request', [AuthController::class, 'requestOtp']);
         Route::post('/auth/otp/verify', [AuthController::class, 'verifyOtp']);
     });
+    Route::middleware('throttle:auth')->group(function () {
+        Route::post('/auth/register', [PasswordAuthController::class, 'register']);
+        Route::post('/auth/register/resend', [PasswordAuthController::class, 'resend']);
+        Route::post('/auth/register/verify', [PasswordAuthController::class, 'verify']);
+        Route::post('/auth/login', [PasswordAuthController::class, 'login']);
+        Route::post('/auth/password/forgot', [PasswordAuthController::class, 'forgot']);
+        Route::post('/auth/password/reset', [PasswordAuthController::class, 'reset']);
+    });
 
     Route::middleware(['auth:sanctum', 'ctx'])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -75,6 +84,8 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/me', [MeController::class, 'show']);
         Route::patch('/me', [MeController::class, 'update']);
+        Route::post('/me/credentials', [PasswordAuthController::class, 'setCredentials'])->middleware('throttle:auth');
+        Route::post('/me/credentials/verify', [PasswordAuthController::class, 'verifyCredentials'])->middleware('throttle:auth');
         Route::get('/me/devices', [MeController::class, 'devices']);
         Route::delete('/me/devices/{device}', [MeController::class, 'revokeDevice']);
         Route::post('/me/deletion-request', [MeController::class, 'requestDeletion']);

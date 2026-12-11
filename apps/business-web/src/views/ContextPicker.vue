@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { StatePanel, StatusChip, ShellControls, get, post, loadMe, localized, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
+import { CredentialsCard, StatePanel, StatusChip, ShellControls, get, post, loadMe, localized, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
 
 interface Invitation { id: string; organization: { id: string; name: Record<string, string> }; expires_at: string }
 
@@ -9,6 +9,7 @@ const router = useRouter()
 const { t, locale } = useI18n()
 const { state, logout } = useSession()
 const orgs = computed(() => state.me?.contexts.filter((c) => c.type === 'organization') ?? [])
+const needsCredentials = state.me ? !state.me.has_password || !state.me.email_verified : false
 const invites = useResource(() => get<{ data: Invitation[] }>('/me/invitations'))
 const accept = useAction()
 
@@ -57,6 +58,7 @@ async function signOut() {
       </ul>
     </section>
     <StatePanel v-else :loading="invites.loading.value" :error="invites.error.value" @retry="invites.reload" />
+    <CredentialsCard v-if="needsCredentials" />
     <p class="rg-muted">{{ t('ctx.worker_hint') }}</p>
   </main>
 </template>

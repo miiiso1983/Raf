@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 const log = (process.env.BACKEND_DIR ?? new URL('../../backend', import.meta.url).pathname) + '/storage/logs/laravel.log'
 const otp = (phone) => { const m = [...readFileSync(log, 'utf8').matchAll(new RegExp(`\\[DEV OTP\\] \\${phone} → (\\d{6})`, 'g'))]; return m.at(-1)[1] }
+const emailCode = (email) => { const m = [...readFileSync(log, 'utf8').matchAll(new RegExp(`\\[DEV EMAIL CODE\\] ${email.replace(/[.+]/g, '\\$&')} → (\\d{6})`, 'g'))]; return m.at(-1)[1] }
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
 const page = await browser.newPage()
 const errors = []
@@ -28,12 +29,54 @@ await step('login page renders RTL', async () => {
   await page.waitForURL('**/login')
   if (await page.getAttribute('html', 'dir') !== 'rtl') throw new Error('not rtl')
 })
+const stamp = Date.now().toString(36)
+await step('sign up with e-mail, confirm code, land signed in', async () => {
+  await page.click('text=ليس لديك حساب؟ أنشئ حساباً')
+  await page.fill('#pw-name', 'حساب تجريبي')
+  await page.fill('#pw-user', `smoke_${stamp}`)
+  await page.fill('#pw-email', `smoke_${stamp}@example.test`)
+  await page.fill('#pw-phone', '0770' + String(Date.now()).slice(-7))
+  await page.fill('#pw-new', 'Smoke1234')
+  await page.fill('#pw-new2', 'Smoke1234')
+  await page.click('button:has-text("أنشئ الحساب")')
+  await page.waitForSelector('#pw-code')
+  await page.fill('#pw-code', emailCode(`smoke_${stamp}@example.test`))
+  await page.click('button:has-text("تحقق وادخل")')
+  await page.waitForURL(B + '/')
+  await page.click('button:has-text("تسجيل الخروج")')
+  await page.waitForURL('**/login')
+})
+await step('wrong password shows a clear error', async () => {
+  await page.fill('#pw-login', `smoke_${stamp}`)
+  await page.fill('#pw-pass', 'Wrong1234')
+  await page.click('button.rg-btn-primary:has-text("دخول")')
+  await page.waitForSelector('.rg-error[role=alert]')
+})
 await step('OTP login', async () => {
+  await page.click('text=الدخول برمز الهاتف بدلاً من ذلك')
   await page.fill('#rg-phone', '07701112233')
   await page.click('text=أرسل الرمز')
   await page.waitForSelector('#rg-code')
   await page.fill('#rg-code', otp('+9647701112233'))
   await page.click('text=تحقق وادخل')
+  await page.waitForURL(B + '/')
+})
+await step('phone account sets username and password, then signs in with them', async () => {
+  await page.waitForSelector('[data-testid=credentials-card]')
+  await page.fill('#cr-user', `owner_${stamp}`)
+  await page.fill('#cr-email', `owner_${stamp}@example.test`)
+  await page.fill('#cr-pass', 'Owner1234')
+  await page.fill('#cr-pass2', 'Owner1234')
+  await page.click('[data-testid=credentials-card] button:has-text("حفظ")')
+  await page.waitForSelector('#cr-code')
+  await page.fill('#cr-code', emailCode(`owner_${stamp}@example.test`))
+  await page.click('[data-testid=credentials-card] button:has-text("تأكيد")')
+  await page.waitForSelector('text=يمكنك الدخول الآن')
+  await page.click('button:has-text("تسجيل الخروج")')
+  await page.waitForURL('**/login')
+  await page.fill('#pw-login', `OWNER_${stamp}`)
+  await page.fill('#pw-pass', 'Owner1234')
+  await page.click('button.rg-btn-primary:has-text("دخول")')
   await page.waitForURL(B + '/')
 })
 await step('create organization', async () => {

@@ -19,6 +19,10 @@ export interface Me {
   full_name_ar: string | null
   full_name_en: string | null
   locale: string
+  username?: string | null
+  email?: string | null
+  email_verified?: boolean
+  has_password?: boolean
   mfa_enabled: boolean
   is_platform_staff: boolean
   contexts: Context[]
