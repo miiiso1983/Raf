@@ -1,0 +1,9 @@
+# Used only when the Cloudways webroot is public_html (the default) instead of public_html/public:
+# everything is served from public/, and nothing else in the application folder is reachable.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

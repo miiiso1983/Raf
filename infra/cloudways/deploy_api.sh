@@ -42,10 +42,7 @@ DB_PORT=3306
 DB_DATABASE=$db_name
 DB_USERNAME=$db_name
 DB_PASSWORD=$db_pass
-CACHE_STORE=redis
-REDIS_CLIENT=predis
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
+CACHE_STORE=database
 QUEUE_CONNECTION=sync
 SESSION_DRIVER=database
 BROADCAST_CONNECTION=log
@@ -59,6 +56,11 @@ REVERB_APP_SECRET=$(rnd)
 ENV
   umask 022
   echo "Wrote a new staging .env (first deploy)"
+fi
+
+# Cloudways Redis has ACL on; without its password the cache lives in the database (enough for staging).
+if grep -q '^CACHE_STORE=redis' "$web/.env" && ! grep -q '^REDIS_PASSWORD=..*' "$web/.env"; then
+  sed -i 's/^CACHE_STORE=redis/CACHE_STORE=database/' "$web/.env" && echo "CACHE_STORE switched to database (no Redis password set)"
 fi
 
 cd "$web"
