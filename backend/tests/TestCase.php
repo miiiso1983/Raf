@@ -21,9 +21,11 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** Full OTP login through the real endpoints; returns [user, token]. */
-    protected function loginViaOtp(?string $phone = null, string $deviceUid = 'device-1'): array
+    protected function loginViaOtp(?string $phone = null, ?string $deviceUid = null): array
     {
         $phone ??= $this->newPhone();
+        // Each person has their own phone unless a test says otherwise (shared devices are a Risk Center signal).
+        $deviceUid ??= 'device-'.Phone::normalize($phone);
         // Each simulated person signs in from their own IP so the per-IP OTP limiter (tested in AuthTest) does not trip.
         $n = self::$phoneSeq;
         $this->withServerVariables(['REMOTE_ADDR' => '10.'.(($n >> 16) & 255).'.'.(($n >> 8) & 255).'.'.($n & 255)]);

@@ -16,7 +16,7 @@ use Illuminate\Support\ServiceProvider;
 class ModulesServiceProvider extends ServiceProvider
 {
     public const MODULES = [
-        'Shared', 'Settings', 'Audit', 'Identity', 'Tenancy', 'Access', 'Workers', 'Verification', 'RetailNetwork', 'Marketplace', 'Notifications', 'FieldOps', 'Finance', 'Enterprise',
+        'Shared', 'Settings', 'Audit', 'Identity', 'Tenancy', 'Access', 'Workers', 'Verification', 'RetailNetwork', 'Marketplace', 'Notifications', 'FieldOps', 'Finance', 'Enterprise', 'Trust', 'Academy', 'Messaging', 'Growth',
     ];
 
     public function register(): void

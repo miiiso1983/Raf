@@ -13,6 +13,7 @@ use App\Modules\Marketplace\Models\Task;
 use App\Modules\Marketplace\Models\TaskSlot;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Trust\Services\Reliability;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -211,6 +212,7 @@ class Work
             }
             if ($confirm) {
                 $a->update(['status' => 'no_show']);
+                DB::afterCommit(fn () => app(Reliability::class)->refresh((int) $a->worker_profile_id));
                 $this->credit->release($a->id, 'no_show');
                 $this->budgets->release($a->id);
                 Transitions::record($a->task_id, $slot->id, $a->id, 'execution', 'no_show', 'no_show', 'requester', 'confirmed', $note);
@@ -262,6 +264,8 @@ class Work
             }
             if (in_array($to, ['approved', 'rejected'], true)) {
                 $a->update(['status' => 'completed']);
+                // Phase 6: reliability and level follow the outcome once it is committed (REQ-RAT-003).
+                DB::afterCommit(fn () => app(Reliability::class)->refresh((int) $a->worker_profile_id));
             }
             // Phase 4: approval creates the worker receivable and earns the commission in this same transaction (exactly once).
             if ($to === 'approved') {

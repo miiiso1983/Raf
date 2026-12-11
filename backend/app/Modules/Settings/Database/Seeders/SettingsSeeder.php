@@ -73,6 +73,23 @@ class SettingsSeeder extends Seeder
         'billing.legal_entity' => [['name' => ['ar' => 'رف غو', 'en' => 'RafGo'], 'registration' => 'pending (OD-19)', 'tax_id' => null, 'address' => 'Baghdad, Iraq'], 'json', 'proposed', 'billing', false, true],
         // Ratings / platform
         'ratings.window_days' => [7, 'int', 'proposed', 'ratings', false, false],
+        // Phase 6 — trust & engagement (BUSINESS_RULES §8–10)
+        'reliability.prior' => ['0.85', 'decimal', 'proposed', 'ratings', false, false],
+        'reliability.prior_n' => [5, 'int', 'proposed', 'ratings', false, false],
+        'reliability.window_days' => [90, 'int', 'proposed', 'ratings', false, false],
+        'reliability.late_grace_min' => [10, 'int', 'proposed', 'ratings', false, false],
+        'academy.levels' => [[
+            'bronze' => ['tasks' => 5, 'orientation' => true],
+            'silver' => ['tasks' => 25, 'reliability' => 85],
+            'gold' => ['tasks' => 75, 'reliability' => 90, 'pro_courses' => 1],
+            'platinum' => ['tasks' => 200, 'reliability' => 95, 'pro_courses' => 3],
+        ], 'json', 'proposed', 'academy', false, false],
+        'academy.quiz_attempts_per_day' => [3, 'int', 'proposed', 'academy', false, false],
+        'disputes.appeal_days' => [7, 'int', 'proposed', 'disputes', false, false],
+        'risk.max_restriction_days' => [30, 'int', 'proposed', 'risk', false, false],
+        'referrals.apply_within_days' => [7, 'int', 'proposed', 'growth', false, false],
+        'referrals.monthly_cap' => [10, 'int', 'proposed', 'growth', false, false],
+        'messages.attachment_max_kb' => [10240, 'int', 'proposed', 'messaging', false, false],
         'platform.default_currency' => ['IQD', 'string', 'approved', 'platform', false, true],
         'platform.timezone' => ['Asia/Baghdad', 'string', 'approved', 'platform', false, false],
         // Retail network

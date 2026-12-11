@@ -5,6 +5,7 @@ namespace App\Modules\Marketplace\Services;
 use App\Modules\Finance\Services\Receivables;
 use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Settings\Services\Settings;
+use App\Modules\Trust\Services\Reliability;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -33,6 +34,9 @@ class Cancellations
             'reliability_effect' => $byType === 'worker' ? ($afterArrival ? 'major' : ($hit['reliability'] ?? null)) : null,
             'compensation_pct' => $byType === 'requester' ? ($hit['compensation_pct'] ?? null) : null,
         ]);
+        if ($byType === 'worker') {
+            DB::afterCommit(fn () => app(Reliability::class)->refresh((int) $a->worker_profile_id));
+        }
         if ($byType === 'requester') {
             // Phase 4: the compensation becomes a receivable line the requester pays the worker directly.
             $this->receivables->onCancellation($a, (int) ($hit['compensation_pct'] ?? 0));

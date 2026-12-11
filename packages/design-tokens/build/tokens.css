@@ -10,6 +10,7 @@
   --rg-color-derived-navy600: #2A4567;
   --rg-color-derived-teal700: #00796B;
   --rg-color-derived-slate50: #F8FAFC;
+  --rg-color-derived-paper: #FAFAF7;
   --rg-color-derived-slate500: #64748B;
   --rg-color-derived-slate400: #94A3B8;
   --rg-color-status-success: #15803D;
@@ -34,6 +35,8 @@
   --rg-radius-sm: 8px;
   --rg-radius-md: 12px;
   --rg-radius-lg: 16px;
+  --rg-radius-xl: 20px;
+  --rg-radius-xxl: 28px;
   --rg-radius-pill: 999px;
   --rg-font-size-caption: 0.75rem;
   --rg-font-size-small: 0.875rem;
@@ -48,13 +51,14 @@
   --rg-font-weight-bold: 700;
   --rg-shadow-sm: 0 1px 2px rgba(11,23,38,0.06);
   --rg-shadow-md: 0 4px 12px rgba(11,23,38,0.08);
+  --rg-shadow-lg: 0 12px 32px rgba(11,23,38,0.10);
   --rg-touch-target: 44px;
-  --rg-font-ar: 'Cairo', 'Inter', system-ui, sans-serif;
-  --rg-font-en: 'Inter', 'Cairo', system-ui, sans-serif;
+  --rg-font-ar: 'Almarai', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --rg-font-en: 'Almarai', 'Segoe UI', system-ui, sans-serif;
   --rg-motion-fast: 120ms;
   --rg-motion-normal: 200ms;
   --rg-easing: cubic-bezier(0.2, 0, 0, 1);
-  --rg-bg: #F8FAFC;
+  --rg-bg: #FAFAF7;
   --rg-surface: #FFFFFF;
   --rg-surface-alt: #E2E8F0;
   --rg-border: #E2E8F0;

@@ -14,7 +14,7 @@ class Notifier
     /** Categories the user cannot switch off entirely (REQ-NTF-002). */
     public const MANDATORY = ['booking', 'account', 'payments'];
 
-    public const CATEGORIES = ['tasks', 'booking', 'verification', 'account', 'payments', 'approvals'];
+    public const CATEGORIES = ['tasks', 'booking', 'verification', 'account', 'payments', 'approvals', 'messages', 'trust', 'academy', 'growth'];
 
     public function __construct(private PushSender $push) {}
 

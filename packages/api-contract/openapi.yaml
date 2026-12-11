@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RafGo API
-  version: 0.6.0
+  version: 0.7.0
   description: |
     RafGo public API v1. Phase 1 and Phase 2 endpoints are implemented. Covers authentication, context, organizations,
     retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
@@ -42,6 +42,14 @@ tags:
     description: Worker receivables (recorded only, never moved), commission, invoices, collections, credit limits (Phase 4)
   - name: enterprise
     description: Budgets, approval workflows, product catalog, imports, campaigns and KPI reports (Phase 5)
+  - name: trust
+    description: Mutual ratings, reliability, Dispute Center and Risk Center (Phase 6)
+  - name: academy
+    description: RafGo Academy, certificates, training rules and Passport (Phase 6)
+  - name: messaging
+    description: Task, campaign, direct and support conversations (Phase 6)
+  - name: growth
+    description: Referrals and CRM (Phase 6)
 paths:
   /auth/otp/request:
     post:
@@ -2164,6 +2172,868 @@ paths:
         '200': { $ref: '#/components/responses/DataList' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /academy/courses:
+    get:
+      tags: [academy]
+      operationId: academyCatalog
+      summary: "Published Academy courses with my progress"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /academy/courses/{course}:
+    parameters:
+      - { name: course, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [academy]
+      operationId: academyCourse
+      summary: "Course with lessons and quiz (answers never included)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /academy/courses/{course}/attempts:
+    parameters:
+      - { name: course, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [academy]
+      operationId: academyAttempt
+      summary: "Submit a quiz attempt; passing issues a certificate (AT-45)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /academy/courses/{course}/lessons/{lesson}/complete:
+    parameters:
+      - { name: course, in: path, required: true, schema: { type: string } }
+      - { name: lesson, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [academy]
+      operationId: academyCompleteLesson
+      summary: "Mark a lesson done"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/academy/certificates/{code}/revoke:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [academy]
+      operationId: academyRevoke
+      summary: "Revoke a certificate"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/academy/courses:
+    get:
+      tags: [academy]
+      operationId: academyAdminCourses
+      summary: "Platform courses"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [academy]
+      operationId: academyAdminCreate
+      summary: "Create a platform course (orientation or professional)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/academy/courses/{course}:
+    parameters:
+      - { name: course, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [academy]
+      operationId: academyAdminShow
+      summary: "Platform course detail with answers and stats"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [academy]
+      operationId: academyAdminUpdate
+      summary: "Edit a draft platform course"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/academy/courses/{course}/status:
+    parameters:
+      - { name: course, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [academy]
+      operationId: academyAdminStatus
+      summary: "Publish or archive a platform course"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/crm/leads:
+    get:
+      tags: [growth]
+      operationId: growthLeads
+      summary: "CRM leads and pipeline (REQ-CRM-001)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [growth]
+      operationId: growthStoreLead
+      summary: "Create a lead"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/crm/leads/{lead}:
+    parameters:
+      - { name: lead, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [growth]
+      operationId: growthLead
+      summary: "Lead with contacts, activities and offers"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [growth]
+      operationId: growthUpdateLead
+      summary: "Update a lead, its stage or its conversion"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/crm/leads/{lead}/actions:
+    parameters:
+      - { name: lead, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [growth]
+      operationId: growthLeadAction
+      summary: "Add a contact, activity or commercial offer"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/crm/offers/{offer}/status:
+    parameters:
+      - { name: offer, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [growth]
+      operationId: growthOfferStatus
+      summary: "Move an offer: sent, accepted, rejected, expired"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/disputes:
+    get:
+      tags: [trust]
+      operationId: adminTrustDisputes
+      summary: "Dispute Center queue (admin.disputes.manage)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: adminTrustDispute
+      summary: "Dispute with full history, officers and appeal links"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}/assign:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustAssign
+      summary: "Assign a dispute officer"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}/clarification:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustClarify
+      summary: "Ask one or both parties for clarification"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}/close:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustClose
+      summary: "Close a resolved dispute"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}/decision:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustDecide
+      summary: "Documented decision with automatic enforcement"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}/enforcement:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustEnforce
+      summary: "Confirm manual follow-up actions"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/disputes/{dispute}/notes:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustNote
+      summary: "Internal note or message to the parties"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/portfolio:
+    get:
+      tags: [trust]
+      operationId: adminTrustPortfolio
+      summary: "Portfolio items waiting for review"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/portfolio/{item}/decision:
+    parameters:
+      - { name: item, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustDecidePortfolio
+      summary: "Approve or reject a portfolio item"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/referral-programs:
+    get:
+      tags: [growth]
+      operationId: growthPrograms
+      summary: "Referral programs"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [growth]
+      operationId: growthStoreProgram
+      summary: "Create a referral program (rewards only after qualification, no cash)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/referral-programs/{program}/status:
+    parameters:
+      - { name: program, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [growth]
+      operationId: growthProgramStatus
+      summary: "Pause, resume or end a program"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/referral-rewards/{reward}/fulfil:
+    parameters:
+      - { name: reward, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [growth]
+      operationId: growthFulfil
+      summary: "Mark a non-cash reward as given"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/referrals:
+    get:
+      tags: [growth]
+      operationId: growthReferralsAdmin
+      summary: "All referrals with fraud flags"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/referrals/{referral}/review:
+    parameters:
+      - { name: referral, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [growth]
+      operationId: growthReview
+      summary: "Release or reject a referral held for review"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/risk/cases:
+    get:
+      tags: [trust]
+      operationId: adminTrustCases
+      summary: "Risk cases"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [trust]
+      operationId: adminTrustOpenCase
+      summary: "Open a case from signals about one subject"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/risk/cases/{case}:
+    parameters:
+      - { name: case, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: adminTrustShowCase
+      summary: "Risk case with signals and notes"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/risk/cases/{case}/actions:
+    parameters:
+      - { name: case, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustCaseAction
+      summary: "Assign, note, link, confirm, close (outcome) or lift a temporary restriction (REQ-RSK-002/003)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/risk/scan:
+    post:
+      tags: [trust]
+      operationId: adminTrustScan
+      summary: "Run the risk pattern detectors now"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/risk/signals:
+    get:
+      tags: [trust]
+      operationId: adminTrustSignals
+      summary: "Risk signals (admin.risk.manage, REQ-RSK-001)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/risk/signals/{signal}/dismiss:
+    parameters:
+      - { name: signal, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: adminTrustDismiss
+      summary: "Dismiss a signal with a reason"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/support/conversations:
+    get:
+      tags: [messaging]
+      operationId: messagingSupportIndex
+      summary: "Support conversations (admin.support.manage)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/support/conversations/{conversation}/close:
+    parameters:
+      - { name: conversation, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [messaging]
+      operationId: messagingSupportClose
+      summary: "Close a support conversation"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /admin/support/conversations/{conversation}/messages:
+    parameters:
+      - { name: conversation, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [messaging]
+      operationId: messagingSupportMessages
+      summary: "Support conversation messages"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [messaging]
+      operationId: messagingSupportSend
+      summary: "Reply to a support conversation"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /conversations:
+    get:
+      tags: [messaging]
+      operationId: messagingIndex
+      summary: "Conversations in the active context"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [messaging]
+      operationId: messagingStore
+      summary: "Start a task, campaign, direct or support conversation (REQ-MSG-001)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /conversations/{conversation}/messages:
+    parameters:
+      - { name: conversation, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [messaging]
+      operationId: messagingMessages
+      summary: "Messages of a conversation (after / before cursors)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [messaging]
+      operationId: messagingSend
+      summary: "Send a text, photo, document or voice message; phones masked before booking (REQ-MSG-002)"
+      requestBody: { content: { multipart/form-data: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /conversations/{conversation}/read:
+    parameters:
+      - { name: conversation, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [messaging]
+      operationId: messagingRead
+      summary: "Read receipt up to a message"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /files/disputes/{event}:
+    parameters:
+      - { name: event, in: path, required: true, schema: { type: string } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [trust]
+      operationId: trustFile
+      summary: "Private file behind a short signed URL"
+      security: []
+      responses:
+        '200': { description: File, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+  /files/messages/{message}:
+    parameters:
+      - { name: message, in: path, required: true, schema: { type: string } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [messaging]
+      operationId: messagingFile
+      summary: "Private file behind a short signed URL"
+      security: []
+      responses:
+        '200': { description: File, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+  /files/portfolio/{item}:
+    parameters:
+      - { name: item, in: path, required: true, schema: { type: string } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [academy]
+      operationId: academyPortfolioPhoto
+      summary: "Portfolio photo behind a short signed URL"
+      security: []
+      responses:
+        '200': { description: File, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+  /me/assignments/{assignment}/rating:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: trustWorkerRating
+      summary: "Rating status for my booking, worker side"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [trust]
+      operationId: trustWorkerRate
+      summary: "Rate the organization of my approved booking"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/certificates:
+    get:
+      tags: [academy]
+      operationId: academyMyCertificates
+      summary: "My certificates"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/disputes:
+    get:
+      tags: [trust]
+      operationId: trustMyDisputes
+      summary: "My disputes"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [trust]
+      operationId: trustWorkerOpen
+      summary: "Open a dispute (attendance, quality, payment, cancellation, overtime, rating appeal, safety)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/disputes/{dispute}:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: trustWorkerShow
+      summary: "Dispute detail with the events I may see"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/disputes/{dispute}/appeal:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: trustWorkerAppeal
+      summary: "Appeal a decision on my dispute"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/disputes/{dispute}/messages:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: trustWorkerMessage
+      summary: "Add a message or evidence to my dispute"
+      requestBody: { content: { multipart/form-data: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/passport:
+    get:
+      tags: [academy]
+      operationId: academyMyPassport
+      summary: "My RafGo Passport (REQ-PSP-001)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [academy]
+      operationId: academyUpdatePassport
+      summary: "Turn achievements on or off (REQ-PSP-002)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/portfolio:
+    post:
+      tags: [academy]
+      operationId: academyAddPortfolio
+      summary: "Add a portfolio photo for review"
+      requestBody: { content: { multipart/form-data: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/ratings:
+    get:
+      tags: [trust]
+      operationId: trustMyRatings
+      summary: "Ratings I received (revealed only)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/referral:
+    get:
+      tags: [growth]
+      operationId: growthMine
+      summary: "My referral code and the people I referred"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/referral/apply:
+    post:
+      tags: [growth]
+      operationId: growthApply
+      summary: "Enter a referral code (new accounts only)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/courses:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [academy]
+      operationId: academyOrgCourses
+      summary: "Company courses and platform professional courses"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [academy]
+      operationId: academyOrgCreate
+      summary: "Create a company course (training.manage, AT-44)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/courses/{course}:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: course, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [academy]
+      operationId: academyOrgShow
+      summary: "Dispute or course detail for the organization"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [academy]
+      operationId: academyOrgUpdate
+      summary: "Edit a draft company course"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/courses/{course}/status:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: course, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [academy]
+      operationId: academyOrgStatus
+      summary: "Publish or archive a company course"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/disputes:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: trustOrgDisputes
+      summary: "Disputes involving this organization"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [trust]
+      operationId: trustOrgOpen
+      summary: "Open a dispute about a booking (disputes.manage, REQ-DSP-001)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/disputes/{dispute}:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: trustOrgShow
+      summary: "Dispute or course detail for the organization"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/disputes/{dispute}/appeal:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: trustOrgAppeal
+      summary: "Appeal a dispute decision inside the appeal window"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/disputes/{dispute}/messages:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: dispute, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [trust]
+      operationId: trustOrgMessage
+      summary: "Add a message or evidence file to a dispute (append-only, REQ-DSP-003)"
+      requestBody: { content: { multipart/form-data: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/passport-visibility:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [academy]
+      operationId: academyPassportVisibility
+      summary: "Allow or hide the company name in workers' passports"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/ratings/summary:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: trustOrgRatings
+      summary: "How workers rate this organization (revealed ratings only)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/referral:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [growth]
+      operationId: growthOrg
+      summary: "Referral code and referrals of this organization (REQ-REF-001)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/referral/apply:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [growth]
+      operationId: growthOrgApply
+      summary: "Enter a referral code for this new organization"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/tasks/{task}/assignments/{assignment}/rating:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: task, in: path, required: true, schema: { type: string } }
+      - { name: assignment, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [trust]
+      operationId: trustOrgRating
+      summary: "Rating status for one booking, organization side (double-blind, REQ-RAT-001)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [trust]
+      operationId: trustOrgRate
+      summary: "Rate the worker of an approved booking (ratings.submit, AT-43)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/workers/{worker}/passport:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { type: string } }
+      - { name: worker, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [academy]
+      operationId: academyOrgPassport
+      summary: "Passport of a worker the organization knows (REQ-PSP-001)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /public/certificates/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [academy]
+      operationId: academyVerify
+      summary: "Public certificate check (internal training, not accredited)"
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /realtime/auth:
+    post:
+      tags: [messaging]
+      operationId: messagingRealtimeAuth
+      summary: "Private channel signature for live delivery, participants only (REQ-MSG-003)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }

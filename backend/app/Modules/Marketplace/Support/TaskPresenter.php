@@ -96,10 +96,17 @@ class TaskPresenter
                 ->orderBy('p.name')->get(['p.ulid as id', 'p.sku', 'p.name', 'p.barcode']),
             'approval' => ($req = DB::table('approval_requests')->where(['subject_type' => 'task', 'subject_id' => $task->id])->orderByDesc('id')->first(['ulid', 'status', 'reason', 'current_step']))
                 ? ['id' => $req->ulid, 'status' => $req->status, 'reason' => $req->reason, 'current_step' => $req->current_step] : null,
+            'required_courses' => self::requiredCourses($task->id),
         ];
     }
 
     /** Worker as shown to requesters before booking: no phone, no exact location, no ID data. */
+    public static function requiredCourses(int $taskId): array
+    {
+        return DB::table('task_required_courses as r')->join('courses as c', 'c.id', '=', 'r.course_id')->where('r.task_id', $taskId)
+            ->get(['c.ulid', 'c.title', 'c.kind'])->map(fn ($c) => ['id' => $c->ulid, 'title' => json_decode($c->title, true), 'kind' => $c->kind])->all();
+    }
+
     public static function workerPublic(object $w): array
     {
         return [

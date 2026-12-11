@@ -17,12 +17,15 @@ class StatusChip extends StatelessWidget {
       _ => (dark ? RafGoColors.statusWarningDark : RafGoColors.statusWarning, Icons.schedule),
     };
     return Chip(
-      avatar: Icon(icon, color: color, size: 18),
+      avatar: Icon(icon, color: color, size: 16),
       label: Text(
         tr(context, 'status.$status'),
-        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
-      side: BorderSide(color: color),
+      backgroundColor: color.withValues(alpha: .10),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      visualDensity: VisualDensity.compact,
     );
   }
 }

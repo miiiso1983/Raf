@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ShellControls, useI18n, useSession } from '@rafgo/web-core'
+import { AppShell, NavIcon, ShellControls, useI18n, useSession, type NavGroup } from '@rafgo/web-core'
 
 const { t } = useI18n()
 const { state, logout } = useSession()
@@ -9,25 +10,28 @@ async function signOut() {
   await logout()
   router.push({ name: 'login' })
 }
+const userName = computed(() => state.me?.full_name_ar ?? state.me?.full_name_en ?? '')
+const groups = computed<NavGroup[]>(() => [
+  { label: t('nav.g_platform'), items: [
+    { to: { name: 'verification' }, label: t('nav.verification'), icon: 'shield' },
+    { to: { name: 'retail' }, label: t('nav.retail'), icon: 'store' },
+    { to: { name: 'finance' }, label: t('nav.finance'), icon: 'wallet' },
+  ] },
+  { label: t('nav.g_insights'), items: [{ to: { name: 'reports' }, label: t('rpt.title'), icon: 'chart' }] },
+  { label: t('nav.g_governance'), items: [
+    { to: { name: 'settings' }, label: t('nav.settings'), icon: 'cog' },
+    { to: { name: 'audit' }, label: t('nav.audit'), icon: 'list' },
+  ] },
+])
 </script>
 
 <template>
-  <div class="rg-shell">
-    <nav class="rg-sidebar" :aria-label="t('app.admin')">
-      <div class="rg-brand"><span dir="ltr">Raf<b>Go</b></span></div>
-      <RouterLink :to="{ name: 'verification' }">{{ t('nav.verification') }}</RouterLink>
-      <RouterLink :to="{ name: 'retail' }">{{ t('nav.retail') }}</RouterLink>
-      <RouterLink :to="{ name: 'finance' }">{{ t('nav.finance') }}</RouterLink>
-      <RouterLink :to="{ name: 'reports' }">{{ t('rpt.title') }}</RouterLink>
-      <RouterLink :to="{ name: 'settings' }">{{ t('nav.settings') }}</RouterLink>
-      <RouterLink :to="{ name: 'audit' }">{{ t('nav.audit') }}</RouterLink>
-    </nav>
-    <div>
-      <header class="rg-topbar">
-        <span>{{ state.me?.full_name_ar ?? state.me?.full_name_en ?? '' }}</span>
-        <div class="rg-row"><ShellControls /><button class="rg-btn rg-btn-secondary" @click="signOut">{{ t('auth.logout') }}</button></div>
-      </header>
-      <main id="rg-main" class="rg-main"><RouterView /></main>
-    </div>
-  </div>
+  <AppShell :app-name="t('app.admin')" :groups="groups">
+    <template #user>
+      <ShellControls compact />
+      <span v-if="userName" class="rg-user"><span class="rg-avatar" aria-hidden="true">{{ userName.trim().charAt(0) }}</span><span class="rg-user-name">{{ userName }}</span></span>
+      <button class="rg-btn rg-btn-ghost" @click="signOut"><NavIcon name="logout" />{{ t('auth.logout') }}</button>
+    </template>
+    <RouterView />
+  </AppShell>
 </template>

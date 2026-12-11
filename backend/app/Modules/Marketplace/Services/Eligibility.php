@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marketplace\Services;
 
+use App\Modules\Academy\Services\Academy;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Workers\Models\WorkerProfile;
@@ -22,6 +23,11 @@ class Eligibility
         }
         if (! $worker->is_accepting) {
             return 'not_accepting';
+        }
+        // Temporary restriction from a risk case a person confirmed (BR-RSK-02); never from a signal alone.
+        $restricted = DB::table('users')->where('id', $worker->user_id)->value('restricted_until');
+        if ($restricted && now()->lessThan($restricted)) {
+            return 'account_restricted';
         }
         if ($checkCutoff && $task->starts_at->copy()->subMinutes((int) $this->settings->get('booking.cutoff_before_start_min', $task->organization_id))->isPast()) {
             return 'too_late';
@@ -45,6 +51,10 @@ class Eligibility
         }
         if ($task->max_distance_m !== null && $this->distanceM($task, $worker) > $task->max_distance_m) {
             return 'too_far';
+        }
+        // Training required by the task, and the orientation course when the platform requires it (REQ-ACD-002/003).
+        if ($task->exists && app(Academy::class)->missingFor($task->id, $worker->id)) {
+            return 'training_required';
         }
         $orgMember = DB::table('organization_memberships')->where(['organization_id' => $task->organization_id, 'user_id' => $worker->user_id, 'status' => 'active'])->exists();
         if ($orgMember) {

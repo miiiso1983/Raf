@@ -16,4 +16,10 @@ return [
         'pepper' => env('RAFGO_OTP_PEPPER'),
     ],
     'hmac_key' => env('RAFGO_HMAC_KEY'), // for ID number hashes; falls back to APP_KEY
+    // Live messaging (Pusher protocol, e.g. Laravel Reverb). Empty key/secret → apps poll; channel auth answers 503.
+    'realtime' => [
+        'key' => env('REVERB_APP_KEY'),
+        'secret' => env('REVERB_APP_SECRET'),
+        'log' => env('RAFGO_REALTIME_LOG', false),
+    ],
 ];

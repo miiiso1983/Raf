@@ -70,6 +70,8 @@ trait Concerns
             'brand_id' => ['nullable', 'string'],
             'product_ids' => ['nullable', 'array', 'max:100'],
             'product_ids.*' => ['string', 'distinct'],
+            'required_course_ids' => ['nullable', 'array', 'max:5'],
+            'required_course_ids.*' => ['string', 'distinct'],
         ];
     }
 

@@ -19,3 +19,5 @@ Schedule::command('rafgo:audit:verify')->dailyAt('03:00')->timezone('Asia/Baghda
 // Phase 5: approval deadlines (escalate once, then expire) and the KPI summary table for reports.
 Schedule::command('rafgo:approvals:sweep')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('rafgo:reports:refresh')->hourlyAt(20)->withoutOverlapping();
+// Phase 6: ratings reveal, reliability and levels, dispute closing, referral qualification, risk detectors.
+Schedule::command('rafgo:trust:sweep')->everyThirtyMinutes()->withoutOverlapping();

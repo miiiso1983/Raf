@@ -29,7 +29,8 @@ async function signOut() {
 </script>
 
 <template>
-  <main id="rg-main" class="rg-main rg-stack" style="margin-inline: auto">
+  <main id="rg-main" class="rg-main rg-onboard rg-stack">
+    <div class="rg-brand rg-brand-dark"><span class="rg-logo" aria-hidden="true">R</span><span dir="ltr">Raf<b>Go</b></span></div>
     <div class="rg-toolbar">
       <h1>{{ t('ctx.title') }}</h1>
       <div class="rg-row"><ShellControls /><button class="rg-btn rg-btn-secondary" @click="signOut">{{ t('auth.logout') }}</button></div>

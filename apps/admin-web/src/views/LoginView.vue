@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { OtpLogin, ShellControls, clearSession, loadMe, post, setToken, useAction, useI18n } from '@rafgo/web-core'
+import { AuthLayout, OtpLogin, clearSession, loadMe, post, setToken, useAction, useI18n } from '@rafgo/web-core'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -38,10 +38,7 @@ async function verify() {
 </script>
 
 <template>
-  <main id="rg-main" class="rg-auth">
-    <div class="rg-card">
-      <div class="rg-brand"><span dir="ltr">Raf<b>Go</b></span></div>
-      <h1>{{ t('app.admin') }}</h1>
+  <AuthLayout :eyebrow="t('app.admin')" :title="t('auth.welcome')" :subtitle="t('auth.admin_hint')" :tagline="t('auth.admin_tagline')" :points="[t('auth.admin_p1'), t('auth.admin_p2'), t('auth.admin_p3')]">
       <OtpLogin v-if="step === 'otp'" @authenticated="afterOtp" />
       <div v-else-if="step === 'not_staff'" class="rg-stack">
         <p class="rg-banner rg-banner-danger" role="alert">{{ t('admin.not_staff') }}</p>
@@ -50,7 +47,7 @@ async function verify() {
       <form v-else-if="step === 'setup'" @submit.prevent="confirmSetup">
         <h2>{{ t('admin.mfa_enable') }}</h2>
         <p class="rg-muted">{{ t('admin.mfa_required') }} {{ t('auth.mfa_setup') }}</p>
-        <p v-if="setup" dir="ltr" class="rg-card rg-num" style="word-break: break-all; user-select: all">{{ setup.secret }}</p>
+        <p v-if="setup" dir="ltr" class="rg-card rg-num rg-secret">{{ setup.secret }}</p>
         <div class="rg-field">
           <label for="mfa-c">{{ t('auth.mfa_code') }}</label>
           <input id="mfa-c" v-model="code" class="rg-input rg-num" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required />
@@ -68,8 +65,5 @@ async function verify() {
         <p v-if="action.error.value" class="rg-error" role="alert">{{ action.error.value.message }}</p>
         <button class="rg-btn rg-btn-primary" :disabled="action.busy.value || code.length !== 6">{{ t('auth.verify') }}</button>
       </form>
-      <hr />
-      <ShellControls />
-    </div>
-  </main>
+  </AuthLayout>
 </template>

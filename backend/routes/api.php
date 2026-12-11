@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Academy\Http\Controllers\AcademyController;
 use App\Modules\Enterprise\Http\Controllers\ApprovalController;
 use App\Modules\Enterprise\Http\Controllers\BudgetController;
 use App\Modules\Enterprise\Http\Controllers\CampaignController;
@@ -15,12 +16,14 @@ use App\Modules\Finance\Http\Controllers\AdminFinanceController;
 use App\Modules\Finance\Http\Controllers\FinanceDocumentController;
 use App\Modules\Finance\Http\Controllers\RequesterFinanceController;
 use App\Modules\Finance\Http\Controllers\WorkerFinanceController;
+use App\Modules\Growth\Http\Controllers\GrowthController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MfaController;
 use App\Modules\Marketplace\Http\Controllers\PlanningController;
 use App\Modules\Marketplace\Http\Controllers\TaskController;
 use App\Modules\Marketplace\Http\Controllers\WorkerMarketController;
+use App\Modules\Messaging\Http\Controllers\MessagingController;
 use App\Modules\Notifications\Http\Controllers\NotificationController;
 use App\Modules\RetailNetwork\Http\Controllers\AdminRetailController;
 use App\Modules\RetailNetwork\Http\Controllers\RetailLocationController;
@@ -28,6 +31,8 @@ use App\Modules\Settings\Http\Controllers\AdminSettingsController;
 use App\Modules\Tenancy\Http\Controllers\BranchController;
 use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationController;
+use App\Modules\Trust\Http\Controllers\AdminTrustController;
+use App\Modules\Trust\Http\Controllers\TrustController;
 use App\Modules\Verification\Http\Controllers\AdminVerificationController;
 use App\Modules\Workers\Http\Controllers\WorkerProfileController;
 use Illuminate\Support\Facades\Route;
@@ -50,6 +55,12 @@ Route::prefix('v1')->group(function () {
     Route::get('/documents/reports/{scope}', [ReportController::class, 'export'])->middleware('signed')->name('reports.export');
     // Public read API for organization integrations (REQ-PRD-002), authenticated by organization API keys.
     Route::get('/public/products', [CatalogController::class, 'publicProducts'])->middleware([ApiKeyAuth::class.':catalog.read', 'throttle:60,1']);
+
+    // Phase 6 private files behind short signatures, and the public certificate check (REQ-ACD-001).
+    Route::get('/files/disputes/{event}', [TrustController::class, 'file'])->middleware('signed')->name('disputes.file');
+    Route::get('/files/messages/{message}', [MessagingController::class, 'file'])->middleware('signed')->name('messages.file');
+    Route::get('/files/portfolio/{item}', [AcademyController::class, 'portfolioPhoto'])->middleware('signed')->name('portfolio.photo');
+    Route::get('/public/certificates/{code}', [AcademyController::class, 'verify'])->middleware('throttle:30,1');
 
     Route::middleware('throttle:otp')->group(function () {
         Route::post('/auth/otp/request', [AuthController::class, 'requestOtp']);
@@ -175,7 +186,36 @@ Route::prefix('v1')->group(function () {
             Route::get('/campaigns/{campaign}', [CampaignController::class, 'show']);
             Route::patch('/campaigns/{campaign}', [CampaignController::class, 'update']);
             Route::get('/reports/kpis', [ReportController::class, 'org']);
+
+            // Trust & engagement (Phase 6)
+            Route::get('/tasks/{task}/assignments/{assignment}/rating', [TrustController::class, 'orgRating']);
+            Route::post('/tasks/{task}/assignments/{assignment}/rating', [TrustController::class, 'orgRate']);
+            Route::get('/ratings/summary', [TrustController::class, 'orgRatings']);
+            Route::get('/disputes', [TrustController::class, 'orgDisputes']);
+            Route::post('/disputes', [TrustController::class, 'orgOpen']);
+            Route::get('/disputes/{dispute}', [TrustController::class, 'orgShow']);
+            Route::post('/disputes/{dispute}/messages', [TrustController::class, 'orgMessage'])->middleware('throttle:uploads');
+            Route::post('/disputes/{dispute}/appeal', [TrustController::class, 'orgAppeal']);
+            Route::get('/workers/{worker}/passport', [AcademyController::class, 'orgPassport']);
+            Route::put('/passport-visibility', [AcademyController::class, 'passportVisibility']);
+            Route::get('/courses', [AcademyController::class, 'orgCourses']);
+            Route::post('/courses', [AcademyController::class, 'orgCreate']);
+            Route::get('/courses/{course}', [AcademyController::class, 'orgShow']);
+            Route::patch('/courses/{course}', [AcademyController::class, 'orgUpdate']);
+            Route::post('/courses/{course}/status', [AcademyController::class, 'orgStatus']);
+            Route::get('/referral', [GrowthController::class, 'org']);
+            Route::post('/referral/apply', [GrowthController::class, 'orgApply']);
         });
+
+        // Messaging in the active context (Phase 6, REQ-MSG-001..003)
+        Route::get('/conversations', [MessagingController::class, 'index']);
+        Route::post('/conversations', [MessagingController::class, 'store'])->middleware('throttle:60,1');
+        Route::get('/conversations/{conversation}/messages', [MessagingController::class, 'messages']);
+        Route::post('/conversations/{conversation}/messages', [MessagingController::class, 'send'])->middleware('throttle:60,1');
+        Route::post('/conversations/{conversation}/read', [MessagingController::class, 'read']);
+        Route::post('/realtime/auth', [MessagingController::class, 'realtimeAuth']);
+        Route::get('/me/referral', [GrowthController::class, 'mine']);
+        Route::post('/me/referral/apply', [GrowthController::class, 'apply']);
 
         // Marketplace — worker side (Phase 2). Booking mutations require an Idempotency-Key (REQ-ASG-013).
         Route::middleware('ctx:worker')->group(function () {
@@ -207,6 +247,24 @@ Route::prefix('v1')->group(function () {
             Route::get('/me/receivables/{receivable}', [WorkerFinanceController::class, 'show']);
             Route::post('/me/receivables/{receivable}/confirmations', [WorkerFinanceController::class, 'confirm'])->middleware('idempotent');
             Route::post('/me/receivables/{receivable}/disputes', [WorkerFinanceController::class, 'dispute']);
+
+            // Trust & engagement — worker side (Phase 6)
+            Route::get('/me/assignments/{assignment}/rating', [TrustController::class, 'workerRating']);
+            Route::post('/me/assignments/{assignment}/rating', [TrustController::class, 'workerRate']);
+            Route::get('/me/ratings', [TrustController::class, 'myRatings']);
+            Route::get('/me/disputes', [TrustController::class, 'myDisputes']);
+            Route::post('/me/disputes', [TrustController::class, 'workerOpen']);
+            Route::get('/me/disputes/{dispute}', [TrustController::class, 'workerShow']);
+            Route::post('/me/disputes/{dispute}/messages', [TrustController::class, 'workerMessage'])->middleware('throttle:uploads');
+            Route::post('/me/disputes/{dispute}/appeal', [TrustController::class, 'workerAppeal']);
+            Route::get('/academy/courses', [AcademyController::class, 'catalog']);
+            Route::get('/academy/courses/{course}', [AcademyController::class, 'course']);
+            Route::post('/academy/courses/{course}/lessons/{lesson}/complete', [AcademyController::class, 'completeLesson']);
+            Route::post('/academy/courses/{course}/attempts', [AcademyController::class, 'attempt']);
+            Route::get('/me/certificates', [AcademyController::class, 'myCertificates']);
+            Route::get('/me/passport', [AcademyController::class, 'myPassport']);
+            Route::patch('/me/passport', [AcademyController::class, 'updatePassport']);
+            Route::post('/me/portfolio', [AcademyController::class, 'addPortfolio'])->middleware('throttle:uploads');
         });
 
         Route::get('/me/notifications', [NotificationController::class, 'index']);
@@ -258,6 +316,47 @@ Route::prefix('v1')->group(function () {
 
             // Platform reports (Phase 5)
             Route::get('/reports/kpis', [ReportController::class, 'admin']);
+
+            // Dispute Center, Risk Center, Academy, support, referrals, CRM (Phase 6)
+            Route::get('/disputes', [AdminTrustController::class, 'disputes']);
+            Route::get('/disputes/{dispute}', [AdminTrustController::class, 'dispute']);
+            Route::post('/disputes/{dispute}/assign', [AdminTrustController::class, 'assign']);
+            Route::post('/disputes/{dispute}/clarification', [AdminTrustController::class, 'clarify']);
+            Route::post('/disputes/{dispute}/notes', [AdminTrustController::class, 'note']);
+            Route::post('/disputes/{dispute}/decision', [AdminTrustController::class, 'decide']);
+            Route::post('/disputes/{dispute}/enforcement', [AdminTrustController::class, 'enforce']);
+            Route::post('/disputes/{dispute}/close', [AdminTrustController::class, 'close']);
+            Route::get('/risk/signals', [AdminTrustController::class, 'signals']);
+            Route::post('/risk/scan', [AdminTrustController::class, 'scan']);
+            Route::post('/risk/signals/{signal}/dismiss', [AdminTrustController::class, 'dismiss'])->whereNumber('signal');
+            Route::get('/risk/cases', [AdminTrustController::class, 'cases']);
+            Route::post('/risk/cases', [AdminTrustController::class, 'openCase']);
+            Route::get('/risk/cases/{case}', [AdminTrustController::class, 'showCase']);
+            Route::post('/risk/cases/{case}/actions', [AdminTrustController::class, 'caseAction']);
+            Route::get('/portfolio', [AdminTrustController::class, 'portfolio']);
+            Route::post('/portfolio/{item}/decision', [AdminTrustController::class, 'decidePortfolio']);
+            Route::get('/academy/courses', [AcademyController::class, 'adminCourses']);
+            Route::post('/academy/courses', [AcademyController::class, 'adminCreate']);
+            Route::get('/academy/courses/{course}', [AcademyController::class, 'adminShow']);
+            Route::patch('/academy/courses/{course}', [AcademyController::class, 'adminUpdate']);
+            Route::post('/academy/courses/{course}/status', [AcademyController::class, 'adminStatus']);
+            Route::post('/academy/certificates/{code}/revoke', [AcademyController::class, 'revoke']);
+            Route::get('/support/conversations', [MessagingController::class, 'supportIndex']);
+            Route::get('/support/conversations/{conversation}/messages', [MessagingController::class, 'supportMessages']);
+            Route::post('/support/conversations/{conversation}/messages', [MessagingController::class, 'supportSend']);
+            Route::post('/support/conversations/{conversation}/close', [MessagingController::class, 'supportClose']);
+            Route::get('/referral-programs', [GrowthController::class, 'programs']);
+            Route::post('/referral-programs', [GrowthController::class, 'storeProgram']);
+            Route::post('/referral-programs/{program}/status', [GrowthController::class, 'programStatus']);
+            Route::get('/referrals', [GrowthController::class, 'referralsAdmin']);
+            Route::post('/referrals/{referral}/review', [GrowthController::class, 'review']);
+            Route::post('/referral-rewards/{reward}/fulfil', [GrowthController::class, 'fulfil']);
+            Route::get('/crm/leads', [GrowthController::class, 'leads']);
+            Route::post('/crm/leads', [GrowthController::class, 'storeLead']);
+            Route::get('/crm/leads/{lead}', [GrowthController::class, 'lead']);
+            Route::patch('/crm/leads/{lead}', [GrowthController::class, 'updateLead']);
+            Route::post('/crm/leads/{lead}/actions', [GrowthController::class, 'leadAction']);
+            Route::post('/crm/offers/{offer}/status', [GrowthController::class, 'offerStatus']);
         });
     });
 });

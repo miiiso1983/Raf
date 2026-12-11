@@ -105,6 +105,7 @@ final class PermissionCatalog
         'admin.quality.review' => ['quality', false, 'SA PO QM RG'],
         'admin.academy.manage' => ['academy', false, 'SA QM MK'],
         'admin.sop_templates.manage' => ['forms', false, 'SA PO QM'],
+        'admin.support.manage' => ['support', false, 'SA PO CS'],
         'admin.notifications.broadcast' => ['notifications', true, 'SA PO MK'],
         'admin.referrals.manage' => ['growth', false, 'SA SL MK'],
         'admin.crm.manage' => ['growth', false, 'SA SL MK RG'],

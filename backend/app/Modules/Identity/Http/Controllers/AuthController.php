@@ -8,6 +8,7 @@ use App\Modules\Identity\Http\Resources\MeResource;
 use App\Modules\Identity\Services\OtpService;
 use App\Modules\Identity\Support\Phone;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Trust\Services\RiskCenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,10 @@ class AuthController
             'device.app_version' => ['nullable', 'string', 'max:30'],
             'device.os_version' => ['nullable', 'string', 'max:30'],
             'device.push_token' => ['nullable', 'string', 'max:500'],
+            // Device integrity reported by the app (rooted / jailbroken / emulator); a Risk Center signal only, never a block (REQ-RSK-001).
+            'device.integrity' => ['nullable', 'array'],
+            'device.integrity.rooted' => ['nullable', 'boolean'],
+            'device.integrity.emulator' => ['nullable', 'boolean'],
         ]);
         $phone = Phone::normalize($data['phone']) ?? throw DomainError::make('auth.phone_invalid', 422);
         $this->otp->verify($phone, 'login', $data['code']);
@@ -81,6 +86,10 @@ class AuthController
             return [$user, $newToken->plainTextToken, $isNew];
         });
 
+        $integrity = array_keys(array_filter($data['device']['integrity'] ?? []));
+        if ($integrity) {
+            app(RiskCenter::class)->signal('user', $user->id, 'device_integrity', 'low', ['flags' => $integrity, 'platform' => $data['device']['platform']], 'di:'.$user->id.':'.implode(',', $integrity).':'.now()->format('o-W'));
+        }
         $this->audit->record($isNew ? 'auth.registered' : 'auth.login', $user, null, null, ['platform' => $data['device']['platform']], $user->id);
 
         return response()->json(['token' => $token, 'user' => new MeResource($user->fresh())], $isNew ? 201 : 200);

@@ -1,4 +1,4 @@
-PASS  light text       on bg       17.23 (min 4.5)
+PASS  light text       on bg       17.24 (min 4.5)
 PASS  light text       on surface  18.03 (min 4.5)
 PASS  light textMuted  on surface  4.76 (min 4.5)
 PASS  light onAccent   on accent   10.13 (min 4.5)

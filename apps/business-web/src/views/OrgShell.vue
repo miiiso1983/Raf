@@ -1,47 +1,64 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ShellControls, localized, useI18n, useSession } from '@rafgo/web-core'
+import { AppShell, NavIcon, ShellControls, localized, useI18n, useSession, type NavGroup } from '@rafgo/web-core'
 
-defineProps<{ org: string }>()
+const props = defineProps<{ org: string }>()
 const { t, locale } = useI18n()
-const { activeContext, can, logout } = useSession()
+const { state, activeContext, can, logout } = useSession()
 const router = useRouter()
 async function signOut() {
   await logout()
   router.push({ name: 'login' })
 }
+const ctxName = computed(() => (activeContext.value ? (typeof activeContext.value.name === 'string' ? activeContext.value.name : localized(activeContext.value.name, locale.value)) : ''))
+const userName = computed(() => state.me?.full_name_ar ?? state.me?.full_name_en ?? '')
+const initial = computed(() => (ctxName.value || 'R').trim().charAt(0))
+
+const groups = computed<NavGroup[]>(() => {
+  const p = { org: props.org }
+  const item = (name: string, label: string, icon: string, show = true, exact = false) => (show ? [{ to: { name, params: p }, label: t(label), icon, exact }] : [])
+  return [
+    { label: t('nav.g_main'), items: [...item('overview', 'nav.overview', 'home', true, true), ...item('notifications', 'nav.notifications', 'bell')] },
+    { label: t('nav.g_operations'), items: [
+      ...item('tasks', 'nav.tasks', 'tasks', can('tasks.view')),
+      ...item('recurring', 'nav.recurring', 'repeat', can('tasks.view')),
+      ...item('campaigns', 'nav.campaigns', 'flag', can('campaigns.manage') || can('tasks.view')),
+      ...item('approvals', 'nav.approvals', 'check'),
+      ...item('sops', 'nav.sops', 'book', can('tasks.view')),
+      ...item('import', 'nav.import', 'upload', can('tasks.import_excel')),
+    ] },
+    { label: t('nav.g_finance'), items: [
+      ...item('receivables', 'nav.receivables', 'wallet', can('receivables.view')),
+      ...item('billing', 'nav.billing', 'receipt', can('invoices.view')),
+      ...item('budgets', 'nav.budgets', 'pie', can('budgets.view')),
+    ] },
+    { label: t('nav.g_network'), items: [
+      ...item('branches', 'nav.branches', 'pin', can('branches.view')),
+      ...item('retail', 'nav.retail', 'store'),
+      ...item('catalog', 'nav.catalog', 'tag', can('tasks.view')),
+      ...item('favorites', 'nav.favorites', 'star', can('favorites.manage')),
+      ...item('members', 'nav.members', 'users', can('members.view')),
+    ] },
+    { label: t('nav.g_insights'), items: item('reports', 'nav.reports', 'chart', can('reports.view')) },
+  ]
+})
 </script>
 
 <template>
-  <div class="rg-shell">
-    <nav class="rg-sidebar" :aria-label="t('app.business')">
-      <div class="rg-brand"><span dir="ltr">Raf<b>Go</b></span></div>
-      <RouterLink :to="{ name: 'overview', params: { org } }" exact-active-class="router-link-active">{{ t('nav.overview') }}</RouterLink>
-      <RouterLink v-if="can('tasks.view')" :to="{ name: 'tasks', params: { org } }">{{ t('nav.tasks') }}</RouterLink>
-      <RouterLink v-if="can('tasks.view')" :to="{ name: 'recurring', params: { org } }">{{ t('nav.recurring') }}</RouterLink>
-      <RouterLink v-if="can('tasks.view')" :to="{ name: 'sops', params: { org } }">{{ t('nav.sops') }}</RouterLink>
-      <RouterLink v-if="can('campaigns.manage') || can('tasks.view')" :to="{ name: 'campaigns', params: { org } }">{{ t('nav.campaigns') }}</RouterLink>
-      <RouterLink v-if="can('tasks.import_excel')" :to="{ name: 'import', params: { org } }">{{ t('nav.import') }}</RouterLink>
-      <RouterLink :to="{ name: 'approvals', params: { org } }">{{ t('nav.approvals') }}</RouterLink>
-      <RouterLink v-if="can('favorites.manage')" :to="{ name: 'favorites', params: { org } }">{{ t('nav.favorites') }}</RouterLink>
-      <RouterLink v-if="can('receivables.view')" :to="{ name: 'receivables', params: { org } }">{{ t('nav.receivables') }}</RouterLink>
-      <RouterLink v-if="can('invoices.view')" :to="{ name: 'billing', params: { org } }">{{ t('nav.billing') }}</RouterLink>
-      <RouterLink v-if="can('budgets.view')" :to="{ name: 'budgets', params: { org } }">{{ t('nav.budgets') }}</RouterLink>
-      <RouterLink v-if="can('tasks.view')" :to="{ name: 'catalog', params: { org } }">{{ t('nav.catalog') }}</RouterLink>
-      <RouterLink v-if="can('reports.view')" :to="{ name: 'reports', params: { org } }">{{ t('nav.reports') }}</RouterLink>
-      <RouterLink :to="{ name: 'notifications', params: { org } }">{{ t('nav.notifications') }}</RouterLink>
-      <RouterLink v-if="can('branches.view')" :to="{ name: 'branches', params: { org } }">{{ t('nav.branches') }}</RouterLink>
-      <RouterLink v-if="can('members.view')" :to="{ name: 'members', params: { org } }">{{ t('nav.members') }}</RouterLink>
-      <RouterLink :to="{ name: 'retail', params: { org } }">{{ t('nav.retail') }}</RouterLink>
-    </nav>
-    <div>
-      <header class="rg-topbar">
-        <RouterLink :to="{ name: 'contexts' }" :title="t('shell.switch_account')">
-          {{ activeContext ? (typeof activeContext.name === 'string' ? activeContext.name : localized(activeContext.name, locale)) : '' }} ⇄
-        </RouterLink>
-        <div class="rg-row"><ShellControls /><button class="rg-btn rg-btn-secondary" @click="signOut">{{ t('auth.logout') }}</button></div>
-      </header>
-      <main id="rg-main" class="rg-main"><RouterView /></main>
-    </div>
-  </div>
+  <AppShell :app-name="t('app.business')" :groups="groups">
+    <template #context>
+      <RouterLink class="rg-ctx" :to="{ name: 'contexts' }" :title="t('shell.switch_account')">
+        <span class="rg-avatar rg-avatar-sq" aria-hidden="true">{{ initial }}</span>
+        <span class="rg-ctx-name">{{ ctxName }}</span>
+        <NavIcon name="swap" />
+      </RouterLink>
+    </template>
+    <template #user>
+      <ShellControls compact />
+      <span v-if="userName" class="rg-user"><span class="rg-avatar" aria-hidden="true">{{ userName.trim().charAt(0) }}</span><span class="rg-user-name">{{ userName }}</span></span>
+      <button class="rg-btn rg-btn-ghost" @click="signOut"><NavIcon name="logout" />{{ t('auth.logout') }}</button>
+    </template>
+    <RouterView />
+  </AppShell>
 </template>

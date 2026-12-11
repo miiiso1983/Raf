@@ -41,6 +41,7 @@ class Tasks
             $task->save();
             $this->syncSlots($task);
             $this->syncProducts($task, $data);
+            $this->syncCourses($task, $data);
             $this->audit->record('task.created', $task, null, ['type' => $task->type, 'title' => $task->title]);
 
             return $task->fresh();
@@ -70,6 +71,7 @@ class Tasks
             $locked->save();
             $this->syncSlots($locked);
             $this->syncProducts($locked, $data);
+            $this->syncCourses($locked, $data);
             $this->audit->record('task.updated', $locked, $before, $data);
 
             return $locked->fresh();
@@ -169,6 +171,22 @@ class Tasks
         }
         DB::table('task_products')->where('task_id', $task->id)->delete();
         DB::table('task_products')->insert($ids->map(fn ($id) => ['task_id' => $task->id, 'product_id' => $id])->all());
+    }
+
+    /** Training a worker must have passed to book (REQ-ACD-002): the organization's own courses or published platform professional courses. */
+    private function syncCourses(Task $task, array $d): void
+    {
+        if (! array_key_exists('required_course_ids', $d)) {
+            return;
+        }
+        $ulids = $d['required_course_ids'] ?? [];
+        $ids = DB::table('courses')->whereIn('ulid', $ulids)->where('status', 'published')
+            ->where(fn ($q) => $q->where('organization_id', $task->organization_id)->orWhere(fn ($q) => $q->whereNull('organization_id')->where('kind', 'professional')))->pluck('id');
+        if ($ids->count() !== count($ulids)) {
+            throw DomainError::make('academy.invalid_course', 422);
+        }
+        DB::table('task_required_courses')->where('task_id', $task->id)->delete();
+        DB::table('task_required_courses')->insert($ids->map(fn ($id) => ['task_id' => $task->id, 'course_id' => $id])->all());
     }
 
     private function attributes(array $d, int $orgId, bool $partial = false): array

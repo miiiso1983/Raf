@@ -218,7 +218,8 @@ class Receivables
             try {
                 $id = DB::table('disputes')->insertGetId([
                     'ulid' => (string) Str::ulid(), 'type' => 'payment', 'task_slot_id' => $row->task_slot_id, 'receivable_id' => $row->id,
-                    'opened_by_user_id' => $userId, 'against_party_type' => 'requester', 'claim_amount_iqd' => $claim, 'reason' => $reason,
+                    'organization_id' => $row->organization_id, 'worker_profile_id' => $row->worker_profile_id, 'assignment_id' => $row->assignment_id,
+                    'opened_by_user_id' => $userId, 'opened_by_side' => 'worker', 'against_party_type' => 'requester', 'claim_amount_iqd' => $claim, 'reason' => $reason,
                     'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
                 ]);
             } catch (UniqueConstraintViolationException) {
@@ -238,7 +239,7 @@ class Receivables
     {
         return DB::transaction(function () use ($d, $staffId, $note, $adjustment) {
             $row = $this->lock($d->receivable_id);
-            $n = DB::table('disputes')->where(['id' => $d->id, 'status' => 'open'])->update([
+            $n = DB::table('disputes')->where('id', $d->id)->whereIn('status', ['open', 'awaiting_parties', 'under_review'])->update([
                 'status' => 'resolved', 'decision' => json_encode(['note' => $note, 'adjustment_iqd' => $adjustment], JSON_UNESCAPED_UNICODE),
                 'decided_by' => $staffId, 'decided_at' => now(), 'updated_at' => now(),
             ]);

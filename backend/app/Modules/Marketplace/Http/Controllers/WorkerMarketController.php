@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marketplace\Http\Controllers;
 
+use App\Modules\Academy\Services\Academy;
 use App\Modules\Marketplace\Models\Application;
 use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Marketplace\Models\Offer;
@@ -78,6 +79,8 @@ class WorkerMarketController
             'sop_summary' => $t->sop_summary,
             'eligible' => ($reason = $this->eligibility->reason($t, $worker)) === null,
             'ineligible_reason' => $reason,
+            'missing_courses' => $reason === 'training_required' ? app(Academy::class)->missingFor($t->id, $worker->id) : [],
+            'required_courses' => TaskPresenter::requiredCourses($t->id),
             'my_assignment' => $mine ? ['id' => $mine->ulid, 'status' => $mine->status] : null,
             'my_application' => $app ? ['id' => $app->ulid, 'status' => $app->status] : null,
             'on_waitlist' => DB::table('waitlist_entries')->where(['task_id' => $t->id, 'worker_profile_id' => $worker->id, 'status' => 'waiting'])->exists(),

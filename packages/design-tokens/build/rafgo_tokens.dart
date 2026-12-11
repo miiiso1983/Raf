@@ -13,6 +13,7 @@ abstract final class RafGoColors {
   static const derivedNavy600 = Color(0xFF2A4567);
   static const derivedTeal700 = Color(0xFF00796B);
   static const derivedSlate50 = Color(0xFFF8FAFC);
+  static const derivedPaper = Color(0xFFFAFAF7);
   static const derivedSlate500 = Color(0xFF64748B);
   static const derivedSlate400 = Color(0xFF94A3B8);
   static const statusSuccess = Color(0xFF15803D);
@@ -26,7 +27,7 @@ abstract final class RafGoColors {
 }
 
 abstract final class RafGoLightPalette {
-  static const bg = Color(0xFFF8FAFC);
+  static const bg = Color(0xFFFAFAF7);
   static const surface = Color(0xFFFFFFFF);
   static const surfaceAlt = Color(0xFFE2E8F0);
   static const border = Color(0xFFE2E8F0);
@@ -81,12 +82,14 @@ abstract final class RafGoRadius {
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
+  static const double xl = 20;
+  static const double xxl = 28;
   static const double pill = 999;
 }
 
 abstract final class RafGoType {
-  static const fontAr = 'Cairo';
-  static const fontEn = 'Inter';
+  static const fontAr = 'Almarai';
+  static const fontEn = 'Almarai';
   static const double caption = 12;
   static const double small = 14;
   static const double body = 16;
@@ -100,7 +103,7 @@ abstract final class RafGoSize {
   static const double touchTarget = 44;
 }
 
-/// Builds Material 3 ThemeData from RafGo tokens. [locale] picks Cairo (ar/ku) or Inter (en).
+/// Builds Material 3 ThemeData from RafGo tokens. Almarai for all locales (ar/en/ku), bundled under mobile/assets/fonts.
 ThemeData rafGoTheme({required Brightness brightness, required String languageCode}) {
   final isLight = brightness == Brightness.light;
   final scheme = isLight
@@ -129,27 +132,99 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
       outline: RafGoDarkPalette.border,
     );
   final family = (languageCode == 'en') ? RafGoType.fontEn : RafGoType.fontAr;
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    fontFamily: family,
-    scaffoldBackgroundColor: isLight ? RafGoLightPalette.bg : RafGoDarkPalette.bg,
+  final muted = isLight ? RafGoLightPalette.textMuted : RafGoDarkPalette.textMuted;
+  final accentText = isLight ? RafGoLightPalette.accentText : RafGoDarkPalette.accentText;
+  final bg = isLight ? RafGoLightPalette.bg : RafGoDarkPalette.bg;
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: family);
+  final text = base.textTheme.copyWith(
+    headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.3),
+    headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.3),
+    titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+    titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+    bodySmall: base.textTheme.bodySmall?.copyWith(color: muted),
+  );
+  // Mobile redesign (ADR-047): soft rounded cards, pill navigation, filled inputs, bold Almarai headings.
+  return base.copyWith(
+    textTheme: text,
+    scaffoldBackgroundColor: bg,
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    appBarTheme: AppBarTheme(
+      backgroundColor: bg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleTextStyle: text.titleLarge?.copyWith(color: scheme.onSurface, fontFamily: family),
+    ),
     cardTheme: CardThemeData(
       color: scheme.surface,
       elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(RafGoRadius.md),
-        side: BorderSide(color: scheme.outline),
+        borderRadius: BorderRadius.circular(RafGoRadius.xl),
+        side: BorderSide(color: scheme.outline.withValues(alpha: isLight ? 0.7 : 1)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
-        minimumSize: const Size(RafGoSize.touchTarget, RafGoSize.touchTarget),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.md)),
+        minimumSize: const Size(RafGoSize.touchTarget, 52),
+        textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w800, fontSize: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg)),
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: scheme.onSurface,
+        minimumSize: const Size(RafGoSize.touchTarget, 48),
+        side: BorderSide(color: scheme.outline),
+        textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: accentText, textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg), borderSide: BorderSide(color: scheme.outline)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg), borderSide: BorderSide(color: scheme.outline)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg), borderSide: BorderSide(color: accentText, width: 1.6)),
+    ),
+    chipTheme: ChipThemeData(
+      shape: const StadiumBorder(),
+      side: BorderSide.none,
+      backgroundColor: scheme.outline.withValues(alpha: 0.45),
+      labelStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700, fontSize: 12, color: scheme.onSurface),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 72,
+      elevation: 0,
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: scheme.primary.withValues(alpha: isLight ? 0.22 : 0.18),
+      indicatorShape: const StadiumBorder(),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+            fontFamily: family,
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w400,
+            color: s.contains(WidgetState.selected) ? scheme.onSurface : muted,
+          )),
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? accentText : muted)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary, linearTrackColor: scheme.outline, linearMinHeight: 8),
+    listTileTheme: ListTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg)),
+      iconColor: accentText,
+      titleTextStyle: text.titleSmall?.copyWith(color: scheme.onSurface, fontFamily: family),
+    ),
+    dividerTheme: DividerThemeData(color: scheme.outline, thickness: 1, space: 24),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.md))),
   );
 }

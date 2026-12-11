@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { OtpLogin, ShellControls, loadMe, t } from '@rafgo/web-core'
+import { AuthLayout, OtpLogin, loadMe, useI18n } from '@rafgo/web-core'
 
+const { t } = useI18n()
 const router = useRouter()
 async function done() {
   await loadMe()
@@ -10,13 +11,7 @@ async function done() {
 </script>
 
 <template>
-  <main id="rg-main" class="rg-auth">
-    <div class="rg-card">
-      <div class="rg-brand"><span dir="ltr">Raf<b>Go</b></span></div>
-      <h1>{{ t('app.business') }}</h1>
-      <OtpLogin @authenticated="done" />
-      <hr />
-      <ShellControls />
-    </div>
-  </main>
+  <AuthLayout :eyebrow="t('app.business')" :title="t('auth.welcome')" :subtitle="t('auth.welcome_hint')" :tagline="t('auth.brand_tagline')" :points="[t('auth.brand_p1'), t('auth.brand_p2'), t('auth.brand_p3')]">
+    <OtpLogin @authenticated="done" />
+  </AuthLayout>
 </template>

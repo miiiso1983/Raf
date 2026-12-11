@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app.dart';
 import '../../core/api_client.dart';
 import '../../l10n/strings.dart';
+import '../../theme/rafgo_tokens.dart';
+import '../../theme/rg_widgets.dart';
 
 class OtpLoginScreen extends StatefulWidget {
   const OtpLoginScreen({super.key});
@@ -58,63 +60,96 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(actions: [
-        TextButton(
-          onPressed: () {
-            final loc = AppLocale.of(context);
-            loc.value = Locale(loc.value.languageCode == 'ar' ? 'en' : 'ar');
-          },
-          child: Text(tr(context, 'settings.language')),
-        ),
-      ]),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: 'Raf', style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700)),
-                  TextSpan(text: 'Go', style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: theme.colorScheme.secondary)),
-                ]),
-                textAlign: TextAlign.center,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // Brand hero (mobile redesign, ADR-047)
+          Container(
+            decoration: const BoxDecoration(
+              gradient: rgHeroGradient,
+              borderRadius: BorderRadiusDirectional.only(bottomStart: Radius.circular(36), bottomEnd: Radius.circular(36)),
+            ),
+            child: SafeArea(
+              bottom: false,
+              child: Stack(
+                children: [
+                  PositionedDirectional(end: -60, top: -30, child: _ring(200, 34, .10)),
+                  PositionedDirectional(start: -50, bottom: -60, child: _ring(150, 22, .06)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          const RgBrandMark(onDark: true, size: 24),
+                          const Spacer(),
+                          TextButton(
+                            style: TextButton.styleFrom(foregroundColor: Colors.white),
+                            onPressed: () {
+                              final loc = AppLocale.of(context);
+                              loc.value = Locale(loc.value.languageCode == 'ar' ? 'en' : 'ar');
+                            },
+                            child: Text(tr(context, 'settings.language')),
+                          ),
+                        ]),
+                        const SizedBox(height: 36),
+                        Text(tr(context, 'auth.title'), style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white)),
+                        const SizedBox(height: 8),
+                        Text(tr(context, 'auth.tagline'), style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: .8))),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text(tr(context, 'auth.title'), style: theme.textTheme.headlineSmall),
-            Text(tr(context, 'auth.subtitle'), style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 24),
-            if (!codeStep) ...[
-              TextField(
-                key: const Key('phone'),
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                textDirection: TextDirection.ltr,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                decoration: InputDecoration(labelText: tr(context, 'auth.phone'), hintText: tr(context, 'auth.phone_hint'), border: const OutlineInputBorder()),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(key: const Key('send'), onPressed: busy ? null : _send, child: Text(tr(context, 'auth.send_code'))),
-            ] else ...[
-              Text(tr(context, 'auth.code_sent', {'phone': phone.text})),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('code'),
-                controller: code,
-                keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
-                maxLength: 6,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                decoration: InputDecoration(labelText: tr(context, 'auth.code'), border: const OutlineInputBorder()),
-              ),
-              FilledButton(key: const Key('verify'), onPressed: busy ? null : _verify, child: Text(tr(context, 'auth.verify'))),
-              TextButton(onPressed: () => setState(() => codeStep = false), child: Text(tr(context, 'auth.change_phone'))),
-            ],
-            if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: theme.colorScheme.error))),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr(context, 'auth.subtitle'), style: theme.textTheme.titleMedium),
+                const SizedBox(height: 16),
+                if (!codeStep) ...[
+                  TextField(
+                    key: const Key('phone'),
+                    controller: phone,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    autofillHints: const [AutofillHints.telephoneNumber],
+                    decoration: InputDecoration(labelText: tr(context, 'auth.phone'), hintText: tr(context, 'auth.phone_hint'), prefixIcon: const Icon(Icons.phone_iphone)),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(key: const Key('send'), onPressed: busy ? null : _send, child: Text(tr(context, 'auth.send_code'))),
+                ] else ...[
+                  Text(tr(context, 'auth.code_sent', {'phone': phone.text}), style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('code'),
+                    controller: code,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.center,
+                    maxLength: 6,
+                    style: theme.textTheme.headlineSmall?.copyWith(letterSpacing: 8),
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    decoration: InputDecoration(labelText: tr(context, 'auth.code')),
+                  ),
+                  FilledButton(key: const Key('verify'), onPressed: busy ? null : _verify, child: Text(tr(context, 'auth.verify'))),
+                  TextButton(onPressed: () => setState(() => codeStep = false), child: Text(tr(context, 'auth.change_phone'))),
+                ],
+                if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: theme.colorScheme.error))),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _ring(double size, double width, double alpha) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: RafGoColors.brandTurquoise.withValues(alpha: alpha), width: width)),
+      );
 }
