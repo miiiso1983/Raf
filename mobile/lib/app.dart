@@ -86,5 +86,25 @@ List<Widget> commonActions(BuildContext context) {
     if (s.contexts.length > 1 || s.contexts.every((c) => !c.isWorker))
       IconButton(tooltip: tr(context, 'ctx.switch'), icon: const Icon(Icons.swap_horiz), onPressed: () => s.switchTo(null)),
     IconButton(tooltip: tr(context, 'auth.logout'), icon: const Icon(Icons.logout), onPressed: () => s.signOut()),
+    IconButton(tooltip: tr(context, 'account.delete'), icon: const Icon(Icons.person_remove_outlined), onPressed: () => confirmDeleteAccount(context)),
   ];
+}
+
+/// In-app account deletion (App Store 5.1.1(v), Google Play account deletion): POST /me/deletion-request, then sign out.
+Future<void> confirmDeleteAccount(BuildContext context) async {
+  final s = SessionScope.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(tr(c, 'account.delete')),
+      content: Text(tr(c, 'account.delete_body')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr(c, 'account.delete_cancel'))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tr(c, 'account.delete_confirm'), style: const TextStyle(color: Colors.red))),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  await s.api.post('/me/deletion-request');
+  await s.signOut();
 }
