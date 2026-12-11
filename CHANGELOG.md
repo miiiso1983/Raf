@@ -4,6 +4,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Phase 7 (Production readiness), 2026-12-11
+- Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.
+- Performance: per-request memo and batched lookups (feed 91→19 queries, task list 45→11), N+1 regression test, lookup indexes, query budget and k6 scripts.
+- Operations: encrypted backup and verified restore scripts, production Dockerfiles and nginx configs, Deployment Guide 1.0, pilot readiness checklist, store preparation, UAT scenarios.
+- Mobile: store app name, location/camera permissions and usage texts, release signing from key.properties.
+
+### Fixed — Phase 7
+- Evidence photos blocked across hosts by the new resource policy header.
+- nginx security headers lost on locations with their own headers.
+
 ### Added — Phase 6 (Trust & Engagement), 2026-12-11
 - Mutual double-blind ratings, reliability score v1 from facts only, upgrade-only levels (ADR-046/047).
 - Dispute Center with append-only events, decision, enforcement and one appeal; Risk Center with signals, weekly scan and human-confirmed, time-boxed restrictions (ADR-048/049).

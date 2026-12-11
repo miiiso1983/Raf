@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Baseline security headers on every response (Phase 7 security audit, SECURITY_POLICY §5).
+ * Baseline security headers on every response (Phase 7 security audit, REQ-NFR-001, SECURITY_POLICY §5).
  * API answers are data, never documents: nothing may frame, sniff or script them. Printable pages that set their own
  * Content-Security-Policy keep it. HSTS is sent only over HTTPS so local HTTP development keeps working.
  */

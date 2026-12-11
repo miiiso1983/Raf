@@ -5,7 +5,7 @@ namespace App\Modules\Shared\Support;
 use Closure;
 
 /**
- * Per-request memo (Phase 7 performance). Bound as a scoped instance, so values live for one HTTP request or one queued
+ * Per-request memo (Phase 7 performance, REQ-NFR-003). Bound as a scoped instance, so values live for one HTTP request or one queued
  * job and are never shared between users. Use it for lookups repeated inside list endpoints (settings, reference data,
  * per-worker facts) instead of re-querying them for every row.
  */

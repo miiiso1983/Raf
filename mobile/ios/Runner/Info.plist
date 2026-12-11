@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Rafgo Mobile</string>
+	<string>RafGo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -67,7 +67,11 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>RafGo uses the camera to photograph your ID for verification. / يستخدم رف غو الكاميرا لتصوير هويتك للتوثيق.</string>
+	<string>RafGo uses the camera for your ID verification, task evidence photos and QR check-in. / يستخدم رف غو الكاميرا لتوثيق هويتك وتصوير أدلة العمل وتسجيل الحضور برمز QR.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>RafGo checks that you are at the task location when you check in. / يتحقق رف غو من وجودك في موقع المهمة عند تسجيل الحضور.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>RafGo lets you attach documents to verification and disputes. / يتيح لك رف غو إرفاق مستندات للتوثيق والنزاعات.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>RafGo lets you pick an ID photo for verification. / يتيح لك رف غو اختيار صورة الهوية للتوثيق.</string>
 </dict>

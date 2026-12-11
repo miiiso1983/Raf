@@ -117,7 +117,7 @@ def _scan(dirs, exts):
                 found |= set(_re.findall(r"REQ-[A-Z]+-\d{3}", f.read_text(encoding="utf-8", errors="ignore")))
     return found
 CODE_REFS = _scan(["backend/app", "backend/routes", "backend/database", "apps", "packages/web-core/src", "mobile/lib"], {".php", ".ts", ".vue", ".dart"})
-TEST_REFS = _scan(["backend/tests", "mobile/test"], {".php", ".dart"})
+TEST_REFS = _scan(["backend/tests", "mobile/test", "scripts/security", "scripts/perf", "scripts/ops", "scripts/smoke"], {".php", ".dart", ".sh", ".js", ".mjs"})
 
 def status_of(rid):
     if rid in TEST_REFS and rid in CODE_REFS:

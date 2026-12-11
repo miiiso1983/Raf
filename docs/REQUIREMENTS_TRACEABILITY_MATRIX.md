@@ -188,11 +188,11 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-SET-002 | Initial settings per MDP §44, each tagged `approved` or `proposed` in seed data. | P | §44 | 1 | Settings | AT-53 | Feature | Tested |
 | REQ-SET-003 | Feature flags for disabled capabilities (wallet, transfers, AI pricing, outsourcing). | P | §44 | 1 | Settings | AT-54 | Arch, Feature | Tested |
 | REQ-AUD-001 | Immutable append-only audit events (actor, context org, action, entity, before/after, IP, device, request id, hash chain). | P | §31, §39 | 1 | Audit | AT-53 AT-60 | Feature, Integration | Implemented + tested |
-| REQ-NFR-001 | Security: OWASP ASVS L2, TLS 1.2+, Argon2id passwords, rate limiting, CSP, secure headers, secret manager, dependency scanning in CI. | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-55 | Security | Specified |
-| REQ-NFR-002 | Tenant isolation tests for every tenant-scoped endpoint (IDOR, BAC, cross-tenant). | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-47 | Security (generated per endpoint) | Specified |
-| REQ-NFR-003 | Performance: p95 < 400 ms for core reads at 200 rps; booking endpoint correct at 500 concurrent requests. **[PROPOSED]** | M | §5, §31, §40 | 1-7 | Cross-cutting | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-NFR-001 | Security: OWASP ASVS L2, TLS 1.2+, Argon2id passwords, rate limiting, CSP, secure headers, secret manager, dependency scanning in CI. | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-55 | Security | Implemented + tested |
+| REQ-NFR-002 | Tenant isolation tests for every tenant-scoped endpoint (IDOR, BAC, cross-tenant). | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-47 | Security (generated per endpoint) | Tested |
+| REQ-NFR-003 | Performance: p95 < 400 ms for core reads at 200 rps; booking endpoint correct at 500 concurrent requests. **[PROPOSED]** | M | §5, §31, §40 | 1-7 | Cross-cutting | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-NFR-004 | Availability 99.5% pilot / 99.9% GA; RPO ≤ 15 min, RTO ≤ 4 h **[PROPOSED]**. | M | §5, §31, §40 | 1-7 | Cross-cutting | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-NFR-005 | Encrypted backups, restore tested monthly (AT-51). | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-51 | Ops script | Specified |
+| REQ-NFR-005 | Encrypted backups, restore tested monthly (AT-51). | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-51 | Ops script | Tested |
 | REQ-NFR-006 | Observability: structured JSON logs with request id, metrics, traces, error tracking, alerting. | P | §5, §31, §40 | 1-7 | Cross-cutting | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-NFR-007 | Localization: ar (RTL) + en (LTR) complete; ku (Sorani, RTL) keys and plural rules ready; numbers/dates localized; IQD formatting with ta… | P | §5, §31, §40 | 1-7 | Cross-cutting | AT-61 | E2E visual, Mobile golden | Specified |
 | REQ-NFR-008 | Accessibility WCAG 2.2 AA (web), 44 pt touch targets, dynamic text (mobile). | P | §5, §31, §40 | 1-7 | Cross-cutting | — | Unit/Feature (to be written in phase) | Specified |

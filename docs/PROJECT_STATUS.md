@@ -1,6 +1,6 @@
 # RafGo — Project Status
 
-**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 7 — Production readiness (starting) · **Updated:** 2026-12-11
+**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 7 complete in code; pilot waits on owner items (see `PILOT_READINESS.md`) · **Updated:** 2026-12-11
 
 ## Completed
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
@@ -17,8 +17,10 @@
 - **Phase 6** — Trust & engagement (see `PHASE_6_REPORT.md`): double-blind ratings, reliability, levels, Dispute Center, Risk Center, messaging, Academy with certificates, Worker Passport, referrals (non-cash), CRM; screens on business web, admin web and the worker app.
 - **Design refresh** (owner request): Almarai everywhere, new web shell and mobile theme (ADR-054/055).
 
+- **Phase 7** — Production readiness (see `PHASE_7_REPORT.md`): security audit and fixes, performance fixes, full regression, verified encrypted backup and restore, deployment files and guide, store preparation, UAT scenarios.
+
 ## In progress
-- Phase 7: security audit, performance, full regression, backup test, deployment docs, store preparation, pilot readiness.
+- Nothing in engineering. Next: owner items for the pilot (hosting, domains, SMS, legal pages, icon, store accounts), then staging.
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
@@ -28,18 +30,20 @@
 - Invoice legal entity details (OD-19) and the commission rate (OD-24).
 - Other open decisions run on the recommended answers listed in `DECISION_LOG.md` until the owner changes them.
 
-## Test results (real, 2026-12-11, end of Phase 6)
+## Test results (real, 2026-12-11, end of Phase 7)
 | Check | Result |
 |---|---|
-| Backend PHPUnit on MySQL 8.4 | 133 / 133 passed, 3,479 assertions |
+| Backend PHPUnit on MySQL 8.4 | 138 / 138 passed, 3,569 assertions |
 | Concurrency (parallel HTTP / processes, real MySQL) | 6 / 6 passed (booking, credit limit, billing, budget); last run end of Phase 5, no Phase 6 change to these paths |
 | Web: vitest / typecheck / build | 7 / 7 · 0 errors · both apps built |
 | Browser smoke (business + admin, real API) | all steps passed, 0 console errors |
 | Flutter analyze / test | No issues · 16 / 16 passed |
+| Cross-tenant probe | 212 calls, 0 leaks |
+| Backup → restore test | 129 / 129 tables equal, audit chain intact |
 | OpenAPI | 0.7.0, 266 routes |
 
 ## Known issues
-- Web apps keep the bearer token in sessionStorage (ADR-015); move to SPA cookies before the pilot.
+- Web apps keep the bearer token in sessionStorage, now with 12 h lifetime, 8 h idle and strict CSP (ADR-056); move to SPA cookies once the domains exist (OD-14).
 - No Android / iOS build has been produced yet (no SDKs in the build environment).
 - Brand fonts are not bundled; apps use the system font.
 - Push notifications are recorded but not sent until an FCM project exists.

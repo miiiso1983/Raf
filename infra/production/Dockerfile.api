@@ -1,0 +1,26 @@
+# RafGo API image (Phase 7). One image, three process types: web (php-fpm), queue worker, scheduler.
+# Build from the repository root:  docker build -f infra/production/Dockerfile.api -t rafgo-api .
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader --ignore-platform-reqs
+COPY backend/ ./
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative
+
+FROM php:8.3-fpm-alpine
+RUN apk add --no-cache icu-libs libzip libpng libjpeg-turbo freetype libwebp \
+ && apk add --no-cache --virtual .build $PHPIZE_DEPS icu-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev libwebp-dev linux-headers \
+ && docker-php-ext-configure gd --with-jpeg --with-freetype --with-webp \
+ && docker-php-ext-install -j"$(nproc)" pdo_mysql intl bcmath gd zip opcache pcntl \
+ && pecl install redis && docker-php-ext-enable redis \
+ && apk del .build
+COPY infra/production/php.ini /usr/local/etc/php/conf.d/zz-rafgo.ini
+WORKDIR /var/www/backend
+COPY --from=vendor --chown=www-data:www-data /app ./
+# No .env in the image: configuration comes from the environment (secret manager).
+RUN rm -f .env && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
+ && chown -R www-data:www-data storage bootstrap/cache
+USER www-data
+EXPOSE 9000
+# web: php-fpm (default) · queue: php artisan queue:work --tries=3 --max-time=3600 · scheduler: php artisan schedule:work
+CMD ["php-fpm"]

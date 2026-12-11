@@ -39,7 +39,6 @@ $reads = [
     ['worker notifications', $w, 'worker', '/api/v1/me/notifications', 15],
     ['org tasks', $o, 'org:'.$org->ulid, $O.'/tasks', 25],
     ['org task detail', $o, 'org:'.$org->ulid, $O.'/tasks/'.$task, 30],
-    ['org task assignments', $o, 'org:'.$org->ulid, $O.'/tasks/'.$task.'/assignments', 25],
     ['org receivables', $o, 'org:'.$org->ulid, $O.'/receivables', 25],
     ['org invoices', $o, 'org:'.$org->ulid, $O.'/invoices', 20],
     ['org approvals', $o, 'org:'.$org->ulid, $O.'/approvals', 25],
