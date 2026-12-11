@@ -8,6 +8,7 @@ import '../market/market_format.dart';
 import '../shell/status_chip.dart';
 import 'approvals_screen.dart';
 import 'org_tasks_screen.dart';
+import 'org_verification_screen.dart';
 import 'review_queue_screen.dart';
 
 /// Company side of the app (owner request): overview with live numbers, tasks to follow, work and photos to review.
@@ -141,6 +142,19 @@ class _OverviewState extends State<_Overview> {
           ),
           const SizedBox(height: 8),
           if (a.verificationStatus != null) Align(alignment: AlignmentDirectional.centerStart, child: StatusChip(a.verificationStatus!)),
+          if (a.verificationStatus != 'verified')
+            Card(
+              child: ListTile(
+                key: const Key('open-verification'),
+                leading: const RgIconTile(Icons.verified_outlined),
+                title: Text(tr(context, 'ov.title')),
+                subtitle: Text(tr(context, OrgVerificationScreen.locked.contains(a.verificationStatus) ? 'ov.waiting' : 'ov.card_hint')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => OrgVerificationScreen(orgId: a.organizationId!, canSubmit: a.permissions.contains('org.verification.submit')),
+                )),
+              ),
+            ),
           if (loading)
             const Padding(
               padding: EdgeInsets.all(24),
