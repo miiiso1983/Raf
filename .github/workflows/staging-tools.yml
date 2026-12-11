@@ -59,7 +59,7 @@ jobs:
           php='$(command -v php8.3 || command -v php)'
           case "$ACTION" in
             mail-test)
-              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan tinker --execute=\"try { \\\$to = config('mail.from.address'); Illuminate\\Support\\Facades\\Mail::raw('RafGo staging: e-mail works.', fn (\\\$m) => \\\$m->to(\\\$to)->subject('RafGo test')); echo 'SENT via '.config('mail.default').' '.config('mail.mailers.smtp.host').PHP_EOL; } catch (Throwable \\\$e) { echo 'FAILED: '.substr(\\\$e->getMessage(), 0, 400).PHP_EOL; }\"" ;;
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan tinker --execute=\"\\\$pw = (string) config('mail.mailers.smtp.password'); echo 'password length '.strlen(\\\$pw).', spaces '.substr_count(\\\$pw, ' ').PHP_EOL; try { \\\$to = config('mail.from.address'); Illuminate\\Support\\Facades\\Mail::raw('RafGo staging: e-mail works.', fn (\\\$m) => \\\$m->to(\\\$to)->subject('RafGo test')); echo 'SENT via '.config('mail.default').' '.config('mail.mailers.smtp.host').PHP_EOL; } catch (Throwable \\\$e) { echo 'FAILED: '.substr(\\\$e->getMessage(), 0, 400).PHP_EOL; }\"" ;;
             otp)
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "grep -hE 'DEV OTP|DEV EMAIL CODE' $code/storage/logs/laravel*.log 2>/dev/null | tail -6" \
                 | sed -E 's/^\[([^]]+)\].*\[DEV (OTP|EMAIL CODE)\] ([^ ]+) → ([0-9]{6}).*/\1 UTC  \3  code \4/' ;;
