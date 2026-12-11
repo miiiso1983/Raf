@@ -65,6 +65,7 @@ void main() {
     expect(seen.headers['Authorization'], 'Bearer t');
     expect(seen.headers['X-RafGo-Context'], 'worker');
     expect(seen.headers['Accept-Language'], 'en');
+    expect(seen.headers['User-Agent'], contains('RafGoApp'));
   });
 
   testWidgets('sign-up by e-mail: unconfirmed login asks for the code, then signs in (ADR-060)', (tester) async {

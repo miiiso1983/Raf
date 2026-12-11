@@ -51,7 +51,11 @@ class ApiClient {
   String locale = 'ar';
   void Function()? onUnauthenticated;
 
+  /// The server's bot filter (Imunify360 on Cloudways) refuses the default `Dart/x (dart:io)` agent, so the app names itself.
+  static const userAgent = 'Mozilla/5.0 (Mobile; RafGoApp/1.0)';
+
   Map<String, String> _headers({bool json = false}) => {
+    'User-Agent': userAgent,
     'Accept': 'application/json',
     'Accept-Language': locale,
     if (json) 'Content-Type': 'application/json',
@@ -95,7 +99,13 @@ class ApiClient {
 
   Map<String, dynamic> _decode(http.Response res) {
     final text = utf8.decode(res.bodyBytes);
-    final Object? data = text.isEmpty ? null : jsonDecode(text);
+    Object? data;
+    try {
+      data = text.isEmpty ? null : jsonDecode(text);
+    } on FormatException {
+      // A proxy or firewall answered with HTML/text instead of the API.
+      throw ApiException(res.statusCode, 'server.unavailable', res.statusCode >= 400 ? 'HTTP ${res.statusCode}' : 'Unexpected response');
+    }
     if (res.statusCode >= 400) {
       if (res.statusCode == 401) onUnauthenticated?.call();
       throw ApiException.fromResponse(res.statusCode, data);
