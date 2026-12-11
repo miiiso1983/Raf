@@ -4,6 +4,7 @@ import '../../app.dart';
 import '../../l10n/strings.dart';
 import '../market/market_format.dart';
 import '../shell/status_chip.dart';
+import 'create_task_screen.dart';
 import 'org_task_screen.dart';
 
 /// The company's tasks, newest first, filterable by status (owner request: follow tasks from the phone).
@@ -59,6 +60,15 @@ class _OrgTasksScreenState extends State<OrgTasksScreen> {
                   ),
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            key: const Key('new-task'),
+            icon: const Icon(Icons.add),
+            label: Text(tr(context, 'ct.title')),
+            onPressed: () => Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => CreateTaskScreen(orgId: widget.orgId))).then((r) {
+              if (r == true) _load();
+            }),
           ),
           const SizedBox(height: 8),
           if (tasks == null && error == null)
