@@ -63,7 +63,10 @@ jobs:
             body=$(printf '%s' "$k" | sed -E 's/-----(BEGIN|END) OPENSSH PRIVATE KEY-----//g' | tr -s ' ' '\n' | sed '/^$/d')
             k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$body")
           fi
-          printf '%s\n' "$k" > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
+          # Restore a header or footer line left out of the copy.
+          case "$k" in *"-----BEGIN OPENSSH PRIVATE KEY-----"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s' "$k") ;; esac
+          case "$k" in *"-----END OPENSSH PRIVATE KEY-----"*) ;; *) k=$(printf -- '%s\n-----END OPENSSH PRIVATE KEY-----' "$k") ;; esac
+          printf '%s\n' "$k" | sed '/^[[:space:]]*$/d' > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
           if ! ssh-keygen -y -P '' -f ~/.ssh/id_cw > /tmp/derived.pub 2>/tmp/kerr; then
             # Shape only, never content: helps tell a truncated paste from a wrong file.
             echo "CW_SSH_KEY is not a usable private key: $(cat /tmp/kerr)"
