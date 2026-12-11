@@ -1,5 +1,6 @@
 # Small operator tools for the Cloudways STAGING server (never production).
 #   otp          shows the latest sign-in codes. Staging has no SMS provider yet (OD-05), so codes go to the server log.
+#   logs         recent API errors (status >= 400) and application errors, codes and secrets masked.
 #   grant-admin  makes a phone number a platform super admin. The person must have signed in once first.
 name: Staging tools
 
@@ -9,7 +10,7 @@ on:
       action:
         description: What to do
         type: choice
-        options: [otp, grant-admin]
+        options: [otp, grant-admin, logs]
         default: otp
       phone:
         description: Iraqi mobile number, digits only (for grant-admin)
@@ -49,4 +50,6 @@ jobs:
             grant-admin)
               [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:staff:grant '$PHONE' super_admin" ;;
+            logs)
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd applications/$APP; echo '--- web requests with errors'; grep -hE '\" (4[0-9][0-9]|5[0-9][0-9]) ' logs/backend_*access.log | grep -v ' /up' | tail -40; echo '--- application errors'; grep -hE '\.(ERROR|CRITICAL)' private_html/rafgo/storage/logs/laravel*.log | grep -v 'DomainError' | tail -15 | cut -c1-600" | sed -E 's/(code|token|password|key)[=:][^ &\"]+/\1=***/Ig' ;;
           esac
