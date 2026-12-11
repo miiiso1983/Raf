@@ -172,7 +172,7 @@ paths:
               type: object
               required: [login, password, device]
               properties:
-                login: { type: string, description: Username, or e-mail when it contains @ }
+                login: { type: string, description: 'Username, or e-mail when it contains @' }
                 password: { type: string }
                 device: { $ref: '#/components/schemas/DeviceInfo' }
       responses:
