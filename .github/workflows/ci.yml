@@ -8,16 +8,25 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # MySQL 8.4 is the target; MariaDB 10.11 is what the Cloudways staging server runs (ADR-058).
+        db: ['mysql:8.4', 'mariadb:10.11']
     services:
       mysql:
-        image: mysql:8.4
+        image: ${{ matrix.db }}
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: rafgo_test
           MYSQL_USER: rafgo
           MYSQL_PASSWORD: rafgo
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: rafgo_test
+          MARIADB_USER: rafgo
+          MARIADB_PASSWORD: rafgo
         ports: ['3306:3306']
-        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot" --health-interval=5s --health-retries=20
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot || healthcheck.sh --connect" --health-interval=5s --health-retries=20
     defaults:
       run: { working-directory: backend }
     steps:
@@ -30,7 +39,7 @@ jobs:
         run: ./vendor/bin/pint --test
       - name: Audit dependencies
         run: composer audit
-      - name: PHPUnit on MySQL 8.4 (spatial + JSON features are MySQL-specific)
+      - name: PHPUnit on ${{ matrix.db }}
         run: php artisan test
         env: { DB_HOST: 127.0.0.1, DB_USERNAME: rafgo, DB_PASSWORD: rafgo }
   web:

@@ -11,6 +11,7 @@ use App\Modules\Marketplace\Models\Task;
 use App\Modules\Marketplace\Models\TaskSlot;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Models\OrganizationMembership;
 use Illuminate\Support\Carbon;
@@ -249,14 +250,14 @@ class Tasks
     private function resolveLocation(array $d, Task $task): array
     {
         if ($task->retail_location_id) {
-            $r = DB::table('retail_locations')->where('id', $task->retail_location_id)->selectRaw('governorate_id, address, ST_Latitude(location) lat, ST_Longitude(location) lng')->first();
+            $r = DB::table('retail_locations')->where('id', $task->retail_location_id)->selectRaw('governorate_id, address, '.Geo::latLng('location'))->first();
             $task->governorate_id = $r->governorate_id;
             $task->address ??= $r->address;
 
             return [(float) $r->lat, (float) $r->lng];
         }
         if ($task->branch_id) {
-            $b = DB::table('branches')->where('id', $task->branch_id)->selectRaw('governorate_id, address, ST_Latitude(location) lat, ST_Longitude(location) lng')->first();
+            $b = DB::table('branches')->where('id', $task->branch_id)->selectRaw('governorate_id, address, '.Geo::latLng('location'))->first();
             $task->governorate_id = $b->governorate_id;
             $task->address ??= $b->address;
 

@@ -7,6 +7,7 @@ use App\Modules\RetailNetwork\Models\RetailLocation;
 use App\Modules\RetailNetwork\Services\RetailDirectory;
 use App\Modules\RetailNetwork\Support\NameNormalizer;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class RetailLocationController
             $rows = $rows->take($limit)->values();
         } else {
             $q = DB::table('retail_locations')->select(['id', 'ulid', 'retail_code', 'name', 'store_type', 'verification_status'])
-                ->selectRaw('ST_Latitude(location) as lat, ST_Longitude(location) as lng')
+                ->selectRaw(Geo::latLng('location'))
                 ->whereNotIn('verification_status', ['merged', 'rejected'])->orderBy('id')->limit($limit);
             if (! empty($data['q'])) {
                 $q->where('name_normalized', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], NameNormalizer::normalize($data['q'])).'%');
@@ -94,7 +95,7 @@ class RetailLocationController
     public function show(string $location): JsonResponse
     {
         $loc = $this->directory->find($location) ?? throw DomainError::make('resource.not_found', 404);
-        $row = DB::table('retail_locations')->where('id', $loc->id)->selectRaw('*, ST_Latitude(location) as lat, ST_Longitude(location) as lng')->first();
+        $row = DB::table('retail_locations')->where('id', $loc->id)->selectRaw('*, '.Geo::latLng('location'))->first();
 
         return response()->json($this->present($row) + [
             'address' => $row->address,

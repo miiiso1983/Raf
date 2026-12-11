@@ -7,6 +7,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\RetailNetwork\Models\RetailLocation;
 use App\Modules\RetailNetwork\Services\RetailDirectory;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class AdminRetailController
     {
         $this->authz->authorizePlatform($request->user(), 'admin.retail.review');
         $rows = DB::table('retail_locations')->where('verification_status', 'unverified')
-            ->selectRaw('ulid, retail_code, name, store_type, source, created_at, ST_Latitude(location) lat, ST_Longitude(location) lng')
+            ->selectRaw('ulid, retail_code, name, store_type, source, created_at, '.Geo::latLng('location'))
             ->orderBy('created_at')->limit(100)->get();
 
         return response()->json(['data' => $rows->map(fn ($r) => [

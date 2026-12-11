@@ -8,6 +8,7 @@ use App\Modules\RetailNetwork\Models\RetailLocation;
 use App\Modules\RetailNetwork\Support\NameNormalizer;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -73,13 +74,13 @@ class RetailDirectory
         // Bounding-box prefilter uses the spatial index; exact distance via ST_Distance_Sphere.
         $dLat = $radiusM / 111320;
         $dLng = $radiusM / (111320 * max(cos(deg2rad($lat)), 0.01));
-        $poly = sprintf("ST_GeomFromText('POLYGON((%F %F, %F %F, %F %F, %F %F, %F %F))', 4326, 'axis-order=long-lat')",
-            $lng - $dLng, $lat - $dLat, $lng + $dLng, $lat - $dLat, $lng + $dLng, $lat + $dLat, $lng - $dLng, $lat + $dLat, $lng - $dLng, $lat - $dLat);
+        $poly = Geo::fromText(sprintf("'POLYGON((%F %F, %F %F, %F %F, %F %F, %F %F))'",
+            $lng - $dLng, $lat - $dLat, $lng + $dLng, $lat - $dLat, $lng + $dLng, $lat + $dLat, $lng - $dLng, $lat + $dLat, $lng - $dLng, $lat - $dLat));
 
         return DB::table('retail_locations')
             ->select(['id', 'ulid', 'retail_code', 'name', 'name_normalized', 'store_type', 'verification_status'])
             ->selectRaw("ST_Distance_Sphere(location, {$point}) as distance_m")
-            ->selectRaw('ST_Latitude(location) as lat, ST_Longitude(location) as lng')
+            ->selectRaw(Geo::latLng('location'))
             ->whereRaw("MBRContains({$poly}, location)")
             ->whereNotIn('verification_status', ['merged', 'rejected'])
             ->havingRaw('distance_m <= ?', [$radiusM])

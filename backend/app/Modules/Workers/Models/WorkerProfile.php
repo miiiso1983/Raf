@@ -3,10 +3,10 @@
 namespace App\Modules\Workers\Models;
 
 use App\Models\User;
+use App\Modules\Shared\Support\Geo;
 use App\Modules\Shared\Support\HasPublicUlid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\DB;
 
 class WorkerProfile extends Model
 {
@@ -29,7 +29,7 @@ class WorkerProfile extends Model
 
     public function setHomeLocation(float $lat, float $lng): void
     {
-        $this->attributes['home_location'] = DB::raw(sprintf("ST_GeomFromText('POINT(%F %F)', 4326, 'axis-order=long-lat')", $lng, $lat));
+        $this->attributes['home_location'] = Geo::point($lat, $lng);
     }
 
     public function fullName(): string

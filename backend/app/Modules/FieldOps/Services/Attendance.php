@@ -10,6 +10,7 @@ use App\Modules\Marketplace\Models\Task;
 use App\Modules\Marketplace\Models\TaskSlot;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -188,7 +189,7 @@ class Attendance
     private function recordEvent(Assignment $a, TaskSlot $slot, string $kind, string $method, array $in, ?int $distance, ?bool $within, array $signals, ?string $reason = null, ?int $approvedBy = null): string
     {
         $ulid = (string) Str::ulid();
-        $point = isset($in['lat'], $in['lng']) ? DB::raw(sprintf("ST_GeomFromText('POINT(%F %F)', 4326, 'axis-order=long-lat')", (float) $in['lng'], (float) $in['lat'])) : null;
+        $point = isset($in['lat'], $in['lng']) ? Geo::point((float) $in['lat'], (float) $in['lng']) : null;
         DB::table('attendance_events')->insert([
             'ulid' => $ulid, 'task_slot_id' => $slot->id, 'assignment_id' => $a->id, 'kind' => $kind, 'method' => $method,
             'location' => $point, 'accuracy_m' => $in['accuracy_m'] ?? null, 'distance_m' => $distance, 'within_geofence' => $within,
@@ -205,7 +206,7 @@ class Attendance
     private function distance(int $taskId, float $lat, float $lng): int
     {
         $row = DB::selectOne(
-            "SELECT ST_Distance_Sphere(location, ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS d FROM tasks WHERE id = ?",
+            'SELECT ST_Distance_Sphere(location, '.Geo::fromText('?').') AS d FROM tasks WHERE id = ?',
             [sprintf('POINT(%F %F)', $lng, $lat), $taskId]
         );
 

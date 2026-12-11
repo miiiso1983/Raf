@@ -14,6 +14,7 @@ use App\Modules\Marketplace\Services\Terms;
 use App\Modules\Marketplace\Support\TaskPresenter;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -41,7 +42,7 @@ class WorkerMarketController
         $radius = $data['radius_m'] ?? (int) $this->settings->get('matching.feed_radius_m');
         if (isset($data['near'])) {
             [$lat, $lng] = array_map('floatval', explode(',', $data['near']));
-            [$originSql, $binding] = ["ST_GeomFromText(?, 4326, 'axis-order=long-lat')", sprintf('POINT(%F %F)', $lng, $lat)];
+            [$originSql, $binding] = [Geo::fromText('?'), sprintf('POINT(%F %F)', $lng, $lat)];
         } else {
             [$originSql, $binding] = ['(SELECT home_location FROM worker_profiles WHERE id = ?)', $worker->id];
         }

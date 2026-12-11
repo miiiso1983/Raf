@@ -5,6 +5,7 @@ namespace App\Modules\FieldOps\Services;
 use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Marketplace\Models\TaskSlot;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Geo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -45,7 +46,7 @@ class Evidence
         Storage::disk($disk)->put($path, $bytes);
 
         $row = DB::transaction(function () use ($a, $slot, $meta, $file, $bytes, $sha, $phash, $w, $h, $disk, $path, $ulid) {
-            $point = isset($meta['lat'], $meta['lng']) ? DB::raw(sprintf("ST_GeomFromText('POINT(%F %F)', 4326, 'axis-order=long-lat')", (float) $meta['lng'], (float) $meta['lat'])) : null;
+            $point = isset($meta['lat'], $meta['lng']) ? Geo::point((float) $meta['lat'], (float) $meta['lng']) : null;
             $id = DB::table('task_evidence')->insertGetId([
                 'ulid' => $ulid, 'task_slot_id' => $slot->id, 'assignment_id' => $a->id, 'form_field_key' => $meta['form_field_key'] ?? null,
                 'category' => $meta['category'], 'disk' => $disk, 'storage_path' => $path, 'mime' => $file->getMimeType(), 'bytes' => strlen($bytes),

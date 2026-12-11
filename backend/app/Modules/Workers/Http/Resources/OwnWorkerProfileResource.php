@@ -2,6 +2,7 @@
 
 namespace App\Modules\Workers\Http\Resources;
 
+use App\Modules\Shared\Support\Geo;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ class OwnWorkerProfileResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $home = DB::table('worker_profiles')->where('id', $this->id)->selectRaw('ST_Latitude(home_location) lat, ST_Longitude(home_location) lng')->first();
+        $home = DB::table('worker_profiles')->where('id', $this->id)->selectRaw(Geo::latLng('home_location'))->first();
 
         return [
             'id' => $this->ulid,
