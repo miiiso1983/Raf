@@ -270,6 +270,10 @@ class Tasks
             $task->governorate_id = DB::table('governorates')->where('code', $d['governorate_code'])->value('id');
         }
         if (! $task->governorate_id) {
+            // ADR-064: a point picked on the map without a governorate gets the nearest one.
+            $task->governorate_id = DB::table('governorates')->where('code', Geo::nearestGovernorateCode((float) $d['location']['lat'], (float) $d['location']['lng']))->value('id');
+        }
+        if (! $task->governorate_id) {
             throw DomainError::make('tasks.location_required', 422);
         }
 

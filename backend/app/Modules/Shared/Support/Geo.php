@@ -54,4 +54,28 @@ final class Geo
     {
         return self::lat($column).' as lat, '.self::lng($column).' as lng';
     }
+
+    /** Governorate capitals (lat, lng), used to guess the governorate of a point picked on a map (ADR-064). */
+    public const CAPITALS = [
+        'BGD' => [33.3152, 44.3661], 'BSR' => [30.5085, 47.7804], 'NIN' => [36.3450, 43.1450], 'ERB' => [36.1911, 44.0092],
+        'SUL' => [35.5613, 45.4306], 'DUH' => [36.8669, 42.9503], 'HAL' => [35.1778, 45.9861], 'KRK' => [35.4681, 44.3922],
+        'ANB' => [33.4206, 43.3078], 'BBL' => [32.4637, 44.4196], 'KRB' => [32.6160, 44.0249], 'NJF' => [32.0259, 44.3462],
+        'QAD' => [31.9929, 44.9255], 'MUT' => [31.3099, 45.2803], 'DQR' => [31.0439, 46.2573], 'MYS' => [31.8356, 47.1440],
+        'WST' => [32.5128, 45.8182], 'SLD' => [34.6071, 43.6782], 'DIY' => [33.7500, 44.6060],
+    ];
+
+    /** Code of the governorate whose capital is nearest to the point. */
+    public static function nearestGovernorateCode(float $lat, float $lng): string
+    {
+        $best = 'BGD';
+        $bestD = INF;
+        foreach (self::CAPITALS as $code => [$cLat, $cLng]) {
+            $d = ($lat - $cLat) ** 2 + (($lng - $cLng) * cos(deg2rad($lat))) ** 2;
+            if ($d < $bestD) {
+                [$best, $bestD] = [$code, $d];
+            }
+        }
+
+        return $best;
+    }
 }

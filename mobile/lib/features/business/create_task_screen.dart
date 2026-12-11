@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../core/api_client.dart';
-import '../../core/outbox.dart';
 import '../../l10n/strings.dart';
+import 'map_picker_screen.dart';
 
 /// New task from the phone (owner request): the essentials, saved as a draft or published at once.
 /// Advanced options (routes, products, courses, campaigns) stay on the business web portal.
@@ -22,6 +22,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   final description = TextEditingController();
   final workers = TextEditingController(text: '1');
   final pay = TextEditingController(text: '25000');
+  final placeName = TextEditingController();
   String? serviceType;
   String? template;
   String? branch;
@@ -36,7 +37,6 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
   List<Map<String, dynamic>> branches = const [];
   bool loading = true;
   bool busy = false;
-  bool locating = false;
   String? error;
   // One key per attempt so a retry after a lost answer cannot create the task twice.
   String idemKey = newIdempotencyKey();
@@ -80,16 +80,11 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
 
   DateTime _at(TimeOfDay t) => DateTime(day.year, day.month, day.day, t.hour, t.minute);
 
-  Future<void> _locate() async {
-    setState(() => locating = true);
-    try {
-      final f = await GeolocatorLocation().current();
-      if (mounted) setState(() => here = (lat: f.lat, lng: f.lng));
-    } catch (_) {
-      if (mounted) setState(() => error = tr(context, 'wiz.location_failed'));
-    } finally {
-      if (mounted) setState(() => locating = false);
-    }
+  Future<void> _pickOnMap() async {
+    final p = await Navigator.of(context).push<({double lat, double lng})>(
+      MaterialPageRoute(builder: (_) => MapPickerScreen(initial: here)),
+    );
+    if (p != null && mounted) setState(() => here = p);
   }
 
   Future<void> _save({required bool publish}) async {
@@ -119,6 +114,7 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         'description': description.text.trim().isEmpty ? null : description.text.trim(),
         if (branch != null) 'branch_id': branch,
         if (branch == null && here != null) 'location': {'lat': here!.lat, 'lng': here!.lng},
+        if (branch == null && placeName.text.trim().isNotEmpty) 'address': placeName.text.trim(),
         'starts_at': start.toUtc().toIso8601String(),
         'ends_at': end.toUtc().toIso8601String(),
         'required_workers': int.parse(workers.text),
@@ -210,11 +206,18 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
                   ),
                 if (branch == null) ...[
                   const SizedBox(height: 6),
-                  FilledButton.tonalIcon(
-                    key: const Key('ct-locate'),
-                    onPressed: locating ? null : _locate,
-                    icon: const Icon(Icons.my_location),
-                    label: Text(here == null ? tr(context, 'ct.use_here') : tr(context, 'ct.here_set')),
+                  TextFormField(
+                    key: const Key('ct-place-name'),
+                    controller: placeName,
+                    decoration: InputDecoration(labelText: tr(context, 'ct.place_name'), hintText: tr(context, 'ct.place_name_hint')),
+                    validator: (v) => branch == null && (v ?? '').trim().isEmpty ? tr(context, 'ct.place_name_required') : null,
+                  ),
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    key: const Key('ct-pick-map'),
+                    onPressed: _pickOnMap,
+                    icon: Icon(here == null ? Icons.map_outlined : Icons.check_circle, color: here == null ? null : Colors.green),
+                    label: Text(here == null ? tr(context, 'ct.pick_on_map') : tr(context, 'ct.map_picked')),
                   ),
                 ],
                 const SizedBox(height: 12),

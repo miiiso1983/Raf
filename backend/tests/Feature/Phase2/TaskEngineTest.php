@@ -27,6 +27,16 @@ class TaskEngineTest extends TestCase
         $this->as($token, 'org:'.$org)->getJson("/api/v1/organizations/{$org}/tasks?status=published")->assertOk()->assertJsonCount(1, 'data');
     }
 
+    /** ADR-064: a point picked on the map with a place name, and no governorate, gets the nearest governorate. */
+    public function test_map_point_without_governorate_takes_the_nearest_one(): void
+    {
+        [$org, , $token] = $this->createOrg();
+        $payload = $this->taskPayload(['location' => ['lat' => 30.52, 'lng' => 47.80], 'address' => 'سوق العشار']);
+        unset($payload['governorate_code']);
+        $this->as($token, 'org:'.$org)->withHeaders($this->key())->postJson("/api/v1/organizations/{$org}/tasks", $payload)
+            ->assertCreated()->assertJsonPath('governorate_code', 'BSR')->assertJsonPath('address', 'سوق العشار');
+    }
+
     public function test_task_validation_and_time_rules(): void
     {
         [$org, $token] = $this->verifiedOrg();
