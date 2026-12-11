@@ -15,6 +15,8 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /** Requester side of field work: site approval, attendance exceptions, review, no-shows, extensions (Phase 3). */
 class RequesterWorkController extends Controller
@@ -26,6 +28,27 @@ class RequesterWorkController extends Controller
         [$t, $a] = $this->resolve($task, $assignment, 'tasks.view');
 
         return response()->json($this->presenter->present($a, requester: true));
+    }
+
+    /** GET /organizations/{org}/work/review-queue — submitted work waiting for this company's review, oldest first. */
+    public function reviewQueue(Organization $organization): JsonResponse
+    {
+        $this->authz->authorizeMembership($this->ctx->membership(), 'tasks.view');
+        $rows = DB::table('task_slots as s')
+            ->join('tasks as t', 't.id', '=', 's.task_id')
+            ->join('assignments as a', fn ($j) => $j->on('a.task_slot_id', '=', 's.id')->whereNull('a.cancelled_at'))
+            ->join('worker_profiles as w', 'w.id', '=', 'a.worker_profile_id')
+            ->where('t.organization_id', $organization->id)
+            ->where('s.review_status', 'under_review')
+            ->orderBy('a.submitted_at')->limit(100)
+            ->get(['a.ulid as assignment_id', 't.ulid as task_id', 't.title', 'a.submitted_at', 'w.first_name', 'w.family_name',
+                DB::raw('(select count(*) from task_evidence e where e.assignment_id = a.id and e.superseded_by_id is null) as photos')]);
+
+        return response()->json(['data' => $rows->map(fn ($r) => [
+            'assignment_id' => $r->assignment_id, 'task_id' => $r->task_id, 'title' => $r->title,
+            'worker' => trim($r->first_name.' '.$r->family_name), 'submitted_at' => $r->submitted_at ? Carbon::parse($r->submitted_at)->toIso8601String() : null,
+            'photos' => (int) $r->photos,
+        ])->values()]);
     }
 
     public function qr(Organization $organization, string $task, Attendance $attendance): JsonResponse

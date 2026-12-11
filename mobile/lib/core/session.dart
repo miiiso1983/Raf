@@ -28,12 +28,12 @@ class MemoryTokenStore implements TokenStore {
 
 class AccountContext {
   AccountContext.fromJson(Map<String, dynamic> j)
-      : key = j['key'] as String,
-        type = j['type'] as String,
-        organizationId = j['organization_id'] as String?,
-        name = j['name'],
-        verificationStatus = j['verification_status'] as String?,
-        permissions = ((j['permissions'] as List?) ?? const []).cast<String>();
+    : key = j['key'] as String,
+      type = j['type'] as String,
+      organizationId = j['organization_id'] as String?,
+      name = j['name'],
+      verificationStatus = j['verification_status'] as String?,
+      permissions = ((j['permissions'] as List?) ?? const []).cast<String>();
 
   final String key;
   final String type; // worker | organization
@@ -64,6 +64,9 @@ class Session extends ChangeNotifier {
   AccountContext? active;
 
   bool get signedIn => api.token != null && me != null;
+
+  /// What the person chose at sign-up: `company` or `promoter` (null for older accounts).
+  String? get accountType => me?['account_type'] as String?;
 
   Future<void> restore() async {
     api.token = await _store.read('token');

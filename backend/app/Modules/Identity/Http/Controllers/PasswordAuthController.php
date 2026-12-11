@@ -34,6 +34,7 @@ class PasswordAuthController
             'email' => ['required', 'email:rfc', 'max:191'],
             'phone' => ['required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'account_type' => ['nullable', 'in:company,promoter'],
         ]);
         $email = mb_strtolower(trim($data['email']));
         $username = mb_strtolower($data['username']);
@@ -56,6 +57,7 @@ class PasswordAuthController
             $user->forceFill([
                 'email' => $email, 'username' => $username, 'phone_e164' => $phone,
                 'full_name_ar' => $data['full_name'], 'password' => Hash::make($data['password']),
+                'signup_type' => $data['account_type'] ?? null,
             ])->save();
         });
         $this->codes->send($email, 'register', $request->ip(), app()->getLocale());

@@ -292,6 +292,16 @@ paths:
       responses:
         '200': { description: Promoter details }
         '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/work/review-queue:
+    get:
+      tags: [work]
+      operationId: reviewQueue
+      summary: Submitted work waiting for the company's review, oldest first (tasks.view)
+      parameters:
+        - { name: organization, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'Assignments under review with task title, promoter name and photo count' }
+        '403': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       tags: [me]

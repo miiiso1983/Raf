@@ -18,6 +18,6 @@ async function done() {
       <OtpLogin @authenticated="done" />
       <button type="button" class="rg-btn rg-btn-secondary" @click="usePhone = false">{{ t('auth.pw_use_password') }}</button>
     </div>
-    <PasswordAuth v-else @authenticated="done" @phone="usePhone = true" />
+    <PasswordAuth v-else account-type="company" @authenticated="done" @phone="usePhone = true" />
   </AuthLayout>
 </template>

@@ -5,7 +5,7 @@ import { post, ApiError } from '../api'
 import { t } from '../i18n'
 import { deviceUid, setToken } from '../session'
 
-const props = withDefaults(defineProps<{ allowRegister?: boolean; allowPhone?: boolean }>(), { allowRegister: true, allowPhone: true })
+const props = withDefaults(defineProps<{ allowRegister?: boolean; allowPhone?: boolean; accountType?: 'company' | 'promoter' }>(), { allowRegister: true, allowPhone: true, accountType: undefined })
 const emit = defineEmits<{ authenticated: []; phone: [] }>()
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset'
@@ -55,7 +55,7 @@ const login = () => run(async () => {
 })
 const register = () => run(async () => {
   const { full_name, username, email, phone, password, password_confirmation } = f.value
-  const r = await post<{ email: string }>('/auth/register', { full_name, username, email, phone, password, password_confirmation })
+  const r = await post<{ email: string }>('/auth/register', { full_name, username, email, phone, password, password_confirmation, account_type: props.accountType })
   f.value.email = r.email
   go('verify')
   notice.value = t('auth.pw_code_sent', { email: r.email })

@@ -58,6 +58,10 @@ class WorkReviewTest extends TestCase
         $ok->assertJsonPath('review_status', 'under_review')->assertJsonPath('alerts.0.key', 'shelf_empty');
         $this->assertSame(1, DB::table('form_alerts')->count());
         $this->assertSame(1, DB::table('user_notifications')->where('type', 'work.submitted')->count());
+
+        // The company's review queue (mobile company view) lists it with its photo count.
+        $q = $this->as($c['token'], 'org:'.$c['org'])->getJson("/api/v1/organizations/{$c['org']}/work/review-queue")->assertOk();
+        $q->assertJsonCount(1, 'data')->assertJsonPath('data.0.assignment_id', $c['assignment'])->assertJsonPath('data.0.task_id', $c['task'])->assertJsonPath('data.0.photos', 2);
         $this->submit($c, $this->merchandisingAnswers())->assertStatus(409);   // already submitted
 
         // A newer published version of the template never changes this booking (REQ-SOP-004).

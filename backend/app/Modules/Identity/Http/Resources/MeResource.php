@@ -39,6 +39,7 @@ class MeResource extends JsonResource
             'phone' => $u->phone_e164,
             'phone_verified' => (bool) $u->phone_verified_at,
             'username' => $u->username,
+            'account_type' => $u->signup_type,
             'email' => $u->email,
             'email_verified' => (bool) $u->email_verified_at,
             'has_password' => (bool) $u->password,

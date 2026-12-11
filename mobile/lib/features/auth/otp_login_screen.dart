@@ -32,6 +32,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
   final email = TextEditingController();
   final regPhone = TextEditingController();
   final emailCode = TextEditingController();
+  String accountType = 'promoter';
   String? notice;
   bool busy = false;
   String? error;
@@ -95,6 +96,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       'phone': regPhone.text.trim(),
       'password': password.text,
       'password_confirmation': password2.text,
+      'account_type': accountType,
     });
     email.text = '${res['email'] ?? email.text.trim()}';
     if (mounted) _go(_Mode.verify, note: tr(context, 'auth.pw_code_sent', {'email': email.text}));
@@ -157,6 +159,21 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         ];
       case _Mode.register:
         return [
+          Text(t('auth.account_type'), style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          SegmentedButton<String>(
+            key: const Key('account-type'),
+            segments: [
+              ButtonSegment(value: 'promoter', icon: const Icon(Icons.badge_outlined), label: Text(t('auth.type_promoter'))),
+              ButtonSegment(value: 'company', icon: const Icon(Icons.storefront_outlined), label: Text(t('auth.type_company'))),
+            ],
+            selected: {accountType},
+            onSelectionChanged: (v) => setState(() => accountType = v.first),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            child: Text(t(accountType == 'company' ? 'auth.type_company_hint' : 'auth.type_promoter_hint'), style: Theme.of(context).textTheme.bodySmall),
+          ),
           _field('full-name', fullName, t('auth.pw_full_name'), hints: const [AutofillHints.name], ltr: false),
           _field('username', username, t('auth.pw_username'), hints: const [AutofillHints.newUsername], helper: t('auth.pw_username_hint')),
           _field('email', email, t('auth.pw_email'), type: TextInputType.emailAddress, hints: const [AutofillHints.email]),

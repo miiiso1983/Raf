@@ -4,6 +4,7 @@ namespace Tests\Feature\Staging;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /** Admin directory: registered companies and promoters (owner request, 2026-12-11). */
@@ -15,6 +16,7 @@ class AdminDirectoryTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        Mail::fake();
     }
 
     public function test_companies_and_promoters_are_listed_searchable_and_permissioned(): void
@@ -28,6 +30,10 @@ class AdminDirectoryTest extends TestCase
             'transport_mode' => 'motorbike', 'experience_years' => 2, 'skills' => [], 'preferred_areas' => [['governorate_code' => 'BGD']],
         ])->assertSuccessful();
         [$bare] = $this->loginViaOtp('07701119911');
+        // Signed up as a company but has not created it yet: not a promoter.
+        $this->postJson('/api/v1/auth/register', ['full_name' => 'صاحب شركة', 'username' => 'boss_co', 'email' => 'boss@co.iq', 'phone' => '07701119922',
+            'password' => 'Secret123', 'password_confirmation' => 'Secret123', 'account_type' => 'company'])->assertStatus(202);
+        $this->assertDatabaseHas('users', ['username' => 'boss_co', 'signup_type' => 'company']);
         [$staff, $admin] = $this->platformStaff('super_admin');
         [, $marketing] = $this->platformStaff('platform_marketing_manager');
 

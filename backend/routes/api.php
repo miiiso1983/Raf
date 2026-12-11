@@ -128,6 +128,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/calendar', [TaskController::class, 'calendar']);
 
             // Field operations — requester side (Phase 3)
+            Route::get('/work/review-queue', [RequesterWorkController::class, 'reviewQueue']);
             Route::get('/tasks/{task}/check-in-qr', [RequesterWorkController::class, 'qr']);
             Route::get('/tasks/{task}/assignments/{assignment}', [RequesterWorkController::class, 'show']);
             Route::post('/tasks/{task}/assignments/{assignment}/site-approval', [RequesterWorkController::class, 'siteApprove']);

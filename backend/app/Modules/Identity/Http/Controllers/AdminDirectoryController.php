@@ -132,6 +132,8 @@ class AdminDirectoryController
         return User::query()
             ->whereNotIn('status', ['anonymized'])
             ->whereDoesntHave('platformRoles')
+            // Someone who signed up as a company but has not created it yet is not a promoter.
+            ->where(fn ($q) => $q->whereNull('signup_type')->orWhere('signup_type', '!=', 'company')->orHas('workerProfile'))
             ->where(fn ($q) => $q->has('workerProfile')->orWhereNotExists(fn ($m) => $m->select(DB::raw(1))->from('organization_memberships')->whereColumn('organization_memberships.user_id', 'users.id')));
     }
 

@@ -90,6 +90,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('to-register')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('شركة'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('full-name')), 'مصطفى');
     await tester.enterText(find.byKey(const Key('username')), 'mustafa');
     await tester.enterText(find.byKey(const Key('email')), 'A@b.iq');
@@ -101,6 +103,7 @@ void main() {
     await tester.tap(find.byKey(const Key('create')));
     await tester.pumpAndSettle();
     expect(bodies['/api/v1/auth/register']?['username'], 'mustafa');
+    expect(bodies['/api/v1/auth/register']?['account_type'], 'company');
     expect(find.byKey(const Key('email-code')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('to-login')));
@@ -193,25 +196,47 @@ void main() {
     expect(api.locale, 'en');
   });
 
-  testWidgets('organization context shows company home with web hint', (tester) async {
+  testWidgets('company view: numbers, tasks, a promoter\'s photos, approve (owner request)', (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final posted = <String, Object?>{};
+    var reviewStatus = 'under_review';
+    const base = '/api/v1/organizations/01ABC';
     final api = ApiClient(
       baseUrl: 'http://x/api/v1',
-      client: MockClient(
-        (r) async => json(
-          me(
-            contexts: [
-              {
-                'key': 'org:01ABC',
-                'type': 'organization',
-                'organization_id': '01ABC',
-                'name': {'ar': 'الرافدين', 'en': 'Rafidain'},
-                'verification_status': 'verified',
-                'permissions': ['tasks.view'],
-              },
-            ],
-          ),
-        ),
-      ),
+      client: MockClient((r) async {
+        if (r.method == 'POST') posted[r.url.path] = jsonDecode(r.body);
+        if (r.url.path == '$base/tasks/T1/assignments/A1/approve') reviewStatus = 'approved';
+        return switch (r.url.path) {
+          '/api/v1/me' => json(me(contexts: [
+              {'key': 'org:01ABC', 'type': 'organization', 'organization_id': '01ABC', 'name': {'ar': 'الرافدين', 'en': 'Rafidain'}, 'verification_status': 'verified', 'permissions': ['tasks.view', 'work.review']},
+            ])),
+          '$base/reports/kpis' => json({'kpis': {'slots_posted': 4, 'slots_completed': 3, 'fill_rate': 75, 'active_workers': 2, 'gross_merchandise_value_iqd': 75000}}),
+          '$base/tasks' => json({'data': [
+              {'id': 'T1', 'title': 'ترتيب رفوف الكرادة', 'starts_at': '2026-12-11T06:00:00Z', 'ends_at': '2026-12-11T09:00:00Z', 'booked_count': 1, 'required_workers': 1, 'pay_per_worker_iqd': 25000, 'posting_status': 'filled'},
+            ]}),
+          '$base/work/review-queue' => json({'data': reviewStatus == 'under_review' ? [{'assignment_id': 'A1', 'task_id': 'T1', 'title': 'ترتيب رفوف الكرادة', 'worker': 'حيدر الساعدي', 'photos': 2}] : []}),
+          '$base/tasks/T1' => json({
+              'id': 'T1', 'title': 'ترتيب رفوف الكرادة', 'starts_at': '2026-12-11T06:00:00Z', 'ends_at': '2026-12-11T09:00:00Z', 'booked_count': 1, 'required_workers': 1,
+              'pay_per_worker_iqd': 25000, 'posting_status': 'filled', 'address': null, 'description': null,
+              'assignments': [{'id': 'A1', 'execution_status': 'submitted', 'review_status': reviewStatus, 'worker': {'name': 'حيدر الساعدي'}}],
+            }),
+          '$base/tasks/T1/assignments/A1' => json({
+              'id': 'A1', 'task': {'title': 'ترتيب رفوف الكرادة'}, 'execution_status': 'submitted', 'review_status': reviewStatus, 'review_version': 3,
+              'worker': {'name': 'حيدر الساعدي'}, 'timeline': {'arrived_at': '2026-12-11T06:01:00Z', 'work_started_at': '2026-12-11T06:02:00Z', 'submitted_at': '2026-12-11T08:00:00Z'},
+              'attendance': [{'within_geofence': true, 'distance_m': 12}], 'alerts': [{'message': {'ar': 'الرف فارغ', 'en': 'Shelf is empty'}}],
+              'evidence': [
+                {'id': 'E1', 'category': 'before', 'url': 'http://x/e1'},
+                {'id': 'E2', 'category': 'after', 'url': 'http://x/e2'},
+              ],
+              'sop': {'sections': [{'fields': [{'key': 'facings', 'type': 'number', 'label': {'ar': 'عدد الواجهات', 'en': 'Facings'}}]}]},
+              'answers': {'facings': 18},
+            }),
+          '$base/tasks/T1/assignments/A1/approve' => json({'review_status': 'approved'}),
+          _ => json({}, 404),
+        };
+      }),
     );
     final store = MemoryTokenStore();
     await store.write('token', 'tok');
@@ -219,9 +244,29 @@ void main() {
     await session.restore();
     await tester.pumpWidget(RafGoApp(session: session));
     await tester.pumpAndSettle();
+
     expect(find.text('الرافدين'), findsOneWidget);
-    expect(find.text('موثّق'), findsOneWidget);
     expect(api.context, 'org:01ABC');
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('1'), findsWidgets, reason: 'one piece of work waits for review');
+
+    await tester.tap(find.byKey(const Key('tab-tasks')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('task-T1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('assignment-A1')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('photo-E1')), findsOneWidget);
+    expect(find.byKey(const Key('photo-E2')), findsOneWidget);
+    expect(find.text('الرف فارغ'), findsOneWidget);
+    expect(find.text('18'), findsOneWidget);
+    expect(find.textContaining('داخل الموقع'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('approve')));
+    await tester.pumpAndSettle();
+    expect((posted['$base/tasks/T1/assignments/A1/approve'] as Map)['review_version'], 3);
+    expect(find.byKey(const Key('approve')), findsNothing);
   });
 
   testWidgets('worker books from the feed: terms shown, terms hash and Idempotency-Key sent', (tester) async {
