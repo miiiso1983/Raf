@@ -119,6 +119,8 @@ jobs:
             printf 'RAFGO_INFOBIP_WA_TEMPLATE=%s\n' "$INFOBIP_WA_TEMPLATE"
             printf 'RAFGO_INFOBIP_WA_LANGUAGE=%s\n' "$INFOBIP_WA_LANGUAGE"
             # E-mail codes (ADR-060): SMTP is switched on only when host, user and password are all set.
+            # Gmail shows app passwords in groups of four; the spaces (sometimes non-breaking) are not part of it.
+            [ "$MAIL_HOST" = smtp.gmail.com ] && MAIL_PASSWORD=$(printf '%s' "$MAIL_PASSWORD" | sed 's/\xc2\xa0//g; s/[[:space:]]//g')
             if [ -n "$MAIL_HOST" ] && [ -n "$MAIL_USERNAME" ] && [ -n "$MAIL_PASSWORD" ]; then
               printf 'MAIL_MAILER=smtp\n'
               printf 'MAIL_HOST=%s\n' "$MAIL_HOST"
