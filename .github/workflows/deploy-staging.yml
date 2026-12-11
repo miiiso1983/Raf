@@ -78,7 +78,7 @@ jobs:
             exit 1
           fi
           echo "Key OK. Its public half (must be in Cloudways → Master Credentials → SSH public keys):"; ssh-keygen -lf /tmp/derived.pub
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          for i in 1 2 3 4 5; do ssh-keyscan -T 10 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null \&\& break; sleep 5; done; grep -q . ~/.ssh/known_hosts || { echo "Server did not answer on SSH (port 22)"; exit 1; }
       - name: Upload and deploy
         env:
           HOST: ${{ secrets.CW_SSH_HOST }}

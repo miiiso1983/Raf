@@ -31,7 +31,7 @@ jobs:
           case "$k" in *"-----BEGIN OPENSSH PRIVATE KEY-----"*) ;; *) k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s' "$k") ;; esac
           case "$k" in *"-----END OPENSSH PRIVATE KEY-----"*) ;; *) k=$(printf -- '%s\n-----END OPENSSH PRIVATE KEY-----' "$k") ;; esac
           printf '%s\n' "$k" | sed '/^[[:space:]]*$/d' > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          for i in 1 2 3 4 5; do ssh-keyscan -T 10 -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null \&\& break; sleep 5; done; grep -q . ~/.ssh/known_hosts || { echo "Server did not answer on SSH (port 22)"; exit 1; }
       - name: Run
         env:
           HOST: ${{ secrets.CW_SSH_HOST }}
