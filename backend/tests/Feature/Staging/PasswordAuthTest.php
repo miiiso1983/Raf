@@ -116,4 +116,11 @@ class PasswordAuthTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/me/credentials', ['current_password' => 'Secret123', 'password' => 'Other1234', 'password_confirmation' => 'Other1234'] + $body)
             ->assertOk()->assertJsonPath('status', 'saved');
     }
+
+    public function test_mail_failure_answers_503_and_drops_the_code(): void
+    {
+        Mail::shouldReceive('raw')->andThrow(new \RuntimeException('smtp down'));
+        $this->register()->assertStatus(503)->assertJsonPath('code', 'auth.email_unavailable');
+        $this->assertSame(0, DB::table('email_codes')->count());
+    }
 }

@@ -49,8 +49,14 @@ class EmailCodeService
             Mail::raw(trans("mail.code_{$purpose}_body", ['code' => $code, 'minutes' => max(1, intdiv($ttl, 60))], $loc),
                 fn (Message $m) => $m->to($email)->subject(trans("mail.code_{$purpose}_subject", [], $loc)));
         } catch (\Throwable $e) {
-            DB::table('email_codes')->where('id', $id)->delete();
             report($e);
+            // Staging and local only: keep the code usable through the server log while the mail account is being fixed.
+            if (App::environment('staging', 'local')) {
+                Log::channel('single')->warning('[DEV EMAIL CODE] '.$email.' → '.$code.' (mail failed)');
+
+                return;
+            }
+            DB::table('email_codes')->where('id', $id)->delete();
             throw DomainError::make('auth.email_unavailable', 503);
         }
     }
