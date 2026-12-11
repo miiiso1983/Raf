@@ -7,7 +7,12 @@ const { t } = useI18n()
 const router = useRouter()
 const usePhone = ref(false)
 async function done() {
-  await loadMe()
+  const me = await loadMe()
+  // ADR-065: one sign-in page for both portals. Platform staff continue to the admin panel (two-step code there).
+  if (me.is_platform_staff && import.meta.env.BASE_URL === '/app/') {
+    window.location.assign('/admin/login')
+    return
+  }
   router.push({ name: 'contexts' })
 }
 </script>

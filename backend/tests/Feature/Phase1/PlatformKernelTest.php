@@ -127,6 +127,20 @@ class PlatformKernelTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'platform.staff_revoked']);
     }
 
+    public function test_operator_sets_a_confirmed_sign_in_email(): void
+    {
+        [$user] = $this->loginViaOtp();
+        [$other] = $this->loginViaOtp('07709998877');
+        $other->forceFill(['email' => 'taken@example.com'])->save();
+        $this->artisan('rafgo:user:set-email', ['phone' => '07000000000', 'email' => 'a@b.iq'])->assertFailed();
+        $this->artisan('rafgo:user:set-email', ['phone' => $user->phone_e164, 'email' => 'not-an-email'])->assertFailed();
+        $this->artisan('rafgo:user:set-email', ['phone' => $user->phone_e164, 'email' => 'Taken@Example.com'])->assertFailed();
+        $this->artisan('rafgo:user:set-email', ['phone' => $user->phone_e164, 'email' => 'Owner@iCloud.com'])->assertSuccessful();
+        $this->assertSame('owner@icloud.com', $user->fresh()->email);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->assertDatabaseHas('audit_events', ['action' => 'user.email_set_by_operator']);
+    }
+
     public function test_reference_data_endpoints_are_public(): void
     {
         $this->getJson('/api/v1/meta/governorates')->assertOk()->assertJsonCount(19, 'data')->assertJsonPath('data.0.code', 'BGD');

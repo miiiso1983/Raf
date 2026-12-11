@@ -3,6 +3,7 @@
 #   logs         recent API errors (status >= 400) and application errors, codes and secrets masked.
 #   mail-test    sends one test e-mail to the sending account itself (MAIL_FROM_ADDRESS) and prints the SMTP answer.
 #   grant-admin  makes a phone number a platform super admin. The person must have signed in once first.
+#   set-email    sets the confirmed sign-in e-mail of the account with that phone (ADR-065).
 name: Staging tools
 
 on:
@@ -11,10 +12,14 @@ on:
       action:
         description: What to do
         type: choice
-        options: [otp, grant-admin, logs, probe, mail-test]
+        options: [otp, grant-admin, set-email, logs, probe, mail-test]
         default: otp
       phone:
         description: Iraqi mobile number, digits only (for grant-admin)
+        required: false
+        default: ''
+      email:
+        description: Sign-in e-mail (for set-email)
         required: false
         default: ''
       org:
@@ -51,6 +56,7 @@ jobs:
           APP: ${{ vars.CW_APP }}
           ACTION: ${{ inputs.action }}
           PHONE: ${{ inputs.phone }}
+          EMAIL: ${{ inputs.email }}
           ORG: ${{ inputs.org }}
           PROBE_PATH: ${{ inputs.path }}
         run: |
@@ -66,6 +72,10 @@ jobs:
             grant-admin)
               [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:staff:grant '$PHONE' super_admin" ;;
+            set-email)
+              [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
+              [[ "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "bad e-mail"; exit 1; }
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:user:set-email '$PHONE' '$EMAIL'" ;;
             probe)
               [[ "$ORG" =~ ^[0-9A-Z]{26}$ ]] && [[ "$PROBE_PATH" =~ ^/api/v1/[A-Za-z0-9/{}_.-]*$ ]] || { echo "bad org or path"; exit 1; }
               scp -i ~/.ssh/id_cw infra/cloudways/probe.php "$USER@$HOST:applications/$APP/private_html/probe.php"
