@@ -98,7 +98,7 @@ jobs:
         run: |
           APP_URL=${APP_URL%/}
           for p in /up /app/ /admin/ /public/up /index.php; do
-            printf '%-12s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$APP_URL$p")"
+            printf '%-12s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$APP_URL$p?nc=$RANDOM")"
           done
-          echo "--- headers of /up"; curl -sI "$APP_URL/up" | head -15
-          for p in /up /app/ /admin/; do curl -fsS -o /dev/null "$APP_URL$p"; done
+          echo "--- headers of /up"; curl -sI "$APP_URL/up?nc=$RANDOM" | head -15
+          for p in /up /app/ /admin/; do curl -fsS -o /dev/null "$APP_URL$p?nc=$RANDOM"; done
