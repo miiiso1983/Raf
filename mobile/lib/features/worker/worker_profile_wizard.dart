@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../core/api_client.dart';
+import '../../core/outbox.dart';
 import '../../l10n/strings.dart';
 
 /// Three-step work profile (REQ-WRK-001..004). Saving an identity change sends a verified profile back to review (server rule).
@@ -18,6 +19,10 @@ class _WorkerProfileWizardState extends State<WorkerProfileWizard> {
   final experience = TextEditingController(text: '0');
   final lat = TextEditingController();
   final lng = TextEditingController();
+  bool locating = false;
+  bool manualLocation = false;
+  int? accuracyM;
+  String? locationError;
   DateTime? birthDate;
   String? gender;
   String transport = 'none';
@@ -100,6 +105,33 @@ class _WorkerProfileWizardState extends State<WorkerProfileWizard> {
   }
 
   String? _required(String? v) => (v == null || v.trim().isEmpty) ? '—' : null;
+  bool get _hasLocation => _coord(lat.text, 29, 38) == null && _coord(lng.text, 38, 49) == null;
+
+  /// One tap fills the home location from the phone's GPS (owner request); manual entry stays as a fallback.
+  Future<void> _locate() async {
+    setState(() {
+      locating = true;
+      locationError = null;
+    });
+    try {
+      final f = await GeolocatorLocation().current();
+      if (!mounted) return;
+      if (f.lat < 29 || f.lat > 38 || f.lng < 38 || f.lng > 49) {
+        setState(() => locationError = tr(context, 'wiz.location_outside'));
+        return;
+      }
+      setState(() {
+        lat.text = f.lat.toStringAsFixed(6);
+        lng.text = f.lng.toStringAsFixed(6);
+        accuracyM = f.accuracyM;
+      });
+    } catch (_) {
+      if (mounted) setState(() => locationError = tr(context, 'wiz.location_failed'));
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
+  }
+
   String? _coord(String? v, double min, double max) {
     final d = double.tryParse(v ?? '');
     return (d == null || d < min || d > max) ? '$min – $max' : null;
@@ -214,11 +246,42 @@ class _WorkerProfileWizardState extends State<WorkerProfileWizard> {
                 const SizedBox(height: 12),
                 Text(tr(context, 'wiz.home_location')),
                 Text(tr(context, 'wiz.home_location_hint'), style: Theme.of(context).textTheme.bodySmall),
-                Row(children: [
-                  Expanded(child: TextFormField(key: const Key('lat'), controller: lat, textDirection: TextDirection.ltr, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr(context, 'wiz.lat')), validator: (v) => _coord(v, 29, 38))),
-                  const SizedBox(width: 8),
-                  Expanded(child: TextFormField(key: const Key('lng'), controller: lng, textDirection: TextDirection.ltr, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr(context, 'wiz.lng')), validator: (v) => _coord(v, 38, 49))),
-                ]),
+                const SizedBox(height: 8),
+                FormField<bool>(
+                  key: const Key('home-location'),
+                  validator: (_) => _hasLocation ? null : tr(context, 'wiz.location_required'),
+                  builder: (field) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (_hasLocation)
+                      Row(children: [
+                        Icon(Icons.check_circle, color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(accuracyM == null ? tr(context, 'wiz.location_set') : tr(context, 'wiz.location_set_acc', {'m': '$accuracyM'}))),
+                      ]),
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      key: const Key('locate'),
+                      onPressed: locating ? null : () async {
+                        await _locate();
+                        field.didChange(_hasLocation);
+                      },
+                      icon: locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
+                      label: Text(tr(context, _hasLocation ? 'wiz.locate_again' : 'wiz.locate')),
+                    ),
+                    if (locationError != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(locationError!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                    if (field.hasError) Padding(padding: const EdgeInsets.only(top: 6), child: Text(field.errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+                    TextButton(
+                      key: const Key('manual-location'),
+                      onPressed: () => setState(() => manualLocation = !manualLocation),
+                      child: Text(tr(context, 'wiz.location_manual')),
+                    ),
+                    if (manualLocation)
+                      Row(children: [
+                        Expanded(child: TextFormField(key: const Key('lat'), controller: lat, textDirection: TextDirection.ltr, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr(context, 'wiz.lat')), validator: (v) => _coord(v, 29, 38), onChanged: (_) => setState(() => accuracyM = null))),
+                        const SizedBox(width: 8),
+                        Expanded(child: TextFormField(key: const Key('lng'), controller: lng, textDirection: TextDirection.ltr, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr(context, 'wiz.lng')), validator: (v) => _coord(v, 38, 49), onChanged: (_) => setState(() => accuracyM = null))),
+                      ]),
+                  ]),
+                ),
                 if (error != null && error!.errors.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!.message, style: TextStyle(color: Theme.of(context).colorScheme.error))),
               ]),
             ),
