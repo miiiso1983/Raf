@@ -24,8 +24,16 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>RafGo uses the camera for your ID verification, task evidence photos and QR check-in. / يستخدم رف كو الكاميرا لتوثيق هويتك وتصوير أدلة العمل وتسجيل الحضور برمز QR.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>RafGo checks that you are at the task location when you check in. / يتحقق رف كو من وجودك في موقع المهمة عند تسجيل الحضور.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>RafGo lets you attach documents to verification and disputes. / يتيح لك رف كو إرفاق مستندات للتوثيق والنزاعات.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -49,6 +57,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -65,18 +77,6 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>RafGo uses the camera for your ID verification, task evidence photos and QR check-in. / يستخدم رف غو الكاميرا لتوثيق هويتك وتصوير أدلة العمل وتسجيل الحضور برمز QR.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>RafGo checks that you are at the task location when you check in. / يتحقق رف غو من وجودك في موقع المهمة عند تسجيل الحضور.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>RafGo lets you attach documents to verification and disputes. / يتيح لك رف غو إرفاق مستندات للتوثيق والنزاعات.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>RafGo lets you pick an ID photo for verification. / يتيح لك رف غو اختيار صورة الهوية للتوثيق.</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
 	</array>
 </dict>
 </plist>

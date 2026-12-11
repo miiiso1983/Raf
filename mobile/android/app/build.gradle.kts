@@ -49,6 +49,11 @@ android {
         }
     }
 
+    // Plugin lint crashes in lintVitalAnalyzeRelease on recent AGP; the app is linted by `flutter analyze` instead.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             signingConfig = if (keyProperties.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")

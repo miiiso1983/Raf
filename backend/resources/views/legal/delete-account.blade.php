@@ -16,10 +16,10 @@
 </style>
 </head>
 <body>
-<header><h1>Raf<span>Go</span> · رف غو</h1></header>
+<header><h1>Raf<span>Go</span> · رف كو</h1></header>
 <main>
 <section>
-<h2>حذف حسابك في رف غو</h2>
+<h2>حذف حسابك في رف كو</h2>
 <ol>
   <li>أرسل بريداً إلى <a href="mailto:{{ $email }}?subject=Delete%20my%20RafGo%20account">{{ $email }}</a> بعنوان «حذف حسابي».</li>
   <li>اكتب رقم الهاتف المسجّل في الحساب.</li>
