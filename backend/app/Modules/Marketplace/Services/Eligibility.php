@@ -5,6 +5,7 @@ namespace App\Modules\Marketplace\Services;
 use App\Modules\Academy\Services\Academy;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Settings\Services\Settings;
+use App\Modules\Shared\Support\Memo;
 use App\Modules\Workers\Models\WorkerProfile;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,7 @@ class Eligibility
             return 'not_accepting';
         }
         // Temporary restriction from a risk case a person confirmed (BR-RSK-02); never from a signal alone.
-        $restricted = DB::table('users')->where('id', $worker->user_id)->value('restricted_until');
+        $restricted = Memo::get()->remember("user.restricted.{$worker->user_id}", fn () => DB::table('users')->where('id', $worker->user_id)->value('restricted_until'));
         if ($restricted && now()->lessThan($restricted)) {
             return 'account_restricted';
         }
@@ -34,8 +35,7 @@ class Eligibility
         }
         $required = $task->required_skills ?? [];
         if ($required) {
-            $has = DB::table('worker_skills as ws')->join('skills as s', 's.id', '=', 'ws.skill_id')
-                ->where('ws.worker_profile_id', $worker->id)->whereIn('s.key', $required)->count();
+            $has = count(array_intersect($required, self::workerSkills($worker->id)));
             if ($has < count($required)) {
                 return 'skills_missing';
             }
@@ -56,12 +56,19 @@ class Eligibility
         if ($task->exists && app(Academy::class)->missingFor($task->id, $worker->id)) {
             return 'training_required';
         }
-        $orgMember = DB::table('organization_memberships')->where(['organization_id' => $task->organization_id, 'user_id' => $worker->user_id, 'status' => 'active'])->exists();
+        $orgMember = Memo::get()->remember("member.{$task->organization_id}.{$worker->user_id}", fn () => DB::table('organization_memberships')->where(['organization_id' => $task->organization_id, 'user_id' => $worker->user_id, 'status' => 'active'])->exists());
         if ($orgMember) {
             return 'conflict_of_interest';   // REQ-TEN-006: members cannot work their own organization's tasks
         }
 
         return null;
+    }
+
+    /** The worker's skill keys, read once per request. */
+    public static function workerSkills(int $workerId): array
+    {
+        return Memo::get()->remember("worker.skills.$workerId", fn () => DB::table('worker_skills as ws')->join('skills as s', 's.id', '=', 'ws.skill_id')
+            ->where('ws.worker_profile_id', $workerId)->pluck('s.key')->all());
     }
 
     /** Straight-line distance between the worker's private home point and the task (never exposed exactly). */

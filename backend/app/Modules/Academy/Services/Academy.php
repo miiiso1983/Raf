@@ -7,6 +7,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Notifications\Services\Notifier;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Memo;
 use App\Modules\Trust\Services\Levels;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -198,19 +199,35 @@ class Academy
     }
 
     /** Courses a task requires that the worker has not passed (REQ-ACD-002); orientation when required (BR-ACC-05). */
+    /** Loads the required courses of many tasks in one query (feeds and lists call missingFor per task). */
+    public static function preloadRequired(array $taskIds): void
+    {
+        $memo = Memo::get();
+        $map = DB::table('task_required_courses')->whereIn('task_id', $taskIds)->get(['task_id', 'course_id'])->groupBy('task_id');
+        foreach ($taskIds as $id) {
+            $memo->put("task.required_courses.$id", $map->get($id)?->pluck('course_id')->map(fn ($v) => (int) $v)->all() ?? []);
+        }
+    }
+
     public function missingFor(int $taskId, int $workerId, ?int $orgId = null): array
     {
-        $required = DB::table('task_required_courses as r')->join('courses as c', 'c.id', '=', 'r.course_id')->where('r.task_id', $taskId)->pluck('c.id')->all();
+        $memo = Memo::get();
+        $required = $memo->remember("task.required_courses.$taskId", fn () => DB::table('task_required_courses as r')->join('courses as c', 'c.id', '=', 'r.course_id')->where('r.task_id', $taskId)->pluck('c.id')->all());
         if ($this->settings->get('academy.orientation_required')) {
-            $orientation = DB::table('courses')->where(['kind' => 'orientation', 'status' => 'published'])->pluck('id')->all();
+            $orientation = $memo->remember('academy.orientation_ids', fn () => DB::table('courses')->where(['kind' => 'orientation', 'status' => 'published'])->pluck('id')->all());
             $required = array_merge($required, $orientation);
         }
         if (! $required) {
             return [];
         }
-        $passed = DB::table('certificates')->where('worker_profile_id', $workerId)->whereNull('revoked_at')->pluck('course_id')->all();
+        $passed = $memo->remember("worker.passed_courses.$workerId", fn () => DB::table('certificates')->where('worker_profile_id', $workerId)->whereNull('revoked_at')->pluck('course_id')->all());
 
-        return DB::table('courses')->whereIn('id', array_diff(array_unique($required), $passed))->get(['ulid', 'title', 'kind'])
+        $missing = array_diff(array_unique($required), $passed);
+        if (! $missing) {
+            return [];
+        }
+
+        return DB::table('courses')->whereIn('id', $missing)->get(['ulid', 'title', 'kind'])
             ->map(fn ($c) => ['id' => $c->ulid, 'title' => json_decode($c->title, true), 'kind' => $c->kind])->values()->all();
     }
 

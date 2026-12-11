@@ -4,6 +4,7 @@ namespace App\Modules\Settings\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Shared\Support\DomainError;
+use App\Modules\Shared\Support\Memo;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +22,7 @@ class Settings
     public function get(string $key, ?int $organizationId = null): mixed
     {
         if ($organizationId) {
-            $override = DB::table('organization_settings')->where(['organization_id' => $organizationId, 'key' => $key])->value('value');
+            $override = Memo::get()->remember("settings.org.$organizationId.$key", fn () => DB::table('organization_settings')->where(['organization_id' => $organizationId, 'key' => $key])->value('value'));
             if ($override !== null && ($this->all()[$key]['allows_org_override'] ?? false)) {
                 return json_decode($override, true);
             }
@@ -42,7 +43,7 @@ class Settings
     /** @return array<string, array{value: mixed, status: string, allows_org_override: bool}> */
     public function all(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, function () {
+        return Memo::get()->remember('settings.all', fn () => Cache::rememberForever(self::CACHE_KEY, function () {
             return DB::table('settings')->get()->mapWithKeys(fn ($s) => [$s->key => [
                 'value' => json_decode($s->value, true),
                 'status' => $s->status,
@@ -50,7 +51,7 @@ class Settings
                 'is_financial' => (bool) $s->is_financial,
                 'version' => $s->version,
             ]])->all();
-        });
+        }));
     }
 
     /**
@@ -105,6 +106,7 @@ class Settings
     public function flush(): void
     {
         Cache::forget(self::CACHE_KEY);
+        Memo::get()->forget('settings.');
     }
 
     private function assertType(string $type, mixed $value, string $key): void

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Shared\Http\Middleware;
 
+use App\Modules\Shared\Support\Memo;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -13,6 +14,7 @@ class RequestContext
 {
     public function handle(Request $request, Closure $next): Response
     {
+        app()->forgetInstance(Memo::class);   // a fresh per-request memo, also when one process serves many requests
         $requestId = $request->headers->get('X-Request-Id');
         if (! $requestId || ! preg_match('/^[A-Za-z0-9-]{8,64}$/', $requestId)) {
             $requestId = (string) Str::ulid();

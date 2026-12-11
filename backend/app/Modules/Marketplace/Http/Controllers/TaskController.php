@@ -55,7 +55,10 @@ class TaskController
             $q->where('campaign_id', DB::table('campaigns')->where('ulid', $data['campaign_id'])->value('id') ?? 0);
         }
 
-        return response()->json(['data' => $q->limit($data['limit'] ?? 100)->get()->map(fn ($t) => TaskPresenter::card($t) + ['booked_count' => $t->booked_count])]);
+        $tasks = $q->limit($data['limit'] ?? 100)->get();
+        TaskPresenter::preload($tasks);
+
+        return response()->json(['data' => $tasks->map(fn ($t) => TaskPresenter::card($t) + ['booked_count' => $t->booked_count])]);
     }
 
     public function store(Request $request, Organization $organization): JsonResponse

@@ -55,7 +55,9 @@ class WorkerMarketController
             $q->having('distance_m', '<=', $radius);
         }
         $items = [];
-        foreach ($q->orderBy('starts_at')->limit(200)->get() as $task) {
+        $tasks = $q->orderBy('starts_at')->limit(200)->get();
+        TaskPresenter::preload($tasks);
+        foreach ($tasks as $task) {
             $reason = $this->eligibility->reason($task, $worker);
             $score = $this->scorer->score($task, $worker, (int) $task->distance_m)['score'];
             $items[] = TaskPresenter::card($task, (int) $task->distance_m) + ['match_score' => $score, 'eligible' => $reason === null, 'ineligible_reason' => $reason];

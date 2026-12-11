@@ -2,7 +2,9 @@
 
 namespace App\Modules\Marketplace\Support;
 
+use App\Modules\Academy\Services\Academy;
 use App\Modules\Marketplace\Models\Task;
+use App\Modules\Shared\Support\Memo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -11,29 +13,44 @@ use Illuminate\Support\Facades\DB;
  */
 class TaskPresenter
 {
+    /** Loads open-slot counts and required courses for many tasks at once, before calling card() in a loop. */
+    public static function preload(iterable $tasks): void
+    {
+        $ids = collect($tasks)->pluck('id')->all();
+        if (! $ids) {
+            return;
+        }
+        $open = DB::table('task_slots')->whereIn('task_id', $ids)->where('execution_status', 'open')->groupBy('task_id')->selectRaw('task_id, COUNT(*) n')->pluck('n', 'task_id');
+        foreach ($ids as $id) {
+            Memo::get()->put("task.open_slots.$id", (int) ($open[$id] ?? 0));
+        }
+        Academy::preloadRequired($ids);
+    }
+
     public static function card(Task $task, ?int $distanceM = null): array
     {
         $point = isset($task->lat) ? ['lat' => (float) $task->lat, 'lng' => (float) $task->lng] : $task->point();
-        $org = DB::table('organizations')->where('id', $task->organization_id)->first(['trade_name', 'verification_status']);
+        $memo = Memo::get();
+        $org = $memo->remember("org.card.{$task->organization_id}", fn () => DB::table('organizations')->where('id', $task->organization_id)->first(['trade_name', 'verification_status']));
         $retail = $task->retail_location_id ? DB::table('retail_locations')->where('id', $task->retail_location_id)->first(['ulid', 'retail_code', 'name']) : null;
 
         return [
             'id' => $task->ulid,
             'type' => $task->type,
             'title' => $task->title,
-            'service_type' => DB::table('service_types')->where('id', $task->service_type_id)->value('key'),
+            'service_type' => $memo->remember("service_type.key.{$task->service_type_id}", fn () => DB::table('service_types')->where('id', $task->service_type_id)->value('key')),
             'is_urgent' => (bool) $task->is_urgent,
             'organization' => ['name' => json_decode($org->trade_name, true), 'verified' => $org->verification_status === 'verified'],
             'retail_location' => $retail ? ['id' => $retail->ulid, 'retail_code' => $retail->retail_code, 'name' => json_decode($retail->name, true)] : null,
             'location' => ['lat' => round($point['lat'], 6), 'lng' => round($point['lng'], 6)],
             'address' => $task->address,
-            'governorate_code' => DB::table('governorates')->where('id', $task->governorate_id)->value('code'),
+            'governorate_code' => $memo->remember("governorate.code.{$task->governorate_id}", fn () => DB::table('governorates')->where('id', $task->governorate_id)->value('code')),
             'starts_at' => $task->starts_at->toIso8601String(),
             'ends_at' => $task->ends_at->toIso8601String(),
             'duration_min' => $task->durationMinutes(),
             'pay_per_worker_iqd' => (int) $task->pay_per_worker_iqd,
             'required_workers' => $task->required_workers,
-            'open_slots' => (int) DB::table('task_slots')->where(['task_id' => $task->id, 'execution_status' => 'open'])->count(),
+            'open_slots' => (int) $memo->remember("task.open_slots.{$task->id}", fn () => DB::table('task_slots')->where(['task_id' => $task->id, 'execution_status' => 'open'])->count()),
             'assignment_method' => $task->assignment_method,
             'required_skills' => $task->required_skills ?? [],
             'min_experience_years' => $task->min_experience_years,

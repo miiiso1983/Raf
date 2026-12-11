@@ -6,6 +6,7 @@ use App\Modules\Identity\Services\Sms\LogSmsSender;
 use App\Modules\Identity\Services\Sms\SmsSender;
 use App\Modules\Notifications\Services\LogPushSender;
 use App\Modules\Notifications\Services\PushSender;
+use App\Modules\Shared\Support\Memo;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +23,7 @@ class ModulesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantContext::class);
+        $this->app->scoped(Memo::class);
         $this->app->bind(
             SmsSender::class,
             fn () => match (config('rafgo.sms.driver')) {

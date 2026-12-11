@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Settings\Services\Settings;
+use App\Modules\Shared\Support\Memo;
 use App\Modules\Workers\Models\WorkerProfile;
 use Illuminate\Support\Facades\DB;
 
@@ -54,15 +55,14 @@ class MatchScorer
         if (! $required) {
             return 1.0;
         }
-        $has = DB::table('worker_skills as ws')->join('skills as s', 's.id', '=', 'ws.skill_id')
-            ->where('ws.worker_profile_id', $worker->id)->whereIn('s.key', $required)->count();
+        $has = count(array_intersect($required, Eligibility::workerSkills($worker->id)));
 
         return $has / count($required);
     }
 
     private function availability(Task $task, WorkerProfile $worker): float
     {
-        $rows = DB::table('worker_availability')->where('worker_profile_id', $worker->id)->get();
+        $rows = Memo::get()->remember("worker.availability.{$worker->id}", fn () => DB::table('worker_availability')->where('worker_profile_id', $worker->id)->get());
         if ($rows->isEmpty()) {
             return 0.5;   // unknown
         }
