@@ -71,7 +71,9 @@ class AuthController
             if ($device && $device->token_id) {
                 $user->tokens()->where('id', $device->token_id)->delete(); // rotate token on re-login
             }
-            $newToken = $user->createToken($d['platform'].':'.substr($uidHash, 0, 12), ['app']);
+            // Web sessions are short (browser storage, ADR-056); app tokens last longer and rotate on every sign-in.
+            $expires = $d['platform'] === 'web' ? now()->addHours((int) config('rafgo.auth.web_token_hours')) : now()->addDays((int) config('rafgo.auth.app_token_days'));
+            $newToken = $user->createToken($d['platform'].':'.substr($uidHash, 0, 12), ['app'], $expires);
             $values = [
                 'platform' => $d['platform'], 'app_version' => $d['app_version'] ?? null, 'os_version' => $d['os_version'] ?? null,
                 'push_token' => $d['push_token'] ?? null, 'token_id' => $newToken->accessToken->id,

@@ -15,6 +15,13 @@ return [
         // Hash key for OTP codes; falls back to APP_KEY.
         'pepper' => env('RAFGO_OTP_PEPPER'),
     ],
+    // Access token lifetime: web sessions are short, app tokens rotate on each sign-in (ADR-056).
+    'auth' => [
+        'web_token_hours' => (int) env('RAFGO_WEB_TOKEN_HOURS', 12),
+        'app_token_days' => (int) env('RAFGO_APP_TOKEN_DAYS', 90),
+        'web_idle_minutes' => (int) env('RAFGO_WEB_IDLE_MINUTES', 480),
+        'admin_idle_minutes' => (int) env('RAFGO_ADMIN_IDLE_MINUTES', 15),
+    ],
     'hmac_key' => env('RAFGO_HMAC_KEY'), // for ID number hashes; falls back to APP_KEY
     // Live messaging (Pusher protocol, e.g. Laravel Reverb). Empty key/secret → apps poll; channel auth answers 503.
     'realtime' => [

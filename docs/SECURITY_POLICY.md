@@ -11,10 +11,10 @@ Until a public channel exists: report privately to the project owner. Do not ope
 | Area | Control |
 |---|---|
 | Primary login | Phone + OTP (6 digits, hashed, 5 min TTL, 5 attempts, 60 s resend, per-phone/IP/device rate limits, SMS pumping protection: country allow-list Iraq + velocity caps) |
-| Web | Optional password (Argon2id, breached-password check via k-anonymity **[PROPOSED]**), SPA cookies `Secure; HttpOnly; SameSite=Lax`, CSRF tokens |
+| Web | Optional password (Argon2id, breached-password check via k-anonymity **[PROPOSED]**). Now: bearer token in `sessionStorage`, 12 h lifetime, 8 h idle, strict CSP (ADR-056). Target once the domains exist (OD-14): SPA cookies `Secure; HttpOnly; SameSite=Lax`, CSRF tokens |
 | Mobile | Sanctum tokens stored in Keychain/Keystore; per-device; rotate on refresh; revoke on logout/phone change |
 | MFA | TOTP mandatory for all platform staff; optional for org owners/admins/accountants (recommended mandatory for those roles — OD-20) |
-| Session | Idle timeout admin 15 min, business web 8 h; new-device login notification |
+| Session | Idle timeout admin 15 min, business web 8 h (enforced server-side, ADR-056); app tokens 90 days, rotated on sign-in; new-device login notification |
 | Step-up | Re-auth (OTP/TOTP) for: changing phone, payout-like sensitive actions (recording payments > threshold), role grants, commission rule changes |
 
 ## 3. Authorization and tenant isolation

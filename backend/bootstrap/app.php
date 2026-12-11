@@ -3,6 +3,7 @@
 use App\Modules\Access\Http\Middleware\EnsurePlatformStaff;
 use App\Modules\Shared\Http\Middleware\Idempotency;
 use App\Modules\Shared\Http\Middleware\RequestContext;
+use App\Modules\Shared\Http\Middleware\SecurityHeaders;
 use App\Modules\Shared\Support\ProblemRenderer;
 use App\Modules\Tenancy\Http\Middleware\ResolveContext;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [RequestContext::class]);
+        $middleware->append(SecurityHeaders::class);
         $middleware->alias([
             'ctx' => ResolveContext::class,
             'idempotent' => Idempotency::class,

@@ -5,6 +5,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Finance\Services\Billing;
 use App\Modules\Finance\Support\FinancePresenter;
+use App\Modules\Shared\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -77,14 +78,14 @@ HTML;
         return response()->streamDownload(function () use ($s, $org) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");   // BOM so Excel reads UTF-8 Arabic
-            fputcsv($out, ['organization', $org->legal_name]);
-            fputcsv($out, ['from', $s['from'], 'to', $s['to']]);
-            fputcsv($out, ['date', 'type', 'number', 'amount_iqd', 'balance_iqd']);
-            fputcsv($out, [$s['from'], 'opening_balance', '', '', $s['opening_balance_iqd']]);
+            Csv::row($out, ['organization', $org->legal_name]);
+            Csv::row($out, ['from', $s['from'], 'to', $s['to']]);
+            Csv::row($out, ['date', 'type', 'number', 'amount_iqd', 'balance_iqd']);
+            Csv::row($out, [$s['from'], 'opening_balance', '', '', $s['opening_balance_iqd']]);
             foreach ($s['entries'] as $e) {
-                fputcsv($out, [$e['date'], $e['type'], $e['number'], $e['amount_iqd'], $e['balance_iqd']]);
+                Csv::row($out, [$e['date'], $e['type'], $e['number'], $e['amount_iqd'], $e['balance_iqd']]);
             }
-            fputcsv($out, [$s['to'], 'closing_balance', '', '', $s['closing_balance_iqd']]);
+            Csv::row($out, [$s['to'], 'closing_balance', '', '', $s['closing_balance_iqd']]);
             fclose($out);
         }, 'statement-'.$s['from'].'-'.$s['to'].'.csv', ['Content-Type' => 'text/csv; charset=utf-8', 'Cache-Control' => 'private, no-store']);
     }

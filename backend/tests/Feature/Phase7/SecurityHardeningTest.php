@@ -1,0 +1,74 @@
+<?php
+
+namespace Tests\Feature\Phase7;
+
+use App\Models\User;
+use App\Modules\Shared\Support\Csv;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/** Phase 7 security audit: response headers and token lifetime (SECURITY_POLICY §5, ADR-056, REQ-NFR-001). */
+class SecurityHardeningTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_every_api_answer_carries_security_headers(): void
+    {
+        foreach ([$this->getJson('/api/v1/health'), $this->getJson('/api/v1/me'), $this->postJson('/api/v1/auth/otp/request', ['phone' => 'x'])] as $res) {
+            $res->assertHeader('X-Content-Type-Options', 'nosniff')
+                ->assertHeader('X-Frame-Options', 'DENY')
+                ->assertHeader('Referrer-Policy', 'no-referrer')
+                ->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+            $this->assertFalse($res->headers->has('Strict-Transport-Security'), 'HSTS only over HTTPS');
+        }
+        $this->get('https://localhost/api/v1/health')->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+
+    public function test_web_tokens_expire_after_hours_and_app_tokens_after_days(): void
+    {
+        $login = function (string $phone, string $platform) {
+            $this->postJson('/api/v1/auth/otp/request', ['phone' => $phone, 'purpose' => 'login'])->assertStatus(202);
+            $code = Cache::get('testing.last_otp.+964'.substr($phone, 1));
+
+            return $this->postJson('/api/v1/auth/otp/verify', ['phone' => $phone, 'code' => $code, 'device' => ['device_uid' => $platform.'-1', 'platform' => $platform]])->assertCreated()->json('token');
+        };
+        $web = $login('07701230001', 'web');
+        $app = $login('07701230002', 'android');
+        $expiry = fn (string $t) => DB::table('personal_access_tokens')->where('id', (int) explode('|', $t)[0])->value('expires_at');
+
+        $this->assertEqualsWithDelta(now()->addHours(12)->timestamp, strtotime($expiry($web)), 5);
+        $this->assertEqualsWithDelta(now()->addDays(90)->timestamp, strtotime($expiry($app)), 5);
+
+        $this->travel(13)->hours();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($web)->getJson('/api/v1/me')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($app)->getJson('/api/v1/me')->assertOk();
+    }
+
+    public function test_admin_sessions_end_after_15_idle_minutes(): void
+    {
+        $u = User::create(['ulid' => (string) Str::ulid(), 'phone_e164' => '+9647709990001', 'status' => 'active']);
+        $t = $u->createToken('admin-session', ['app', 'admin'], now()->addHours(12))->plainTextToken;
+        $this->withToken($t)->getJson('/api/v1/me')->assertOk();
+        $this->travel(10)->minutes();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($t)->getJson('/api/v1/me')->assertOk();   // activity keeps the session alive
+        $this->travel(16)->minutes();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($t)->getJson('/api/v1/me')->assertUnauthorized();
+    }
+
+    public function test_csv_cells_cannot_become_formulas(): void
+    {
+        $this->assertSame("'=HYPERLINK(\"http://x\")", Csv::cell('=HYPERLINK("http://x")'));
+        $this->assertSame("'+9647701234567 call", Csv::cell('+9647701234567 call'));
+        $this->assertSame("'@SUM(A1)", Csv::cell('@SUM(A1)'));
+        $this->assertSame('-25000', Csv::cell('-25000'));   // numbers stay numbers
+        $this->assertSame(-25000, Csv::cell(-25000));
+        $this->assertSame('شركة الرافدين', Csv::cell('شركة الرافدين'));
+    }
+}

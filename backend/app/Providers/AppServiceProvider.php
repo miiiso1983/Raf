@@ -7,6 +7,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,5 +26,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('uploads', fn (Request $r) => Limit::perMinute(30)->by('u:'.optional($r->user())->id));
         RateLimiter::for('contributions', fn (Request $r) => Limit::perHour(60)->by('u:'.optional($r->user())->id));
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(240)->by($r->user()?->id ?: $r->ip()));
+
+        // SECURITY_POLICY §2 session idle timeouts: admin sessions 15 min, web sessions 8 h; app tokens have none (ADR-056).
+        Sanctum::authenticateAccessTokensUsing(function ($token, bool $isValid): bool {
+            if (! $isValid) {
+                return false;
+            }
+            $idle = match (true) {
+                $token->can('admin') => (int) config('rafgo.auth.admin_idle_minutes'),
+                str_starts_with((string) $token->name, 'web:') => (int) config('rafgo.auth.web_idle_minutes'),
+                default => 0,
+            };
+
+            return $idle === 0 || ($token->last_used_at ?? $token->created_at)->gt(now()->subMinutes($idle));
+        });
     }
 }

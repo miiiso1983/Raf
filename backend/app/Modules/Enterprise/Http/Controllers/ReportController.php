@@ -5,6 +5,7 @@ namespace App\Modules\Enterprise\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Access\Services\Authorizer;
 use App\Modules\Enterprise\Services\Reports;
+use App\Modules\Shared\Support\Csv;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\TenantContext;
@@ -66,14 +67,14 @@ class ReportController extends Controller
             return response()->streamDownload(function () use ($rows, $data) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['kpi', 'value'], ',', '"', '');
+                Csv::row($out, ['kpi', 'value']);
                 foreach ($rows as $k => $v) {
-                    fputcsv($out, [$k, $v], ',', '"', '');
+                    Csv::row($out, [$k, $v]);
                 }
-                fputcsv($out, [], ',', '"', '');
-                fputcsv($out, ['day', 'posted', 'filled', 'completed', 'no_show', 'gmv_iqd', 'commission_iqd'], ',', '"', '');
+                Csv::row($out, []);
+                Csv::row($out, ['day', 'posted', 'filled', 'completed', 'no_show', 'gmv_iqd', 'commission_iqd']);
                 foreach ($data['series'] as $s) {
-                    fputcsv($out, array_values($s), ',', '"', '');
+                    Csv::row($out, array_values($s));
                 }
                 fclose($out);
             }, "rafgo-report-{$f['from']}-{$f['to']}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);

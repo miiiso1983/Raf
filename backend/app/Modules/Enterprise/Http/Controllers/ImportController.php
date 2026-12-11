@@ -7,6 +7,7 @@ use App\Modules\Access\Services\Authorizer;
 use App\Modules\Enterprise\Models\ImportJob;
 use App\Modules\Enterprise\Services\Importer;
 use App\Modules\Marketplace\Http\Controllers\Concerns;
+use App\Modules\Shared\Support\Csv;
 use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -64,8 +65,8 @@ class ImportController extends Controller
         return response()->streamDownload(function () use ($cols, $example) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, $cols, ',', '"', '');
-            fputcsv($out, $example, ',', '"', '');
+            Csv::row($out, $cols);
+            Csv::row($out, $example);
             fclose($out);
         }, "rafgo-$kind-template.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
