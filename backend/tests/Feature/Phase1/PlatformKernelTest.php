@@ -92,7 +92,7 @@ class PlatformKernelTest extends TestCase
     public function test_every_api_route_requires_auth_except_public_ones(): void
     {
         $public = ['api/v1/auth/otp/request', 'api/v1/auth/otp/verify', 'api/v1/meta/governorates', 'api/v1/meta/skills', 'api/v1/meta/service-types'];
-        $signedOnly = ['api/v1/evidence/{evidence}/file'];   // authorized by a short-lived URL signature instead of a token
+        $signedOnly = ['api/v1/evidence/{evidence}/file', 'api/v1/documents/invoices/{invoice}', 'api/v1/documents/statements/{organization}'];   // authorized by a short-lived URL signature instead of a token
         foreach (Route::getRoutes() as $route) {
             if (in_array($route->uri(), $signedOnly, true)) {
                 $this->assertContains('signed', $route->gatherMiddleware(), $route->uri().' must require a signature');

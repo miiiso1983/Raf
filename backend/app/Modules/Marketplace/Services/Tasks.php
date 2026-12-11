@@ -3,6 +3,8 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Finance\Services\CommissionEngine;
+use App\Modules\Finance\Services\CreditControl;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Marketplace\Models\TaskSlot;
 use App\Modules\Settings\Services\Settings;
@@ -18,7 +20,7 @@ class Tasks
     /** Fields that may change only while no slot is booked (REQ-TSK-008, REQ-OVT-002). */
     public const LOCKED_AFTER_BOOKING = ['pay_per_worker_iqd', 'starts_at', 'ends_at', 'payment_term', 'payment_term_days', 'sop_template_id', 'requires_site_approval'];
 
-    public function __construct(private Settings $settings, private AuditLogger $audit) {}
+    public function __construct(private Settings $settings, private AuditLogger $audit, private CommissionEngine $commission, private CreditControl $credit) {}
 
     /**
      * @param  array  $data  validated fields; location resolved from `retail_location_id`, `branch_id` or `location`
@@ -85,7 +87,9 @@ class Tasks
             if ($locked->starts_at->copy()->subMinutes($cutoff)->isPast()) {
                 throw DomainError::make('tasks.start_too_soon', 422, ['minutes' => $cutoff]);
             }
-            // Budget (Phase 5) and credit (Phase 4) reservations plug in here (REQ-TSK-007).
+            // Credit check (REQ-BIL-006): estimated commission for every place must fit the available credit. Budgets arrive in Phase 5.
+            $estimate = $this->commission->quote($locked, (int) $locked->pay_per_worker_iqd)['computed_iqd'] * (int) $locked->required_workers;
+            $this->credit->assertCanPublish($locked, $estimate);
             DB::table('tasks')->where('id', $locked->id)->update(['posting_status' => 'published', 'published_at' => now(), 'updated_at' => now()]);
             $this->audit->record('task.published', $locked, ['posting_status' => 'draft'], ['posting_status' => 'published']);
 

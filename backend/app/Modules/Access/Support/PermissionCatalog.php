@@ -99,6 +99,7 @@ final class PermissionCatalog
         'admin.finance.collections' => ['finance', true, 'SA FM'],
         'admin.finance.credit_limits' => ['finance', true, 'SA FM'],
         'admin.commission.rules' => ['finance', true, 'SA FM'],
+        'admin.receivables.write_off' => ['finance', true, 'SA FM'],
         'admin.finance.view' => ['finance', false, 'SA FM AU'],
         'admin.risk.manage' => ['risk', true, 'SA PO DO QM'],
         'admin.quality.review' => ['quality', false, 'SA PO QM RG'],

@@ -5,6 +5,8 @@ namespace App\Modules\FieldOps\Services;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\FieldOps\Support\Transitions;
 use App\Modules\FieldOps\Support\WorkNotices;
+use App\Modules\Finance\Services\CreditControl;
+use App\Modules\Finance\Services\Receivables;
 use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Marketplace\Models\TaskSlot;
@@ -27,6 +29,8 @@ class Work
         private Settings $settings,
         private AuditLogger $audit,
         private WorkNotices $notices,
+        private Receivables $receivables,
+        private CreditControl $credit,
     ) {}
 
     public function schema(Assignment $a): ?array
@@ -205,6 +209,7 @@ class Work
             }
             if ($confirm) {
                 $a->update(['status' => 'no_show']);
+                $this->credit->release($a->id, 'no_show');
                 Transitions::record($a->task_id, $slot->id, $a->id, 'execution', 'no_show', 'no_show', 'requester', 'confirmed', $note);
                 $this->audit->record('attendance.no_show_confirmed', $a, null, ['note' => $note]);
             } else {
@@ -254,6 +259,12 @@ class Work
             }
             if (in_array($to, ['approved', 'rejected'], true)) {
                 $a->update(['status' => 'completed']);
+            }
+            // Phase 4: approval creates the worker receivable and earns the commission in this same transaction (exactly once).
+            if ($to === 'approved') {
+                $this->receivables->onApproved($slot, $a);
+            } elseif ($to === 'rejected') {
+                $this->credit->release($a->id, 'rejected');
             }
             DB::table('review_actions')->insert([
                 'ulid' => (string) Str::ulid(), 'task_slot_id' => $slot->id, 'assignment_id' => $a->id, 'action' => $action,

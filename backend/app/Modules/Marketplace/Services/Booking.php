@@ -3,6 +3,8 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Finance\Services\CommissionEngine;
+use App\Modules\Finance\Services\CreditControl;
 use App\Modules\Marketplace\Models\Application;
 use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Marketplace\Models\Offer;
@@ -34,6 +36,8 @@ class Booking
         private Notifier $notifier,
         private AuditLogger $audit,
         private Cancellations $cancellations,
+        private CommissionEngine $commission,
+        private CreditControl $credit,
     ) {}
 
     /** Instant booking: first eligible worker to accept gets a free slot (REQ-ASG-001). */
@@ -275,6 +279,7 @@ class Booking
     /** Creates the assignment on a locked task + slot. Caller holds the transaction. */
     private function allocate(Task $task, TaskSlot $slot, WorkerProfile $worker, string $method): Assignment
     {
+        $this->credit->lock((int) $task->organization_id);
         DB::table('worker_profiles')->where('id', $worker->id)->lockForUpdate()->first();
         // Locking reads (not snapshot reads): under REPEATABLE READ a plain SELECT would use the snapshot taken
         // before we waited for the worker lock and miss a booking another request just committed (found by ConcurrencyTest).
@@ -307,6 +312,10 @@ class Booking
             'assignment_id' => $a->id, 'task_slot_id' => $slot->id, 'terms' => json_encode($terms, JSON_UNESCAPED_UNICODE),
             'terms_hash' => $this->terms->hash($terms), 'accepted_at' => now(),
         ]);
+        // Phase 4: freeze the commission for this booking and reserve it against the organization's credit limit
+        // (lock order task → slot → worker → credit row). Over the limit, the whole booking rolls back (REQ-BIL-006).
+        $quote = $this->commission->snapshot($a, $task);
+        $this->credit->reserve($a, (int) $task->organization_id, $quote['computed_iqd']);
         $slot->update(['execution_status' => 'booked', 'current_assignment_id' => $a->id, 'held_by_offer_id' => null, 'lock_version' => $slot->lock_version + 1]);
         $booked = $task->booked_count + 1;
         DB::table('tasks')->where('id', $task->id)->update([
@@ -367,6 +376,7 @@ class Booking
             'cancel_notice_minutes' => (int) now()->diffInMinutes($a->starts_at, false),
         ]);
         $this->event($task->id, $a->worker_profile_id, 'cancelled', null);
+        $this->credit->release($a->id, $status);
         if (str_starts_with($status, 'cancelled_by_')) {
             $this->cancellations->record($a, substr($status, 13), $reason);
         }
@@ -409,7 +419,7 @@ class Booking
 
     private function withRetry(callable $fn): mixed
     {
-        return DB::transaction($fn, 3);
+        return DB::transaction($fn, 5);
     }
 
     private function event(int $taskId, int $workerId, string $event, ?float $score): void

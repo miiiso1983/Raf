@@ -25,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'platform' => EnsurePlatformStaff::class,
         ]);
     })
-    ->withCommands([__DIR__.'/../app/Modules/Audit/Console', __DIR__.'/../app/Modules/Access/Console', __DIR__.'/../app/Modules/Marketplace/Console'])
+    ->withCommands([__DIR__.'/../app/Modules/Audit/Console', __DIR__.'/../app/Modules/Access/Console', __DIR__.'/../app/Modules/Marketplace/Console', __DIR__.'/../app/Modules/Finance/Console'])
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
         $exceptions->render(fn (Throwable $e, Request $request) => ProblemRenderer::render($e, $request));

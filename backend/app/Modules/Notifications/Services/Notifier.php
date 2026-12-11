@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
 class Notifier
 {
     /** Categories the user cannot switch off entirely (REQ-NTF-002). */
-    public const MANDATORY = ['booking', 'account'];
+    public const MANDATORY = ['booking', 'account', 'payments'];
 
-    public const CATEGORIES = ['tasks', 'booking', 'verification', 'account'];
+    public const CATEGORIES = ['tasks', 'booking', 'verification', 'account', 'payments'];
 
     public function __construct(private PushSender $push) {}
 

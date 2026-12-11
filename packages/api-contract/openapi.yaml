@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RafGo API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     RafGo public API v1. Phase 1 and Phase 2 endpoints are implemented. Covers authentication, context, organizations,
     retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
@@ -38,6 +38,8 @@ tags:
     description: Assignment and booking
   - name: fieldops
     description: Attendance, SOP forms, evidence, review, extensions (Phase 3)
+  - name: finance
+    description: Worker receivables (recorded only, never moved), commission, invoices, collections, credit limits (Phase 4)
 paths:
   /auth/otp/request:
     post:
@@ -1369,6 +1371,366 @@ paths:
         '200': { $ref: '#/components/responses/Object' }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /documents/invoices/{invoice}:
+    parameters:
+      - { name: invoice, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [finance]
+      operationId: printInvoice
+      summary: "Printable commission invoice (A4 HTML, Arabic RTL or English) behind a 5-minute signed URL (REQ-BIL-004)"
+      security: []
+      parameters:
+        - { name: lang, in: query, schema: { type: string, enum: [ar, en] } }
+      responses:
+        '200':
+          description: Invoice page
+          content:
+            text/html: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /documents/statements/{organization}:
+    parameters:
+      - { name: organization, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [finance]
+      operationId: statementCsv
+      summary: "Customer statement as CSV (UTF-8 with BOM for Excel) behind a signed URL"
+      security: []
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/receivables:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [finance]
+      operationId: listReceivables
+      summary: "What the organization owes its workers (recorded only; money moves directly)"
+      parameters:
+        - { name: status, in: query, schema: { type: string } }
+        - { name: overdue, in: query, schema: { type: boolean } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/receivables/{receivable}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [finance]
+      operationId: getReceivable
+      summary: "Receivable with lines, payments, confirmations and disputes"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/receivables/{receivable}/payments:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance]
+      operationId: recordPayment
+      summary: "Record an off-platform payment to the worker; partial allowed, never above outstanding (REQ-FIN-003)"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/receivables/{receivable}/payments/{payment}/void:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+      - { name: payment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance]
+      operationId: voidPayment
+      summary: "Cancel a recorded payment before the worker confirms it"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/finance/summary:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [finance]
+      operationId: financeSummary
+      summary: "Credit limit, exposure and available credit (REQ-BIL-005)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/invoices:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [finance]
+      operationId: listInvoices
+      summary: "RafGo's commission invoices to the organization"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/invoices/{invoice}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: invoice, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [finance]
+      operationId: getInvoice
+      summary: "Invoice with lines, credit notes, collections and a signed print link"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/statement:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [finance]
+      operationId: getStatement
+      summary: "Customer statement with opening and closing balance"
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/receivables:
+    get:
+      tags: [finance]
+      operationId: myReceivables
+      summary: "What each requester owes me, with totals"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /me/receivables/{receivable}:
+    parameters:
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [finance]
+      operationId: myReceivable
+      summary: "One receivable with payment records"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/receivables/{receivable}/confirmations:
+    parameters:
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance]
+      operationId: confirmReceipt
+      summary: "Confirm full or partial receipt, or report not received (REQ-FIN-004)"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/receivables/{receivable}/disputes:
+    parameters:
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance]
+      operationId: disputePayment
+      summary: "Open a payment dispute"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '409': { $ref: '#/components/responses/Problem' }
+  /admin/finance/overview:
+    get:
+      tags: [finance, admin]
+      operationId: adminFinanceOverview
+      summary: "Worker wages and platform revenue side by side, never summed (REQ-BIL-009)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/commission-rules:
+    get:
+      tags: [finance, admin]
+      operationId: adminListCommissionRules
+      summary: "Commission rules"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [finance, admin]
+      operationId: adminCreateCommissionRule
+      summary: "Create a draft rule"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/commission-rules/{rule}/activate:
+    parameters:
+      - { name: rule, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance, admin]
+      operationId: adminActivateCommissionRule
+      summary: "Activate a draft; must be a different finance user (2-person)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/commission-rules/{rule}/retire:
+    parameters:
+      - { name: rule, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance, admin]
+      operationId: adminRetireCommissionRule
+      summary: "Retire a rule; existing bookings keep their snapshot"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/billing-runs:
+    post:
+      tags: [finance, admin]
+      operationId: adminBillingRun
+      summary: "Issue invoices for a closed month; rerun is a no-op (REQ-BIL-008)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/invoices:
+    get:
+      tags: [finance, admin]
+      operationId: adminListInvoices
+      summary: "Invoices"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/invoices/{invoice}:
+    parameters:
+      - { name: invoice, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [finance, admin]
+      operationId: adminGetInvoice
+      summary: "Invoice detail"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/invoices/{invoice}/credit-notes:
+    parameters:
+      - { name: invoice, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance, admin]
+      operationId: adminCreditNote
+      summary: "Issue a credit note (issued invoices are immutable)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/collections:
+    get:
+      tags: [finance, admin]
+      operationId: adminListCollections
+      summary: "Collections received by RafGo"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [finance, admin]
+      operationId: adminRecordCollection
+      summary: "Record a collection; allocated oldest invoice first unless allocations are given"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/aging:
+    get:
+      tags: [finance, admin]
+      operationId: adminAging
+      summary: "Receivables ageing 0-30 / 31-60 / 61-90 / 90+"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/statement:
+    get:
+      tags: [finance, admin]
+      operationId: adminStatement
+      summary: "Customer statement"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/credit-limits:
+    get:
+      tags: [finance, admin]
+      operationId: adminCreditLimits
+      summary: "Credit limit and exposure per organization"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/credit-limits/{org}:
+    parameters:
+      - { name: org, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    put:
+      tags: [finance, admin]
+      operationId: adminSetCreditLimit
+      summary: "Set an organization credit limit and policy (audited)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/disputes:
+    get:
+      tags: [finance, admin]
+      operationId: adminPaymentDisputes
+      summary: "Payment disputes"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/disputes/{dispute}/decision:
+    parameters:
+      - { name: dispute, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance, admin]
+      operationId: adminDecidePaymentDispute
+      summary: "Resolve a payment dispute with an optional adjustment"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/receivables:
+    get:
+      tags: [finance, admin]
+      operationId: adminOpenReceivables
+      summary: "Open or overdue worker receivables and pending write-offs"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/receivables/{receivable}/write-offs:
+    parameters:
+      - { name: receivable, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance, admin]
+      operationId: adminRequestWriteOff
+      summary: "Request a write-off"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /admin/finance/write-offs/{writeOff}/decision:
+    parameters:
+      - { name: writeOff, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [finance, admin]
+      operationId: adminDecideWriteOff
+      summary: "Approve or decline a write-off; second finance user only"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }

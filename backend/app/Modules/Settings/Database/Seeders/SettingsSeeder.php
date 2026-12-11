@@ -66,6 +66,11 @@ class SettingsSeeder extends Seeder
         'billing.over_limit_policy' => ['block_publish_and_confirm', 'string', 'approved', 'billing', false, true],
         'billing.default_credit_limit_iqd' => [2000000, 'int', 'proposed', 'billing', false, true],
         'finance.direct_payment_tracking' => [true, 'bool', 'approved', 'finance', false, true],
+        'finance.immediate_due_hours' => [2, 'int', 'proposed', 'finance', false, true],
+        'billing.tax_enabled' => [false, 'bool', 'proposed', 'billing', false, true],      // OD-09: off until counsel advises
+        'billing.tax_rate_pct' => ['0.0000', 'decimal', 'proposed', 'billing', false, true],
+        // OD-19: legal entity printed on invoices; placeholder until the owner provides the registered details.
+        'billing.legal_entity' => [['name' => ['ar' => 'رف غو', 'en' => 'RafGo'], 'registration' => 'pending (OD-19)', 'tax_id' => null, 'address' => 'Baghdad, Iraq'], 'json', 'proposed', 'billing', false, true],
         // Ratings / platform
         'ratings.window_days' => [7, 'int', 'proposed', 'ratings', false, false],
         'platform.default_currency' => ['IQD', 'string', 'approved', 'platform', false, true],

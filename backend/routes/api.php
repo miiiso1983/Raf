@@ -4,6 +4,10 @@ use App\Modules\FieldOps\Http\Controllers\EvidenceFileController;
 use App\Modules\FieldOps\Http\Controllers\RequesterWorkController;
 use App\Modules\FieldOps\Http\Controllers\SopController;
 use App\Modules\FieldOps\Http\Controllers\WorkerWorkController;
+use App\Modules\Finance\Http\Controllers\AdminFinanceController;
+use App\Modules\Finance\Http\Controllers\FinanceDocumentController;
+use App\Modules\Finance\Http\Controllers\RequesterFinanceController;
+use App\Modules\Finance\Http\Controllers\WorkerFinanceController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MeController;
 use App\Modules\Identity\Http\Controllers\MfaController;
@@ -31,6 +35,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/meta/skills', fn () => response()->json(['data' => DB::table('skills')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     // Private evidence photo behind a short-lived signature (REQ-EVD-010); no bearer token needed, the signature is the grant.
     Route::get('/evidence/{evidence}/file', EvidenceFileController::class)->middleware('signed')->name('evidence.file');
+    // Finance documents behind short-lived signatures (REQ-BIL-004): printable invoice (browser → PDF) and statement CSV.
+    Route::get('/documents/invoices/{invoice}', [FinanceDocumentController::class, 'invoice'])->middleware('signed')->name('invoice.print');
+    Route::get('/documents/statements/{organization}', [FinanceDocumentController::class, 'statementCsv'])->middleware('signed')->name('finance.statement.csv');
 
     Route::middleware('throttle:otp')->group(function () {
         Route::post('/auth/otp/request', [AuthController::class, 'requestOtp']);
@@ -110,6 +117,16 @@ Route::prefix('v1')->group(function () {
             Route::get('/favorites', [PlanningController::class, 'favorites']);
             Route::put('/favorites/{worker}', [PlanningController::class, 'addFavorite']);
             Route::delete('/favorites/{worker}', [PlanningController::class, 'removeFavorite']);
+
+            // Finance — requester side (Phase 4). Worker pay is recorded only; RafGo never moves it (REQ-FIN-006).
+            Route::get('/receivables', [RequesterFinanceController::class, 'receivables']);
+            Route::get('/receivables/{receivable}', [RequesterFinanceController::class, 'receivable']);
+            Route::post('/receivables/{receivable}/payments', [RequesterFinanceController::class, 'recordPayment'])->middleware('idempotent');
+            Route::post('/receivables/{receivable}/payments/{payment}/void', [RequesterFinanceController::class, 'voidPayment']);
+            Route::get('/finance/summary', [RequesterFinanceController::class, 'summary']);
+            Route::get('/invoices', [RequesterFinanceController::class, 'invoices']);
+            Route::get('/invoices/{invoice}', [RequesterFinanceController::class, 'invoice']);
+            Route::get('/statement', [RequesterFinanceController::class, 'statement']);
         });
 
         // Marketplace — worker side (Phase 2). Booking mutations require an Idempotency-Key (REQ-ASG-013).
@@ -136,6 +153,12 @@ Route::prefix('v1')->group(function () {
             Route::post('/me/assignments/{assignment}/submit', [WorkerWorkController::class, 'submit']);
             Route::post('/me/assignments/{assignment}/extensions', [WorkerWorkController::class, 'requestExtension']);
             Route::post('/me/assignments/{assignment}/extensions/{extension}/decision', [WorkerWorkController::class, 'decideExtension']);
+
+            // Finance — worker side (Phase 4): confirm receipt or dispute (REQ-FIN-004).
+            Route::get('/me/receivables', [WorkerFinanceController::class, 'index']);
+            Route::get('/me/receivables/{receivable}', [WorkerFinanceController::class, 'show']);
+            Route::post('/me/receivables/{receivable}/confirmations', [WorkerFinanceController::class, 'confirm'])->middleware('idempotent');
+            Route::post('/me/receivables/{receivable}/disputes', [WorkerFinanceController::class, 'dispute']);
         });
 
         Route::get('/me/notifications', [NotificationController::class, 'index']);
@@ -162,6 +185,28 @@ Route::prefix('v1')->group(function () {
             Route::get('/settings', [AdminSettingsController::class, 'index']);
             Route::patch('/settings/{key}', [AdminSettingsController::class, 'update'])->where('key', '[a-z_.]+');
             Route::get('/audit', [AdminSettingsController::class, 'audit']);
+
+            // Platform finance (Phase 4)
+            Route::get('/finance/overview', [AdminFinanceController::class, 'overview']);
+            Route::get('/finance/commission-rules', [AdminFinanceController::class, 'rules']);
+            Route::post('/finance/commission-rules', [AdminFinanceController::class, 'storeRule']);
+            Route::post('/finance/commission-rules/{rule}/activate', [AdminFinanceController::class, 'activateRule']);
+            Route::post('/finance/commission-rules/{rule}/retire', [AdminFinanceController::class, 'retireRule']);
+            Route::post('/finance/billing-runs', [AdminFinanceController::class, 'billingRun']);
+            Route::get('/finance/invoices', [AdminFinanceController::class, 'invoices']);
+            Route::get('/finance/invoices/{invoice}', [AdminFinanceController::class, 'invoice']);
+            Route::post('/finance/invoices/{invoice}/credit-notes', [AdminFinanceController::class, 'creditNote']);
+            Route::get('/finance/collections', [AdminFinanceController::class, 'collections']);
+            Route::post('/finance/collections', [AdminFinanceController::class, 'storeCollection'])->middleware('idempotent');
+            Route::get('/finance/aging', [AdminFinanceController::class, 'aging']);
+            Route::get('/finance/statement', [AdminFinanceController::class, 'statement']);
+            Route::get('/finance/credit-limits', [AdminFinanceController::class, 'creditLimits']);
+            Route::put('/finance/credit-limits/{org}', [AdminFinanceController::class, 'setCreditLimit']);
+            Route::get('/finance/disputes', [AdminFinanceController::class, 'disputes']);
+            Route::post('/finance/disputes/{dispute}/decision', [AdminFinanceController::class, 'decideDispute']);
+            Route::get('/finance/receivables', [AdminFinanceController::class, 'receivables']);
+            Route::post('/finance/receivables/{receivable}/write-offs', [AdminFinanceController::class, 'requestWriteOff']);
+            Route::post('/finance/write-offs/{writeOff}/decision', [AdminFinanceController::class, 'decideWriteOff']);
         });
     });
 });

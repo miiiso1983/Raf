@@ -2,6 +2,7 @@
 
 namespace App\Modules\Marketplace\Services;
 
+use App\Modules\Finance\Services\Receivables;
 use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Settings\Services\Settings;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
  */
 class Cancellations
 {
-    public function __construct(private readonly Settings $settings) {}
+    public function __construct(private readonly Settings $settings, private readonly Receivables $receivables) {}
 
     public function record(Assignment $a, string $byType, ?string $reason, bool $afterArrival = false): void
     {
@@ -32,5 +33,9 @@ class Cancellations
             'reliability_effect' => $byType === 'worker' ? ($afterArrival ? 'major' : ($hit['reliability'] ?? null)) : null,
             'compensation_pct' => $byType === 'requester' ? ($hit['compensation_pct'] ?? null) : null,
         ]);
+        if ($byType === 'requester') {
+            // Phase 4: the compensation becomes a receivable line the requester pays the worker directly.
+            $this->receivables->onCancellation($a, (int) ($hit['compensation_pct'] ?? 0));
+        }
     }
 }
