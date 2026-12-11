@@ -54,7 +54,18 @@ jobs:
           HOST: ${{ secrets.CW_SSH_HOST }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
+          # Tolerate a key pasted with Windows line ends or with its line breaks turned into spaces.
+          k=$(printf '%s' "$KEY" | tr -d '\r')
+          case "$k" in
+            ssh-ed25519\ *|ssh-rsa\ *) echo "CW_SSH_KEY holds the PUBLIC key (.pub). Paste the private file (rafgo_deploy, no .pub)."; exit 1 ;;
+          esac
+          if [ "$(printf '%s\n' "$k" | wc -l)" -le 1 ]; then
+            body=$(printf '%s' "$k" | sed -E 's/-----(BEGIN|END) OPENSSH PRIVATE KEY-----//g' | tr -s ' ' '\n' | sed '/^$/d')
+            k=$(printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\n%s\n-----END OPENSSH PRIVATE KEY-----' "$body")
+          fi
+          printf '%s\n' "$k" > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
+          ssh-keygen -y -f ~/.ssh/id_cw > /tmp/derived.pub || { echo "CW_SSH_KEY is not a valid private key. Paste the whole rafgo_deploy file, first line to last."; exit 1; }
+          echo "Key OK. Its public half (must be in Cloudways → Master Credentials → SSH public keys):"; ssh-keygen -lf /tmp/derived.pub
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
       - name: Upload and deploy
         env:
@@ -66,6 +77,7 @@ jobs:
           DB_NAME: ${{ vars.CW_DB_NAME }}
         run: |
           set -euo pipefail
+          APP_URL=${APP_URL%/}
           cd dist/cloudways
           bundle=$(ls rafgo-*.tar.gz)
           dest="applications/$APP/private_html"
@@ -74,6 +86,7 @@ jobs:
       - name: Health check
         env: { APP_URL: '${{ vars.APP_URL }}' }
         run: |
+          APP_URL=${APP_URL%/}
           curl -fsS -o /dev/null -w "up %{http_code}\n" "$APP_URL/up"
           curl -fsS -o /dev/null -w "app %{http_code}\n" "$APP_URL/app/"
           curl -fsS -o /dev/null -w "admin %{http_code}\n" "$APP_URL/admin/"
