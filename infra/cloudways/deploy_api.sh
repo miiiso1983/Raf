@@ -4,6 +4,9 @@
 # Usage: bash deploy_api.sh ~/applications/<app>/private_html/rafgo-<ver>.tar.gz [< db-password on first deploy]
 # Env: APP_URL (first deploy), CW_DB_NAME (optional).
 set -euo pipefail
+# Cloudways can set PHP per application while the SSH user's default `php` stays older: prefer php8.3 when present.
+php=$(command -v php8.3 || command -v php)
+"$php" -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' || { echo "PHP 8.3 is required; found $("$php" -r 'echo PHP_VERSION;'). Set it in Application Settings → PHP Settings."; exit 3; }
 bundle=$1
 app_root=$(cd "$(dirname "$bundle")/.." && pwd)        # /home/master/applications/<app>
 web="$app_root/public_html"
@@ -59,20 +62,20 @@ ENV
 fi
 
 cd "$web"
-php artisan down --retry=30 || true
+"$php" artisan down --retry=30 || true
 # Replace code, keep .env and storage (uploads, logs). --delete removes files that left the codebase.
 # -O: the application folder itself belongs to Cloudways, so its own time stamp cannot be set by the deploy user.
 rsync -rlt -O --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$web/"
 mkdir -p storage/app/private storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
-composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-php artisan config:clear >/dev/null
-php artisan migrate --force
+"$php" "$(command -v composer)" install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+"$php" artisan config:clear >/dev/null
+"$php" artisan migrate --force
 # Seed once (reference data, settings and staging demo data); a marker in storage/ survives later deploys.
-if [ ! -f storage/app/.rafgo-seeded ]; then php artisan db:seed --force && date -u > storage/app/.rafgo-seeded; fi
+if [ ! -f storage/app/.rafgo-seeded ]; then "$php" artisan db:seed --force && date -u > storage/app/.rafgo-seeded; fi
 chmod -R ug+rwX storage bootstrap/cache
-php artisan config:cache && php artisan route:cache && php artisan event:cache && php artisan view:cache || true
-php artisan queue:restart || true
-php artisan up
+"$php" artisan config:cache && "$php" artisan route:cache && "$php" artisan event:cache && "$php" artisan view:cache || true
+"$php" artisan queue:restart || true
+"$php" artisan up
 rm -rf "$staging"
-php artisan about --only=environment
+"$php" artisan about --only=environment
 echo "Deployed $(basename "$bundle")"
