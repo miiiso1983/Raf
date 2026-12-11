@@ -9,11 +9,18 @@ import 'package:rafgo_mobile/core/api_client.dart';
 import 'package:rafgo_mobile/core/session.dart';
 import 'package:rafgo_mobile/l10n/strings.dart';
 
-http.Response json(Object body, [int status = 200]) =>
-    http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json; charset=utf-8'});
+http.Response json(Object body, [int status = 200]) => http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
-Map<String, dynamic> me({List<Map<String, dynamic>> contexts = const []}) =>
-    {'id': '01J', 'phone': '+9647701112233', 'full_name_ar': null, 'full_name_en': null, 'locale': 'ar', 'mfa_enabled': false, 'is_platform_staff': false, 'contexts': contexts};
+Map<String, dynamic> me({List<Map<String, dynamic>> contexts = const []}) => {
+  'id': '01J',
+  'phone': '+9647701112233',
+  'full_name_ar': null,
+  'full_name_en': null,
+  'locale': 'ar',
+  'mfa_enabled': false,
+  'is_platform_staff': false,
+  'contexts': contexts,
+};
 
 void main() {
   test('every string has Arabic and English', () {
@@ -23,7 +30,17 @@ void main() {
   test('problem+json becomes ApiException with code and field errors', () async {
     final api = ApiClient(
       baseUrl: 'http://x/api/v1',
-      client: MockClient((_) async => json({'type': 'about:blank', 'status': 422, 'code': 'validation.failed', 'message': 'تحقق من الحقول', 'errors': {'phone': ['رقم غير صالح']}}, 422)),
+      client: MockClient(
+        (_) async => json({
+          'type': 'about:blank',
+          'status': 422,
+          'code': 'validation.failed',
+          'message': 'تحقق من الحقول',
+          'errors': {
+            'phone': ['رقم غير صالح'],
+          },
+        }, 422),
+      ),
     );
     await expectLater(
       api.post('/auth/otp/request', {'phone': '1'}),
@@ -33,33 +50,93 @@ void main() {
 
   test('client sends token, context and locale headers', () async {
     late http.BaseRequest seen;
-    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient((r) async {
-      seen = r;
-      return json({});
-    }))
-      ..token = 't'
-      ..context = 'worker'
-      ..locale = 'en';
+    final api =
+        ApiClient(
+            baseUrl: 'http://x/api/v1',
+            client: MockClient((r) async {
+              seen = r;
+              return json({});
+            }),
+          )
+          ..token = 't'
+          ..context = 'worker'
+          ..locale = 'en';
     await api.get('/me');
     expect(seen.headers['Authorization'], 'Bearer t');
     expect(seen.headers['X-RafGo-Context'], 'worker');
     expect(seen.headers['Accept-Language'], 'en');
   });
 
-  testWidgets('OTP sign-in in Arabic (RTL) leads to the account chooser', (tester) async {
+  testWidgets('sign-up by e-mail: unconfirmed login asks for the code, then signs in (ADR-060)', (tester) async {
     final calls = <String>[];
-    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient((r) async {
-      calls.add('${r.method} ${r.url.path}');
-      return switch (r.url.path) {
-        '/api/v1/auth/otp/request' => json({'expires_in': 300}, 202),
-        '/api/v1/auth/otp/verify' => json({'token': 'tok', 'is_new_user': true}, 201),
-        '/api/v1/me' => json(me()),
-        _ => json({}, 404),
-      };
-    }));
+    final bodies = <String, Map<String, dynamic>>{};
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient((r) async {
+        calls.add('${r.method} ${r.url.path}');
+        if (r.body.isNotEmpty) bodies[r.url.path] = jsonDecode(r.body) as Map<String, dynamic>;
+        return switch (r.url.path) {
+          '/api/v1/auth/login' => json({'code': 'auth.email_unverified', 'message': 'x', 'email': 'a@b.iq'}, 403),
+          '/api/v1/auth/register' => json({'status': 'code_sent', 'email': 'a@b.iq'}, 202),
+          '/api/v1/auth/register/verify' => json({'token': 'tok2', 'user': me()}, 201),
+          '/api/v1/me' => json(me()),
+          _ => json({}, 404),
+        };
+      }),
+    );
     final session = Session(api: api, store: MemoryTokenStore());
     await tester.pumpWidget(RafGoApp(session: session));
 
+    await tester.tap(find.byKey(const Key('to-register')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('full-name')), 'مصطفى');
+    await tester.enterText(find.byKey(const Key('username')), 'mustafa');
+    await tester.enterText(find.byKey(const Key('email')), 'A@b.iq');
+    await tester.enterText(find.byKey(const Key('reg-phone')), '07701112233');
+    await tester.enterText(find.byKey(const Key('new-password')), 'Secret123');
+    await tester.enterText(find.byKey(const Key('new-password2')), 'Secret123');
+    await tester.ensureVisible(find.byKey(const Key('create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('create')));
+    await tester.pumpAndSettle();
+    expect(bodies['/api/v1/auth/register']?['username'], 'mustafa');
+    expect(find.byKey(const Key('email-code')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('to-login')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('login')), 'mustafa');
+    await tester.enterText(find.byKey(const Key('password')), 'Secret123');
+    await tester.tap(find.byKey(const Key('sign-in')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('email-code')), findsOneWidget, reason: 'unconfirmed e-mail goes to the code step');
+
+    await tester.enterText(find.byKey(const Key('email-code')), '123456');
+    await tester.tap(find.byKey(const Key('confirm-email')));
+    await tester.pumpAndSettle();
+    expect(bodies['/api/v1/auth/register/verify']?['email'], 'a@b.iq');
+    expect(api.token, 'tok2');
+    expect(calls.last, 'GET /api/v1/me');
+  });
+
+  testWidgets('OTP sign-in in Arabic (RTL) leads to the account chooser', (tester) async {
+    final calls = <String>[];
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient((r) async {
+        calls.add('${r.method} ${r.url.path}');
+        return switch (r.url.path) {
+          '/api/v1/auth/otp/request' => json({'expires_in': 300}, 202),
+          '/api/v1/auth/otp/verify' => json({'token': 'tok', 'is_new_user': true}, 201),
+          '/api/v1/me' => json(me()),
+          _ => json({}, 404),
+        };
+      }),
+    );
+    final session = Session(api: api, store: MemoryTokenStore());
+    await tester.pumpWidget(RafGoApp(session: session));
+
+    await tester.tap(find.byKey(const Key('to-phone')));
+    await tester.pumpAndSettle();
     expect(Directionality.of(tester.element(find.byKey(const Key('phone')))), TextDirection.rtl);
     await tester.enterText(find.byKey(const Key('phone')), '07701112233');
     await tester.tap(find.byKey(const Key('send')));
@@ -74,14 +151,28 @@ void main() {
   });
 
   testWidgets('worker context shows verification status and cannot book before verification', (tester) async {
-    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient((r) async => switch (r.url.path) {
-          '/api/v1/me' => json(me(contexts: [
-              {'key': 'worker', 'type': 'worker', 'name': null, 'verification_status': 'profile_incomplete'},
-            ])),
-          '/api/v1/me/verification' => json({'status': 'profile_incomplete', 'documents': ['national_id_front'], 'can_book': false, 'last_decision': null}),
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient(
+        (r) async => switch (r.url.path) {
+          '/api/v1/me' => json(
+            me(
+              contexts: [
+                {'key': 'worker', 'type': 'worker', 'name': null, 'verification_status': 'profile_incomplete'},
+              ],
+            ),
+          ),
+          '/api/v1/me/verification' => json({
+            'status': 'profile_incomplete',
+            'documents': ['national_id_front'],
+            'can_book': false,
+            'last_decision': null,
+          }),
           '/api/v1/tasks/feed' => json({'data': []}),
           _ => json({'data': []}),
-        }));
+        },
+      ),
+    );
     final store = MemoryTokenStore();
     await store.write('token', 'tok');
     final session = Session(api: api, store: store);
@@ -102,9 +193,25 @@ void main() {
   });
 
   testWidgets('organization context shows company home with web hint', (tester) async {
-    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient((r) async => json(me(contexts: [
-          {'key': 'org:01ABC', 'type': 'organization', 'organization_id': '01ABC', 'name': {'ar': 'الرافدين', 'en': 'Rafidain'}, 'verification_status': 'verified', 'permissions': ['tasks.view']},
-        ]))));
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient(
+        (r) async => json(
+          me(
+            contexts: [
+              {
+                'key': 'org:01ABC',
+                'type': 'organization',
+                'organization_id': '01ABC',
+                'name': {'ar': 'الرافدين', 'en': 'Rafidain'},
+                'verification_status': 'verified',
+                'permissions': ['tasks.view'],
+              },
+            ],
+          ),
+        ),
+      ),
+    );
     final store = MemoryTokenStore();
     await store.write('token', 'tok');
     final session = Session(api: api, store: store);
@@ -118,33 +225,68 @@ void main() {
 
   testWidgets('worker books from the feed: terms shown, terms hash and Idempotency-Key sent', (tester) async {
     final task = {
-      'id': '01TASK', 'type': 'single', 'title': 'ترتيب رفوف المشروبات', 'is_urgent': true,
-      'organization': {'name': {'ar': 'الرافدين', 'en': 'Rafidain'}, 'verified': true},
-      'address': 'الكرادة', 'starts_at': '2026-12-12T06:00:00+00:00', 'ends_at': '2026-12-12T10:00:00+00:00',
-      'pay_per_worker_iqd': 25000, 'open_slots': 2, 'assignment_method': 'instant', 'distance_m': 850, 'eligible': true, 'ineligible_reason': null,
+      'id': '01TASK',
+      'type': 'single',
+      'title': 'ترتيب رفوف المشروبات',
+      'is_urgent': true,
+      'organization': {
+        'name': {'ar': 'الرافدين', 'en': 'Rafidain'},
+        'verified': true,
+      },
+      'address': 'الكرادة',
+      'starts_at': '2026-12-12T06:00:00+00:00',
+      'ends_at': '2026-12-12T10:00:00+00:00',
+      'pay_per_worker_iqd': 25000,
+      'open_slots': 2,
+      'assignment_method': 'instant',
+      'distance_m': 850,
+      'eligible': true,
+      'ineligible_reason': null,
     };
     var booked = false;
     late http.Request bookReq;
-    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient((r) async {
-      switch ('${r.method} ${r.url.path}') {
-        case 'GET /api/v1/me':
-          return json(me(contexts: [{'key': 'worker', 'type': 'worker', 'name': null, 'verification_status': 'verified'}]));
-        case 'GET /api/v1/tasks/feed':
-          return json({'data': [task]});
-        case 'GET /api/v1/me/verification':
-          return json({'status': 'verified', 'documents': [], 'can_book': true, 'last_decision': null});
-        case 'GET /api/v1/tasks/01TASK':
-          return json({...task, 'description': null, 'sop_summary': 'صوّر الرف قبل وبعد', 'my_assignment': booked ? {'id': '01A', 'status': 'active'} : null, 'my_application': null, 'on_waitlist': false, 'site_contact': null});
-        case 'GET /api/v1/tasks/01TASK/terms':
-          return json({'terms': {'pay_per_worker_iqd': 25000, 'payment_term': 'end_of_day', 'payment_term_days': null, 'money_handling': 'direct_between_parties'}, 'terms_hash': 'h' * 64});
-        case 'POST /api/v1/tasks/01TASK/bookings':
-          bookReq = r;
-          booked = true;
-          return json({'id': '01A', 'status': 'active'}, 201);
-        default:
-          return json({'data': []});
-      }
-    }));
+    final api = ApiClient(
+      baseUrl: 'http://x/api/v1',
+      client: MockClient((r) async {
+        switch ('${r.method} ${r.url.path}') {
+          case 'GET /api/v1/me':
+            return json(
+              me(
+                contexts: [
+                  {'key': 'worker', 'type': 'worker', 'name': null, 'verification_status': 'verified'},
+                ],
+              ),
+            );
+          case 'GET /api/v1/tasks/feed':
+            return json({
+              'data': [task],
+            });
+          case 'GET /api/v1/me/verification':
+            return json({'status': 'verified', 'documents': [], 'can_book': true, 'last_decision': null});
+          case 'GET /api/v1/tasks/01TASK':
+            return json({
+              ...task,
+              'description': null,
+              'sop_summary': 'صوّر الرف قبل وبعد',
+              'my_assignment': booked ? {'id': '01A', 'status': 'active'} : null,
+              'my_application': null,
+              'on_waitlist': false,
+              'site_contact': null,
+            });
+          case 'GET /api/v1/tasks/01TASK/terms':
+            return json({
+              'terms': {'pay_per_worker_iqd': 25000, 'payment_term': 'end_of_day', 'payment_term_days': null, 'money_handling': 'direct_between_parties'},
+              'terms_hash': 'h' * 64,
+            });
+          case 'POST /api/v1/tasks/01TASK/bookings':
+            bookReq = r;
+            booked = true;
+            return json({'id': '01A', 'status': 'active'}, 201);
+          default:
+            return json({'data': []});
+        }
+      }),
+    );
     final store = MemoryTokenStore();
     await store.write('token', 'tok');
     final session = Session(api: api, store: store);
@@ -162,7 +304,7 @@ void main() {
     expect(find.textContaining('رف غو لا تستلم ولا تحوّل أي مبالغ'), findsOneWidget);
     final book = find.byKey(const Key('book'));
     await tester.scrollUntilVisible(book, 100);
-    expect(tester.widget<FilledButton>(book).onPressed, isNull);   // must accept the terms first
+    expect(tester.widget<FilledButton>(book).onPressed, isNull); // must accept the terms first
     await tester.tap(find.byKey(const Key('agree-terms')));
     await tester.pump();
     await tester.tap(book);
