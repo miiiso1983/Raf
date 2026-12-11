@@ -63,7 +63,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Brand hero (mobile redesign, ADR-047)
+          // Brand hero (mobile redesign, ADR-055)
           Container(
             decoration: const BoxDecoration(
               gradient: rgHeroGradient,

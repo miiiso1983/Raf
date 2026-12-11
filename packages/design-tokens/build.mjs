@@ -116,7 +116,7 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
     labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
     bodySmall: base.textTheme.bodySmall?.copyWith(color: muted),
   );
-  // Mobile redesign (ADR-047): soft rounded cards, pill navigation, filled inputs, bold Almarai headings.
+  // Mobile redesign (ADR-055): soft rounded cards, pill navigation, filled inputs, bold Almarai headings.
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: bg,

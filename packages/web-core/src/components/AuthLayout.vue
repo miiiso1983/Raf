@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ShellControls from './ShellControls.vue'
 
-/** Split-screen sign-in (web redesign, ADR-046): form on the start side, brand gradient panel on the end side. */
+/** Split-screen sign-in (web redesign, ADR-054): form on the start side, brand gradient panel on the end side. */
 defineProps<{ eyebrow: string; title: string; subtitle?: string; tagline: string; points: string[] }>()
 </script>
 

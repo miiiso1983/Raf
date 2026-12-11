@@ -39,7 +39,7 @@ Rules: never white text on turquoise; never turquoise text on white; never colou
 | body | 16/24 (Arabic 16/26) | 400 | Body |
 | small | 14/20 | 400–500 | Secondary text, table cells |
 | caption | 12/16 | 500 | Meta, chips |
-Money and KPIs use `tabular-nums`. Almarai for every language (ADR-046); web layout and components follow ADR-046, mobile ADR-047. Respect system text scaling up to 200% without clipping (wrap, don't truncate money).
+Money and KPIs use `tabular-nums`. Almarai for every language (ADR-054); web layout and components follow ADR-054, mobile ADR-055. Respect system text scaling up to 200% without clipping (wrap, don't truncate money).
 
 ### Spacing, radius, elevation
 8-pt grid with 4-pt half-steps (`space.1`=4 … `space.16`=64). Card radius 12 (mobile) / 16 (web hero cards); inputs/buttons 12; chips pill. Shadows `sm`/`md` only.

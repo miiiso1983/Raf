@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'rafgo_tokens.dart';
 
-/// Shared building blocks of the mobile redesign (ADR-047): gradient hero cards, tinted icon tiles,
+/// Shared building blocks of the mobile redesign (ADR-055): gradient hero cards, tinted icon tiles,
 /// section headers and the brand mark. Brand colours only; Almarai comes from the theme.
 
 /// Accent colour that stays readable on the current surface (teal 700 in light, turquoise in dark).

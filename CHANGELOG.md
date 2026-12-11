@@ -5,9 +5,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ## [Unreleased]
 
 ### Changed — Design refresh (owner request), 2026-12-11
-- Almarai is now the only typeface on web and mobile, bundled locally (ADR-046); replaces Cairo/Inter.
-- Web: new dashboard shell (grouped sidebar with icons, header with quick page search, account pill, user area), split-screen sign-in, softer cards, tables, chips and inputs, warm paper background (ADR-046).
-- Mobile: new theme and screens for sign-in, nearby tasks, task cards, account/verification progress, company home and account chooser (ADR-047).
+- Almarai is now the only typeface on web and mobile, bundled locally (ADR-054); replaces Cairo/Inter.
+- Web: new dashboard shell (grouped sidebar with icons, header with quick page search, account pill, user area), split-screen sign-in, softer cards, tables, chips and inputs, warm paper background (ADR-054).
+- Mobile: new theme and screens for sign-in, nearby tasks, task cards, account/verification progress, company home and account chooser (ADR-055).
 
 ### Added — Phase 5 (Enterprise), 2026-12-11
 - Budgets by organization, branch, region, brand or campaign with an exactly-once ledger (reserved, approved, paid, released), block or warn enforcement.

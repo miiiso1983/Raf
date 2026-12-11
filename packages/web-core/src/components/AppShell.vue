@@ -8,7 +8,7 @@ export interface NavItem { to: RouteLocationRaw; label: string; icon: string; ex
 export interface NavGroup { label: string; items: NavItem[] }
 
 /**
- * Dashboard shell (web redesign, ADR-046): fixed sidebar with grouped, iconed navigation,
+ * Dashboard shell (web redesign, ADR-054): fixed sidebar with grouped, iconed navigation,
  * a top header with a quick page search, and slots for the account switcher and user area.
  */
 const props = defineProps<{ appName: string; groups: NavGroup[] }>()

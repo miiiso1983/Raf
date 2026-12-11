@@ -49,7 +49,7 @@ Note: the brand board labels `#0B1726` "الأساسي" (primary) and `#00D9CC` 
 
 ## 4. Typography
 
-- All languages: **Almarai** (ADR-046, bundled locally, SIL OFL 1.1). Kurdish (Sorani): Almarai lacks ڕ ڵ ێ ۆ, so a fallback face is required before Kurdish ships (OD-21).
+- All languages: **Almarai** (ADR-054, bundled locally, SIL OFL 1.1). Kurdish (Sorani): Almarai lacks ڕ ڵ ێ ۆ, so a fallback face is required before Kurdish ships (OD-21).
 - Weights: 400 body; 500–600 labels; 600–700 headings.
 - Sizes: captions 12–14, body 14–16, section headings 20–24, page titles 28–32.
 - Tabular numerals for money and KPIs (`font-variant-numeric: tabular-nums`; Almarai digits).
