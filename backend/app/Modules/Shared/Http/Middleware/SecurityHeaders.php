@@ -22,7 +22,9 @@ class SecurityHeaders
             $h->set('X-Frame-Options', 'DENY');
         }
         $h->set('Referrer-Policy', 'no-referrer');
-        $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        if (! $h->has('Permissions-Policy')) {
+            $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        }
         // JSON stays with RafGo's own sites; signed files (evidence, portfolio, printable documents) are authorized by their
         // signature and are shown by the web apps, which may live on another site in development or behind a CDN.
         $isJson = str_contains((string) $h->get('Content-Type'), 'json');

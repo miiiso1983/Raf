@@ -100,4 +100,23 @@ class SecurityHardeningTest extends TestCase
         $this->get('/api/v1/me')->assertStatus(401)->assertJsonPath('code', 'auth.unauthenticated');
         $this->get('/')->assertRedirect();
     }
+
+    public function test_web_apps_deep_links_get_their_index_html(): void
+    {
+        $dir = public_path('app');
+        $made = ! is_dir($dir);
+        @mkdir($dir, 0777, true);
+        $had = is_file("$dir/index.html");
+        $had || file_put_contents("$dir/index.html", '<!doctype html><title>rg</title>');
+        try {
+            $r = $this->get('/app/o/123/tasks')->assertOk();
+            $this->assertStringContainsString("connect-src 'self'", $r->headers->get('Content-Security-Policy'));
+            $this->assertStringContainsString('geolocation=(self)', $r->headers->get('Permissions-Policy'));
+            $this->get('/app/assets/missing.js')->assertNotFound();
+            $this->get('/admin/x')->assertNotFound(); // admin not built in this checkout
+        } finally {
+            $had || unlink("$dir/index.html");
+            $made && rmdir($dir);
+        }
+    }
 }

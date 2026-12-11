@@ -3,4 +3,20 @@
 use Illuminate\Support\Facades\Route;
 
 // Single Cloudways application (ADR-057): the business web app lives under /app/, the admin web app under /admin/.
+// The web server hands out real files (assets) itself; every other path under those prefixes is a client-side route and
+// gets the app's index.html here, so it works on Nginx-only servers where .htaccess is ignored.
 Route::redirect('/', '/app/');
+
+foreach (['app', 'admin'] as $spa) {
+    Route::get("/{$spa}/{path?}", function () use ($spa) {
+        $index = public_path("{$spa}/index.html");
+        abort_unless(is_file($index), 404);
+
+        return response()->file($index, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'no-cache',
+            'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(self), payment=()',
+        ]);
+    })->where('path', '^(?!assets/).*$');
+}

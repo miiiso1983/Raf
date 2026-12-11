@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Runs on the Cloudways server over SSH (as the application user) after uploading rafgo-api-<ver>.tar.gz to the
-# application's private_html folder. Keeps .env and storage/ across releases, then migrates and warms the caches.
+# Runs on the Cloudways server over SSH after uploading rafgo-<ver>.tar.gz to the application's private_html folder.
+# Layout (works on Nginx-only servers with the default webroot public_html, no settings to change):
+#   private_html/rafgo   the Laravel application: code, .env, storage, vendor (never reachable from the web)
+#   public_html          only the contents of public/ (index.php, /app, /admin), with index.php pointing at private_html/rafgo
+# Keeps .env and storage/ across releases, then migrates and warms the caches.
 # Usage: bash deploy_api.sh ~/applications/<app>/private_html/rafgo-<ver>.tar.gz [< db-password on first deploy]
 # Env: APP_URL (first deploy), CW_DB_NAME (optional).
 set -euo pipefail
@@ -10,13 +13,22 @@ php=$(command -v php8.3 || command -v php)
 bundle=$1
 app_root=$(cd "$(dirname "$bundle")/.." && pwd)        # /home/master/applications/<app>
 web="$app_root/public_html"
+code="$app_root/private_html/rafgo"
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 staging="$app_root/private_html/release-$stamp"
 
 mkdir -p "$staging"
 tar -xzf "$bundle" -C "$staging"
+mkdir -p "$code"
+# One-time move from the earlier layout (whole application inside public_html).
+if [ -f "$web/artisan" ]; then
+  for keep in .env storage vendor; do
+    if [ -e "$web/$keep" ] && [ ! -e "$code/$keep" ]; then mv "$web/$keep" "$code/$keep"; fi
+  done
+  echo "Moved .env, storage and vendor out of public_html"
+fi
 first_run=0
-if [ ! -f "$web/.env" ] || ! grep -q '^RAFGO_HMAC_KEY=.' "$web/.env"; then
+if [ ! -f "$code/.env" ] || ! grep -q '^RAFGO_HMAC_KEY=.' "$code/.env"; then
   # First deploy: write a staging .env. The database password arrives on stdin (GitHub secret CW_DB_PASS), never as an
   # argument. On Cloudways the database name and user equal the application folder name unless CW_DB_NAME says otherwise.
   first_run=1
@@ -24,9 +36,9 @@ if [ ! -f "$web/.env" ] || ! grep -q '^RAFGO_HMAC_KEY=.' "$web/.env"; then
   [ -n "${db_pass:-}" ] || { echo "First deploy needs the database password on stdin (secret CW_DB_PASS)"; exit 2; }
   db_name=${CW_DB_NAME:-$(basename "$app_root")}
   rnd() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 48; }
-  [ -f "$web/.env" ] && cp "$web/.env" "$app_root/private_html/env.before-rafgo.$stamp"
+  [ -f "$code/.env" ] && cp "$code/.env" "$app_root/private_html/env.before-rafgo.$stamp"
   umask 027
-  cat > "$web/.env" <<ENV
+  cat > "$code/.env" <<ENV
 APP_NAME=RafGo
 APP_ENV=staging
 APP_KEY=base64:$(head -c 32 /dev/urandom | base64)
@@ -59,15 +71,32 @@ ENV
 fi
 
 # Cloudways Redis has ACL on; without its password the cache lives in the database (enough for staging).
-if grep -q '^CACHE_STORE=redis' "$web/.env" && ! grep -q '^REDIS_PASSWORD=..*' "$web/.env"; then
-  sed -i 's/^CACHE_STORE=redis/CACHE_STORE=database/' "$web/.env" && echo "CACHE_STORE switched to database (no Redis password set)"
+if grep -q '^CACHE_STORE=redis' "$code/.env" && ! grep -q '^REDIS_PASSWORD=..*' "$code/.env"; then
+  sed -i 's/^CACHE_STORE=redis/CACHE_STORE=database/' "$code/.env" && echo "CACHE_STORE switched to database (no Redis password set)"
 fi
 
-cd "$web"
-"$php" artisan down --retry=30 || true
+cd "$code"
+[ -f artisan ] && "$php" artisan down --retry=30 || true
 # Replace code, keep .env and storage (uploads, logs). --delete removes files that left the codebase.
-# -O: the application folder itself belongs to Cloudways, so its own time stamp cannot be set by the deploy user.
-rsync -rlt -O --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$web/"
+# -O: folders that belong to Cloudways cannot have their time stamps set by the deploy user.
+rsync -rlt -O --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$code/"
+# The web root holds only public files; its index.php boots the application from private_html/rafgo.
+rsync -rlt -O --delete --exclude='index.php' "$staging/public/" "$web/"
+cat > "$web/index.php" <<'PHP'
+<?php
+
+use Illuminate\Http\Request;
+
+define('LARAVEL_START', microtime(true));
+$base = dirname(__DIR__).'/private_html/rafgo';
+if (file_exists($maintenance = $base.'/storage/framework/maintenance.php')) {
+    require $maintenance;
+}
+require $base.'/vendor/autoload.php';
+$app = require_once $base.'/bootstrap/app.php';
+$app->usePublicPath(__DIR__);
+$app->handleRequest(Request::capture());
+PHP
 mkdir -p storage/app/private storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
 "$php" "$(command -v composer)" install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 "$php" artisan config:clear >/dev/null
