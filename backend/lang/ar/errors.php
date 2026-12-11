@@ -10,6 +10,7 @@ return [
     'auth.otp_expired' => 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
     'auth.otp_cooldown' => 'انتظر :seconds ثانية قبل طلب رمز جديد.',
     'auth.otp_too_many' => 'طلبت رموزاً كثيرة. حاول لاحقاً.',
+    'auth.sms_unavailable' => 'تعذّر إرسال الرمز الآن. حاول بعد قليل.',
     'auth.account_unavailable' => 'هذا الحساب غير متاح.',
     'auth.phone_not_verified' => 'وثّق رقم هاتفك أولاً.',
     'mfa.required' => 'التحقق بخطوتين مطلوب.',

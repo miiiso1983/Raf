@@ -12,6 +12,7 @@ return [
     'auth.otp_expired' => 'The code has expired. Request a new one.',
     'auth.otp_cooldown' => 'Please wait :seconds seconds before requesting a new code.',
     'auth.otp_too_many' => 'Too many codes requested. Try again later.',
+    'auth.sms_unavailable' => 'ناتوانرێت کۆدەکە ئێستا بنێردرێت. کەمێکی تر هەوڵ بدەرەوە.',
     'auth.account_unavailable' => 'This account is not available.',
     'auth.phone_not_verified' => 'Verify your phone number first.',
     'mfa.required' => 'Two-factor verification is required.',

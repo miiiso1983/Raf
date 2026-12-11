@@ -59,6 +59,8 @@
 - Variables: `CW_APP` (اسم مجلد التطبيق من Access Details)، `APP_URL` (عنوان التطبيق بلا `/` في النهاية).
 - في Cloudways: Server ← Master Credentials ← SSH Public Keys ← أضف المفتاح العام المقابل.
 
+**رموز الدخول عبر Infobip (ADR-059):** Secrets: `INFOBIP_BASE_URL` و `INFOBIP_API_KEY`. Variables: `SMS_DRIVER=infobip`، و `INFOBIP_SMS_SENDER` (اختياري)، وللواتساب `INFOBIP_WA_SENDER` و `INFOBIP_WA_TEMPLATE` و `INFOBIP_WA_LANGUAGE`. تُكتب في `.env` على الخادم مع كل نشر.
+
 **أول نشر** ينشئ ملف `.env` للتجربة تلقائياً (مفاتيح عشوائية جديدة، اسم القاعدة = اسم مجلد التطبيق أو `CW_DB_NAME`)، ثم يطبق الترحيلات والبيانات الأولية. النشرات التالية لا تلمس `.env`.
 
 **التشغيل:** Actions ← Deploy staging ← Run workflow. للنشر التلقائي مع كل دفع إلى `main` أضف المتغير `STAGING_AUTO_DEPLOY=on`. الإنتاج لا يُنشر من هنا أبداً.

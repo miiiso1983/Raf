@@ -20,6 +20,13 @@ staging="$app_root/private_html/release-$stamp"
 mkdir -p "$staging"
 tar -xzf "$bundle" -C "$staging"
 mkdir -p "$code"
+# stdin: line 1 = database password (used on the first deploy only), then optional KEY=VALUE lines for allowed settings
+# (GitHub secrets such as the Infobip keys). Secrets never travel as command-line arguments.
+db_pass=""; overrides=()
+if [ ! -t 0 ]; then
+  IFS= read -r db_pass || true
+  while IFS= read -r line; do [ -n "$line" ] && overrides+=("$line"); done
+fi
 # One-time move from the earlier layout (whole application inside public_html).
 if [ -f "$web/artisan" ]; then
   for keep in .env storage vendor; do
@@ -32,7 +39,6 @@ if [ ! -f "$code/.env" ] || ! grep -q '^RAFGO_HMAC_KEY=.' "$code/.env"; then
   # First deploy: write a staging .env. The database password arrives on stdin (GitHub secret CW_DB_PASS), never as an
   # argument. On Cloudways the database name and user equal the application folder name unless CW_DB_NAME says otherwise.
   first_run=1
-  read -r db_pass || true
   [ -n "${db_pass:-}" ] || { echo "First deploy needs the database password on stdin (secret CW_DB_PASS)"; exit 2; }
   db_name=${CW_DB_NAME:-$(basename "$app_root")}
   rnd() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 48; }
@@ -69,6 +75,17 @@ ENV
   umask 022
   echo "Wrote a new staging .env (first deploy)"
 fi
+
+# Apply allowed settings from GitHub secrets on every deploy (empty values are skipped, so removing a secret keeps the server value).
+for kv in "${overrides[@]+"${overrides[@]}"}"; do
+  key=${kv%%=*}; val=${kv#*=}
+  case "$key" in RAFGO_SMS_DRIVER|RAFGO_INFOBIP_BASE_URL|RAFGO_INFOBIP_API_KEY|RAFGO_INFOBIP_SMS_SENDER|RAFGO_INFOBIP_WA_SENDER|RAFGO_INFOBIP_WA_TEMPLATE|RAFGO_INFOBIP_WA_LANGUAGE) ;; *) continue ;; esac
+  [ -n "$val" ] || continue
+  grep -v "^$key=" "$code/.env" > "$code/.env.tmp" || true
+  printf '%s=%s\n' "$key" "$val" >> "$code/.env.tmp"
+  cat "$code/.env.tmp" > "$code/.env" && rm -f "$code/.env.tmp"
+  echo "setting updated: $key"
+done
 
 # Cloudways Redis has ACL on; without its password the cache lives in the database (enough for staging).
 if grep -q '^CACHE_STORE=redis' "$code/.env" && ! grep -q '^REDIS_PASSWORD=..*' "$code/.env"; then

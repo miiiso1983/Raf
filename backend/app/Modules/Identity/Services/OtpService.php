@@ -28,7 +28,7 @@ class OtpService
         }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        DB::table('otp_challenges')->insert([
+        $challengeId = DB::table('otp_challenges')->insertGetId([
             'phone_e164' => $phone,
             'purpose' => $purpose,
             'code_hash' => $this->hash($phone, $code),
@@ -37,7 +37,14 @@ class OtpService
             'device_uid_hash' => $deviceHash,
             'created_at' => now(),
         ]);
-        $this->sms->sendOtp($phone, $code, $locale);
+        try {
+            $this->sms->sendOtp($phone, $code, $locale);
+        } catch (\Throwable $e) {
+            // The provider refused or is unreachable: forget this challenge so the person can retry at once.
+            DB::table('otp_challenges')->where('id', $challengeId)->delete();
+            report($e);
+            throw DomainError::make('auth.sms_unavailable', 503);
+        }
     }
 
     /** Consumes the latest valid challenge or throws. */

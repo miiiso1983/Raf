@@ -11,7 +11,7 @@ Priority: **P1** = needed before/at Phase 1 start · **P2** = needed during Phas
 | OD-24 | P1 | Commission default rate (MDP: 15% proposed, not final) | 15% / other / tiered | Keep 15% as staging default; decide pilot rate after 5–10 requester interviews |
 | OD-02 | P1 | Pilot cut (launch limited pilot after Phases 1–4 + minimal messaging/disputes/ratings/orientation) | Pilot early / full release 1 first | Pilot early in Baghdad |
 | OD-06 ✅ Cloudways (owner) | P1 | Hosting provider & data residency (Iraq data protection; latency) | AWS (me-central-1 UAE / me-south-1 Bahrain), Hetzner/OVH EU, local Iraqi DC | AWS Middle East region with managed MySQL/Redis/S3, subject to counsel's residency advice |
-| OD-05 | P1 | SMS OTP provider for Iraqi carriers | Twilio Verify, Vonage, Infobip, local aggregator; WhatsApp OTP | Infobip or local aggregator for delivery/cost, with WhatsApp OTP as fallback; evaluate with test sends |
+| OD-05 ✅ Infobip (owner) | P1 | SMS OTP provider for Iraqi carriers | Twilio Verify, Vonage, Infobip, local aggregator; WhatsApp OTP | Infobip or local aggregator for delivery/cost, with WhatsApp OTP as fallback; evaluate with test sends |
 | OD-14 | P1 | Domain & subdomains | e.g. `rafgo.iq` / `rafgo.app` | Register `.iq` + `.com`/`.app`; api., business., admin. subdomains |
 | OD-01 | P2 | Commission brand production: vector logo, transparent & light-background versions, app icons, splash; trademark filing; font licence confirmation | Designer engagement | Engage designer now; trademark filing in Iraq in parallel. Development uses raster refs meanwhile |
 | OD-17 | P2 | Digits in Arabic UI | Arabic-Indic ٠١٢ / Western 012 / user choice | Western digits default (common in Iraqi commerce apps), user toggle |

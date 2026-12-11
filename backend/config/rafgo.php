@@ -9,7 +9,15 @@ return [
     'currency' => 'IQD',
     'locales' => ['ar', 'en', 'ku'],
     'sms' => [
-        'driver' => env('RAFGO_SMS_DRIVER', 'log'),
+        'driver' => env('RAFGO_SMS_DRIVER', 'log'),   // log | infobip
+        'infobip' => [
+            'base_url' => env('RAFGO_INFOBIP_BASE_URL'),        // the account's own https://xxxxx.api.infobip.com
+            'api_key' => env('RAFGO_INFOBIP_API_KEY'),
+            'sms_sender' => env('RAFGO_INFOBIP_SMS_SENDER'),    // registered sender name; empty uses the trial sender
+            'wa_sender' => env('RAFGO_INFOBIP_WA_SENDER'),      // WhatsApp number; empty means SMS only
+            'wa_template' => env('RAFGO_INFOBIP_WA_TEMPLATE'),  // approved authentication template name
+            'wa_language' => env('RAFGO_INFOBIP_WA_LANGUAGE'),  // template language code, defaults to the user's locale
+        ],
     ],
     'otp' => [
         // Hash key for OTP codes; falls back to APP_KEY.

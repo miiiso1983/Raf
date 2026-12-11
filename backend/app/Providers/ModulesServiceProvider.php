@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Identity\Services\Sms\InfobipSmsSender;
 use App\Modules\Identity\Services\Sms\LogSmsSender;
 use App\Modules\Identity\Services\Sms\SmsSender;
 use App\Modules\Notifications\Services\LogPushSender;
@@ -26,7 +27,8 @@ class ModulesServiceProvider extends ServiceProvider
         $this->app->scoped(Memo::class);
         $this->app->bind(
             SmsSender::class,
-            fn () => match (config('rafgo.sms.driver')) {
+            fn ($app) => match (config('rafgo.sms.driver')) {
+                'infobip' => $app->make(InfobipSmsSender::class),
                 default => new LogSmsSender,
             }
         );
