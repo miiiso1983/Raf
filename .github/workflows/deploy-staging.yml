@@ -97,6 +97,8 @@ jobs:
         env: { APP_URL: '${{ vars.APP_URL }}' }
         run: |
           APP_URL=${APP_URL%/}
-          curl -fsS -o /dev/null -w "up %{http_code}\n" "$APP_URL/up"
-          curl -fsS -o /dev/null -w "app %{http_code}\n" "$APP_URL/app/"
-          curl -fsS -o /dev/null -w "admin %{http_code}\n" "$APP_URL/admin/"
+          for p in /up /app/ /admin/ /public/up /index.php; do
+            printf '%-12s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$APP_URL$p")"
+          done
+          echo "--- headers of /up"; curl -sI "$APP_URL/up" | head -15
+          for p in /up /app/ /admin/; do curl -fsS -o /dev/null "$APP_URL$p"; done
