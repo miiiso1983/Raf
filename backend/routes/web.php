@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Route;
 // gets the app's index.html here, so it works on Nginx-only servers where .htaccess is ignored.
 Route::redirect('/', '/app/');
 
+// Public legal pages for the store listings (privacy policy URL and account deletion URL).
+Route::view('/privacy', 'legal.privacy', ['updated' => '2026-12-12', 'email' => 'rafgoapp@gmail.com']);
+Route::view('/delete-account', 'legal.delete-account', ['email' => 'rafgoapp@gmail.com']);
+
 foreach (['app', 'admin'] as $spa) {
     Route::get("/{$spa}/{path?}", function () use ($spa) {
         $index = public_path("{$spa}/index.html");
