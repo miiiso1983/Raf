@@ -22,6 +22,11 @@ class Eligibility
         if ($worker->verification_status !== 'verified') {
             return 'not_verified';
         }
+        // ADR-068: store-review demo workers and demo companies only ever see each other.
+        $demoOrg = Memo::get()->remember("org.demo.{$task->organization_id}", fn () => (bool) DB::table('organizations')->where('id', $task->organization_id)->value('is_demo'));
+        if ($demoOrg !== (bool) $worker->is_demo) {
+            return 'not_available';
+        }
         if (! $worker->is_accepting) {
             return 'not_accepting';
         }

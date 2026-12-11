@@ -49,7 +49,9 @@ class WorkerMarketController
         $q = Task::withoutGlobalScope('tenant')->withCoordinates()
             ->selectRaw("ROUND(ST_Distance_Sphere(tasks.location, {$originSql})) AS distance_m", [$binding])
             ->where('posting_status', 'published')->whereIn('assignment_method', ['instant', 'application'])
-            ->where('starts_at', '>', now())->whereColumn('booked_count', '<', 'required_workers');
+            ->where('starts_at', '>', now())->whereColumn('booked_count', '<', 'required_workers')
+            // ADR-068: demo (store-review) tasks only for demo workers, real tasks only for real workers.
+            ->whereExists(fn ($s) => $s->from('organizations as o')->whereColumn('o.id', 'tasks.organization_id')->where('o.is_demo', (bool) $worker->is_demo));
         if (isset($data['governorate_code'])) {
             $q->where('governorate_id', DB::table('governorates')->where('code', $data['governorate_code'])->value('id'));
         } else {

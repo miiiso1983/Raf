@@ -12,7 +12,7 @@ class WorkerProfile extends Model
 {
     use HasPublicUlid;
 
-    protected $guarded = ['id', 'ulid', 'user_id', 'home_location', 'verification_status', 'level', 'reliability_score', 'rating_avg', 'rating_count', 'completed_slots'];
+    protected $guarded = ['id', 'ulid', 'user_id', 'home_location', 'verification_status', 'level', 'reliability_score', 'rating_avg', 'rating_count', 'completed_slots', 'is_demo'];
 
     /** Private fields are hidden from any serialization; resources use explicit allow-lists. */
     protected $hidden = ['id', 'user_id', 'home_location'];

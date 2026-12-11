@@ -3,6 +3,7 @@
 #   logs         recent API errors (status >= 400) and application errors, codes and secrets masked.
 #   mail-test    sends one test e-mail to the sending account itself (MAIL_FROM_ADDRESS) and prints the SMTP answer.
 #   grant-admin  makes a phone number a platform super admin. The person must have signed in once first.
+#   review-demo  creates or tops up the App Store / Google Play reviewer accounts (ADR-068); -new-passwords resets them.
 #   push-check   says whether Firebase push is configured and its service account can sign in (ADR-067).
 #   set-email    sets the confirmed sign-in e-mail of the account with that phone (ADR-065).
 name: Staging tools
@@ -13,7 +14,7 @@ on:
       action:
         description: What to do
         type: choice
-        options: [otp, grant-admin, set-email, logs, probe, mail-test, push-check]
+        options: [otp, grant-admin, set-email, logs, probe, mail-test, push-check, review-demo, review-demo-new-passwords]
         default: otp
       phone:
         description: Iraqi mobile number, digits only (for grant-admin)
@@ -73,6 +74,9 @@ jobs:
             grant-admin)
               [[ "$PHONE" =~ ^\+?[0-9]{10,14}$ ]] || { echo "phone must be digits, e.g. 07701234567"; exit 1; }
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:staff:grant '$PHONE' super_admin" ;;
+            review-demo|review-demo-new-passwords)
+              opt=$([ "$ACTION" = review-demo-new-passwords ] && echo --new-passwords || true)
+              ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:review-demo $opt" ;;
             push-check)
               ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd $code && $php artisan rafgo:push:check" || true ;;
             set-email)

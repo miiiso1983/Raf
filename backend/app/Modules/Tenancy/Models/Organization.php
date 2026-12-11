@@ -13,7 +13,7 @@ class Organization extends Model
 
     public const TYPES = ['fmcg_company', 'retailer', 'retail_chain'];
 
-    protected $guarded = ['id', 'ulid', 'verification_status', 'verified_at', 'created_by_user_id'];
+    protected $guarded = ['id', 'ulid', 'verification_status', 'verified_at', 'created_by_user_id', 'is_demo'];
 
     protected function casts(): array
     {
