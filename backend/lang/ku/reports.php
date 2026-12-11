@@ -1,0 +1,36 @@
+<?php
+
+// Kurdish (Sorani) translations pending (OD-21); English placeholder.
+
+return [
+    'title' => 'Performance report',
+    'unavailable' => 'Not available yet',
+    'fill_rate' => 'Fill rate %',
+    'time_to_fill_minutes' => 'Time to fill (minutes)',
+    'completion_rate' => 'Completion rate %',
+    'no_show_rate' => 'No-show rate %',
+    'cancellation_rate' => 'Cancellation rate %',
+    'repeat_booking_rate' => 'Repeat booking rate %',
+    'active_workers' => 'Active workers',
+    'gross_merchandise_value_iqd' => 'Gross value of work (IQD)',
+    'worker_earnings_iqd' => 'Worker earnings confirmed (IQD)',
+    'dispute_rate' => 'Dispute rate %',
+    'slots_posted' => 'Places posted',
+    'slots_filled' => 'Places filled',
+    'slots_completed' => 'Places completed',
+    'geographic_coverage.governorates' => 'Governorates covered',
+    'geographic_coverage.retail_locations' => 'Stores covered',
+    'commission_iqd' => 'Commission (IQD)',
+    'collection_rate' => 'Collection rate %',
+    'outstanding_commission_iqd' => 'Outstanding commission (IQD)',
+    'platform_revenue_iqd' => 'Platform revenue (IQD)',
+    'active_companies' => 'Active companies',
+    'active_retailers' => 'Active retailers',
+    'customer_retention_rate' => 'Customer retention %',
+    'customer_acquisition_cost' => 'Customer acquisition cost',
+    'contribution_margin' => 'Contribution margin',
+    'product_availability' => 'Product availability',
+    'stock_out_rate' => 'Stock-out rate',
+    'planogram_compliance' => 'Planogram compliance',
+    'price_compliance' => 'Price compliance',
+];

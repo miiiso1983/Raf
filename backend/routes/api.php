@@ -1,5 +1,12 @@
 <?php
 
+use App\Modules\Enterprise\Http\Controllers\ApprovalController;
+use App\Modules\Enterprise\Http\Controllers\BudgetController;
+use App\Modules\Enterprise\Http\Controllers\CampaignController;
+use App\Modules\Enterprise\Http\Controllers\CatalogController;
+use App\Modules\Enterprise\Http\Controllers\ImportController;
+use App\Modules\Enterprise\Http\Controllers\ReportController;
+use App\Modules\Enterprise\Http\Middleware\ApiKeyAuth;
 use App\Modules\FieldOps\Http\Controllers\EvidenceFileController;
 use App\Modules\FieldOps\Http\Controllers\RequesterWorkController;
 use App\Modules\FieldOps\Http\Controllers\SopController;
@@ -38,6 +45,11 @@ Route::prefix('v1')->group(function () {
     // Finance documents behind short-lived signatures (REQ-BIL-004): printable invoice (browser → PDF) and statement CSV.
     Route::get('/documents/invoices/{invoice}', [FinanceDocumentController::class, 'invoice'])->middleware('signed')->name('invoice.print');
     Route::get('/documents/statements/{organization}', [FinanceDocumentController::class, 'statementCsv'])->middleware('signed')->name('finance.statement.csv');
+
+    // Report exports (REQ-RPT-001) behind short-lived signatures: CSV for Excel and a printable page for PDF.
+    Route::get('/documents/reports/{scope}', [ReportController::class, 'export'])->middleware('signed')->name('reports.export');
+    // Public read API for organization integrations (REQ-PRD-002), authenticated by organization API keys.
+    Route::get('/public/products', [CatalogController::class, 'publicProducts'])->middleware([ApiKeyAuth::class.':catalog.read', 'throttle:60,1']);
 
     Route::middleware('throttle:otp')->group(function () {
         Route::post('/auth/otp/request', [AuthController::class, 'requestOtp']);
@@ -127,6 +139,42 @@ Route::prefix('v1')->group(function () {
             Route::get('/invoices', [RequesterFinanceController::class, 'invoices']);
             Route::get('/invoices/{invoice}', [RequesterFinanceController::class, 'invoice']);
             Route::get('/statement', [RequesterFinanceController::class, 'statement']);
+
+            // Enterprise (Phase 5): budgets, approvals, catalog, imports, campaigns, reports.
+            Route::get('/budgets', [BudgetController::class, 'index']);
+            Route::post('/budgets', [BudgetController::class, 'store']);
+            Route::get('/budgets/{budget}', [BudgetController::class, 'show']);
+            Route::patch('/budgets/{budget}', [BudgetController::class, 'update']);
+            Route::get('/approvals', [ApprovalController::class, 'index']);
+            Route::post('/approvals/bulk', [ApprovalController::class, 'bulk']);
+            Route::get('/approvals/{approval}', [ApprovalController::class, 'show']);
+            Route::post('/approvals/{approval}/decision', [ApprovalController::class, 'decide']);
+            Route::post('/approvals/{approval}/cancel', [ApprovalController::class, 'cancel']);
+            Route::get('/approval-workflows', [ApprovalController::class, 'workflows']);
+            Route::post('/approval-workflows', [ApprovalController::class, 'storeWorkflow']);
+            Route::patch('/approval-workflows/{workflow}', [ApprovalController::class, 'updateWorkflow']);
+            Route::get('/delegations', [ApprovalController::class, 'delegations']);
+            Route::post('/delegations', [ApprovalController::class, 'storeDelegation']);
+            Route::delete('/delegations/{delegation}', [ApprovalController::class, 'revokeDelegation']);
+            Route::get('/brands', [CatalogController::class, 'brands']);
+            Route::post('/brands', [CatalogController::class, 'storeBrand']);
+            Route::get('/product-categories', [CatalogController::class, 'categories']);
+            Route::post('/product-categories', [CatalogController::class, 'storeCategory']);
+            Route::get('/products', [CatalogController::class, 'products']);
+            Route::post('/products', [CatalogController::class, 'storeProduct']);
+            Route::patch('/products/{product}', [CatalogController::class, 'updateProduct']);
+            Route::post('/products/{product}/image', [CatalogController::class, 'productImage'])->middleware('throttle:uploads');
+            Route::get('/api-keys', [CatalogController::class, 'apiKeys']);
+            Route::post('/api-keys', [CatalogController::class, 'storeApiKey']);
+            Route::delete('/api-keys/{key}', [CatalogController::class, 'revokeApiKey']);
+            Route::get('/imports', [ImportController::class, 'index']);
+            Route::post('/imports', [ImportController::class, 'store'])->middleware('throttle:uploads');
+            Route::get('/imports/templates/{kind}', [ImportController::class, 'template'])->whereIn('kind', ['tasks', 'products']);
+            Route::get('/imports/{import}', [ImportController::class, 'show']);
+            Route::get('/campaigns', [CampaignController::class, 'index']);
+            Route::get('/campaigns/{campaign}', [CampaignController::class, 'show']);
+            Route::patch('/campaigns/{campaign}', [CampaignController::class, 'update']);
+            Route::get('/reports/kpis', [ReportController::class, 'org']);
         });
 
         // Marketplace — worker side (Phase 2). Booking mutations require an Idempotency-Key (REQ-ASG-013).
@@ -207,6 +255,9 @@ Route::prefix('v1')->group(function () {
             Route::get('/finance/receivables', [AdminFinanceController::class, 'receivables']);
             Route::post('/finance/receivables/{receivable}/write-offs', [AdminFinanceController::class, 'requestWriteOff']);
             Route::post('/finance/write-offs/{writeOff}/decision', [AdminFinanceController::class, 'decideWriteOff']);
+
+            // Platform reports (Phase 5)
+            Route::get('/reports/kpis', [ReportController::class, 'admin']);
         });
     });
 });

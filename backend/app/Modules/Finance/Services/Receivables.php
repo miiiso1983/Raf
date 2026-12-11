@@ -3,6 +3,7 @@
 namespace App\Modules\Finance\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Enterprise\Services\Budgets;
 use App\Modules\Finance\Models\Dispute;
 use App\Modules\Finance\Models\Receivable;
 use App\Modules\Finance\Models\WriteOff;
@@ -33,6 +34,7 @@ class Receivables
         private readonly Notifier $notifier,
         private readonly CreditControl $credit,
         private readonly CommissionEngine $commission,
+        private readonly Budgets $budgets,
     ) {}
 
     /** Approval (manual or automatic) → exactly one receivable and the earned commission, inside the approval transaction. */
@@ -68,6 +70,7 @@ class Receivables
         }
         $this->credit->convert($a->id);
         $r = $this->recompute($rid);
+        $this->budgets->approve($a->id, $rid, (int) $r->total_iqd);   // reserved → approved (+ overtime), REQ-CMP-003
         $this->audit->record('receivable.created', Receivable::find($rid), null, ['total_iqd' => $r->total_iqd, 'due_at' => $r->due_at]);
         $this->notifyWorker($r, 'receivable.created', ['amount_iqd' => (int) $r->total_iqd, 'due_at' => $this->iso($r->due_at)]);
     }
@@ -87,6 +90,7 @@ class Receivables
         $rid = $this->create($a, $a->task_slot_id, $orgId, $terms, now());
         $this->line($rid, 'cancellation_compensation', $amount, 'assignment', $a->id, $pct.'%');
         $r = $this->recompute($rid);
+        $this->budgets->compensate($a->id, $rid, $amount);
         $this->audit->record('receivable.created', Receivable::find($rid), null, ['total_iqd' => $amount, 'kind' => 'cancellation_compensation']);
         $this->notifyWorker($r, 'receivable.compensation', ['amount_iqd' => $amount, 'due_at' => $this->iso($r->due_at)]);
     }
@@ -331,6 +335,9 @@ class Receivables
             default => 'payment_pending',
         };
         $row = DB::table('worker_receivables')->where('id', $id)->first();
+        if ($status === 'paid' && $row->status !== 'paid') {
+            $this->budgets->paid((int) $row->assignment_id, $id);   // approved → paid once the worker confirms receipt
+        }
         $closed = in_array($status, ['paid', 'written_off'], true);
         DB::table('worker_receivables')->where('id', $id)->update([
             'total_iqd' => $total, 'recorded_paid_iqd' => $recorded, 'confirmed_paid_iqd' => $confirmed, 'status' => $status,

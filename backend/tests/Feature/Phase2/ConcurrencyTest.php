@@ -129,6 +129,33 @@ class ConcurrencyTest extends TestCase
         $this->assertSame(3 * 3750, (int) DB::table('credit_reservations')->where('status', 'reserved')->sum('amount_iqd'));
     }
 
+    /** Covers REQ-CMP-003 (AT-40): ten parallel bookings against a blocking budget that fits three; the ledger never overspends. */
+    public function test_parallel_bookings_never_exceed_a_blocking_budget(): void
+    {
+        [$org, $token] = $this->verifiedOrg();
+        $tasks = [];
+        for ($i = 0; $i < 10; $i++) {
+            $tasks[] = $this->publishedTask($org, $token, ['title' => 'مهمة '.$i, 'starts_at' => now()->addDays(2 + $i)->setTime(9, 0)->toIso8601String(), 'ends_at' => now()->addDays(2 + $i)->setTime(13, 0)->toIso8601String()]);
+        }
+        $orgId = DB::table('organizations')->where('ulid', $org)->value('id');
+        $membership = DB::table('organization_memberships')->where('organization_id', $orgId)->value('id');
+        $budget = DB::table('budgets')->insertGetId(['ulid' => (string) Str::ulid(), 'organization_id' => $orgId, 'name' => 'Tight', 'scope_type' => 'organization',
+            'period_start' => now()->toDateString(), 'period_end' => now()->addMonth()->toDateString(), 'allocated_iqd' => 3 * 25000, 'enforcement' => 'block',
+            'created_by_membership_id' => $membership, 'created_at' => now(), 'updated_at' => now()]);
+        $requests = [];
+        foreach ($tasks as $i => $t) {
+            $w = $this->verifiedWorker(33.3128 + $i * 0.0001)[0];
+            $requests[] = [$w, "/api/v1/tasks/{$t}/bookings", ['terms_hash' => $this->as($w, 'worker')->getJson("/api/v1/tasks/{$t}/terms")->json('terms_hash')]];
+        }
+
+        $codes = $this->parallel($requests);
+
+        $this->assertSame(3, count(array_filter($codes, fn ($c) => $c === 201)), json_encode(array_count_values($codes)));
+        $this->assertSame(7, count(array_filter($codes, fn ($c) => $c === 422)), json_encode(array_count_values($codes)));
+        $this->assertSame(3 * 25000, (int) DB::table('budget_entries')->where(['budget_id' => $budget, 'bucket_to' => 'reserved'])->sum('amount_iqd'));
+        $this->assertSame(3, DB::table('assignments')->where('status', 'active')->count());
+    }
+
     /** Covers REQ-BIL-008 (AT-37). Six billing runs for the same month start at the same moment: one invoice per organization, no duplicate lines. */
     public function test_parallel_billing_runs_issue_each_invoice_once(): void
     {

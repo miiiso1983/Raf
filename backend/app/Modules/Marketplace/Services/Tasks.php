@@ -3,6 +3,8 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Enterprise\Services\Approvals;
+use App\Modules\Enterprise\Services\Budgets;
 use App\Modules\Finance\Services\CommissionEngine;
 use App\Modules\Finance\Services\CreditControl;
 use App\Modules\Marketplace\Models\Task;
@@ -20,7 +22,8 @@ class Tasks
     /** Fields that may change only while no slot is booked (REQ-TSK-008, REQ-OVT-002). */
     public const LOCKED_AFTER_BOOKING = ['pay_per_worker_iqd', 'starts_at', 'ends_at', 'payment_term', 'payment_term_days', 'sop_template_id', 'requires_site_approval'];
 
-    public function __construct(private Settings $settings, private AuditLogger $audit, private CommissionEngine $commission, private CreditControl $credit) {}
+    public function __construct(private Settings $settings, private AuditLogger $audit, private CommissionEngine $commission, private CreditControl $credit,
+        private Budgets $budgets, private Approvals $approvals) {}
 
     /**
      * @param  array  $data  validated fields; location resolved from `retail_location_id`, `branch_id` or `location`
@@ -37,6 +40,7 @@ class Tasks
             $task->setPoint($lat, $lng);
             $task->save();
             $this->syncSlots($task);
+            $this->syncProducts($task, $data);
             $this->audit->record('task.created', $task, null, ['type' => $task->type, 'title' => $task->title]);
 
             return $task->fresh();
@@ -65,18 +69,24 @@ class Tasks
             $locked->lock_version++;   // changes the terms hash, so open booking screens must refresh
             $locked->save();
             $this->syncSlots($locked);
+            $this->syncProducts($locked, $data);
             $this->audit->record('task.updated', $locked, $before, $data);
 
             return $locked->fresh();
         });
     }
 
-    /** @return array{task: Task, warnings: string[]} */
-    public function publish(Task $task): array
+    /**
+     * Publishes a draft, or sends it for internal approval when a workflow matches (REQ-APR-005). `$approved` is
+     * used only by the approval engine after the last step approves.
+     *
+     * @return array{task: Task, warnings: string[], approval?: array}
+     */
+    public function publish(Task $task, ?OrganizationMembership $by = null, bool $approved = false): array
     {
-        return DB::transaction(function () use ($task) {
-            $locked = Task::whereKey($task->id)->lockForUpdate()->first();
-            if ($locked->posting_status !== 'draft') {
+        return DB::transaction(function () use ($task, $by, $approved) {
+            $locked = Task::withoutGlobalScope('tenant')->whereKey($task->id)->lockForUpdate()->first();
+            if ($locked->posting_status !== ($approved ? 'internal_approval_pending' : 'draft')) {
                 throw DomainError::make('tasks.invalid_state', 409);
             }
             $org = Organization::find($locked->organization_id);
@@ -87,11 +97,22 @@ class Tasks
             if ($locked->starts_at->copy()->subMinutes($cutoff)->isPast()) {
                 throw DomainError::make('tasks.start_too_soon', 422, ['minutes' => $cutoff]);
             }
-            // Credit check (REQ-BIL-006): estimated commission for every place must fit the available credit. Budgets arrive in Phase 5.
+            // Credit check (REQ-BIL-006): estimated commission for every place must fit the available credit.
             $estimate = $this->commission->quote($locked, (int) $locked->pay_per_worker_iqd)['computed_iqd'] * (int) $locked->required_workers;
             $this->credit->assertCanPublish($locked, $estimate);
+            // Budget check (REQ-TSK-007, REQ-CMP-003): the labour cost of every open place must fit each blocking budget.
+            $this->budgets->assertCanPublish($locked);
+            if (! $approved) {
+                $by ??= OrganizationMembership::find($locked->created_by_membership_id);
+                if ($req = $this->approvals->submit($locked, $by)) {
+                    DB::table('tasks')->where('id', $locked->id)->update(['posting_status' => 'internal_approval_pending', 'updated_at' => now()]);
+                    $this->audit->record('task.approval_requested', $locked, ['posting_status' => 'draft'], ['posting_status' => 'internal_approval_pending']);
+
+                    return ['task' => $locked->fresh(), 'warnings' => $this->warnings($locked), 'approval' => $this->approvals->present($req, $by)];
+                }
+            }
             DB::table('tasks')->where('id', $locked->id)->update(['posting_status' => 'published', 'published_at' => now(), 'updated_at' => now()]);
-            $this->audit->record('task.published', $locked, ['posting_status' => 'draft'], ['posting_status' => 'published']);
+            $this->audit->record('task.published', $locked, ['posting_status' => $locked->posting_status], ['posting_status' => 'published']);
 
             return ['task' => $locked->fresh(), 'warnings' => $this->warnings($locked)];
         });
@@ -99,7 +120,7 @@ class Tasks
 
     public function duplicate(Task $task, OrganizationMembership $by, ?string $startsAt, ?string $endsAt): Task
     {
-        $data = $task->only(['title', 'service_type_id', 'description', 'branch_id', 'retail_location_id', 'address', 'governorate_id',
+        $data = $task->only(['title', 'service_type_id', 'brand_id', 'description', 'branch_id', 'retail_location_id', 'address', 'governorate_id',
             'required_workers', 'pay_per_worker_iqd', 'required_skills', 'min_experience_years', 'min_rating', 'allow_unrated', 'max_distance_m',
             'assignment_method', 'payment_term', 'payment_term_days', 'sop_summary', 'photo_requirements', 'is_urgent',
             'sop_version_id', 'requires_site_approval', 'geofence_radius_m']);
@@ -136,6 +157,20 @@ class Tasks
         }
     }
 
+    /** Optional products linked to the task (MDP §24: a task may have products or none). */
+    private function syncProducts(Task $task, array $d): void
+    {
+        if (! array_key_exists('product_ids', $d)) {
+            return;
+        }
+        $ids = DB::table('products')->where('organization_id', $task->organization_id)->whereIn('ulid', $d['product_ids'] ?? [])->pluck('id');
+        if ($ids->count() !== count($d['product_ids'] ?? [])) {
+            throw DomainError::make('catalog.invalid_product', 422);
+        }
+        DB::table('task_products')->where('task_id', $task->id)->delete();
+        DB::table('task_products')->insert($ids->map(fn ($id) => ['task_id' => $task->id, 'product_id' => $id])->all());
+    }
+
     private function attributes(array $d, int $orgId, bool $partial = false): array
     {
         $map = [];
@@ -169,6 +204,10 @@ class Tasks
         if (array_key_exists('retail_location_id', $d)) {
             $map['retail_location_id'] = $d['retail_location_id'] === null ? null : (is_int($d['retail_location_id']) ? $d['retail_location_id']
                 : DB::table('retail_locations')->where('ulid', $d['retail_location_id'])->whereNull('merged_into_id')->value('id') ?? throw DomainError::make('tasks.invalid_location', 422));
+        }
+        if (array_key_exists('brand_id', $d)) {
+            $map['brand_id'] = $d['brand_id'] === null ? null : (is_int($d['brand_id']) ? $d['brand_id']
+                : DB::table('brands')->where(['ulid' => $d['brand_id'], 'organization_id' => $orgId])->value('id') ?? throw DomainError::make('catalog.invalid_brand', 422));
         }
         if (isset($d['governorate_id'])) {
             $map['governorate_id'] = $d['governorate_id'];

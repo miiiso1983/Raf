@@ -91,6 +91,11 @@ class TaskPresenter
                 ->get(['o.ulid', 'o.kind', 'o.expires_at', 'w.ulid as worker_id', 'w.first_name'])
                 ->map(fn ($o) => ['id' => $o->ulid, 'kind' => $o->kind, 'expires_at' => $o->expires_at, 'worker' => ['id' => $o->worker_id, 'name' => $o->first_name]]),
             'applications_count' => DB::table('applications')->where(['task_id' => $task->id, 'status' => 'submitted'])->count(),
+            'brand' => $task->brand_id ? DB::table('brands')->where('id', $task->brand_id)->first(['ulid as id', 'name']) : null,
+            'products' => DB::table('task_products as tp')->join('products as p', 'p.id', '=', 'tp.product_id')->where('tp.task_id', $task->id)
+                ->orderBy('p.name')->get(['p.ulid as id', 'p.sku', 'p.name', 'p.barcode']),
+            'approval' => ($req = DB::table('approval_requests')->where(['subject_type' => 'task', 'subject_id' => $task->id])->orderByDesc('id')->first(['ulid', 'status', 'reason', 'current_step']))
+                ? ['id' => $req->ulid, 'status' => $req->status, 'reason' => $req->reason, 'current_step' => $req->current_step] : null,
         ];
     }
 

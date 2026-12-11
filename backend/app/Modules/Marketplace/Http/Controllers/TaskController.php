@@ -110,9 +110,9 @@ class TaskController
     {
         $t = $this->orgTask($task);
         $this->authz->authorizeMembership($this->ctx->membership(), 'tasks.publish', $t->branch_id);
-        $r = $this->tasks->publish($t);
+        $r = $this->tasks->publish($t, $this->ctx->membership());
 
-        return response()->json(TaskPresenter::full($r['task']) + ['warnings' => $r['warnings']]);
+        return response()->json(TaskPresenter::full($r['task']) + ['warnings' => $r['warnings'], 'approval' => $r['approval'] ?? null]);
     }
 
     public function cancel(Request $request, Organization $organization, string $task): JsonResponse

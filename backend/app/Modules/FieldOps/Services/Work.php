@@ -3,6 +3,7 @@
 namespace App\Modules\FieldOps\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Enterprise\Services\Budgets;
 use App\Modules\FieldOps\Support\Transitions;
 use App\Modules\FieldOps\Support\WorkNotices;
 use App\Modules\Finance\Services\CreditControl;
@@ -31,6 +32,7 @@ class Work
         private WorkNotices $notices,
         private Receivables $receivables,
         private CreditControl $credit,
+        private Budgets $budgets,
     ) {}
 
     public function schema(Assignment $a): ?array
@@ -210,6 +212,7 @@ class Work
             if ($confirm) {
                 $a->update(['status' => 'no_show']);
                 $this->credit->release($a->id, 'no_show');
+                $this->budgets->release($a->id);
                 Transitions::record($a->task_id, $slot->id, $a->id, 'execution', 'no_show', 'no_show', 'requester', 'confirmed', $note);
                 $this->audit->record('attendance.no_show_confirmed', $a, null, ['note' => $note]);
             } else {
@@ -265,6 +268,7 @@ class Work
                 $this->receivables->onApproved($slot, $a);
             } elseif ($to === 'rejected') {
                 $this->credit->release($a->id, 'rejected');
+                $this->budgets->release($a->id);
             }
             DB::table('review_actions')->insert([
                 'ulid' => (string) Str::ulid(), 'task_slot_id' => $slot->id, 'assignment_id' => $a->id, 'action' => $action,

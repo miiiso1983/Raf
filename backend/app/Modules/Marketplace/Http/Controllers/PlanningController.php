@@ -54,15 +54,16 @@ class PlanningController
 
     public function publishCampaign(Organization $organization, string $campaign): JsonResponse
     {
-        $this->authz->authorizeMembership($this->ctx->membership(), 'tasks.publish');
+        $m = $this->ctx->membership();
+        $this->authz->authorizeMembership($m, 'tasks.publish');
         $c = Campaign::where(['ulid' => $campaign, 'organization_id' => $organization->id])->firstOrFail();
-        $published = 0;
+        $published = $pending = 0;
         foreach (Task::where(['campaign_id' => $c->id, 'posting_status' => 'draft'])->get() as $t) {
-            $this->tasks->publish($t);
-            $published++;
+            $r = $this->tasks->publish($t, $m);
+            isset($r['approval']) ? $pending++ : $published++;
         }
 
-        return response()->json(['published' => $published]);
+        return response()->json(['published' => $published, 'pending_approval' => $pending]);
     }
 
     public function storeRecurring(Request $request, Organization $organization): JsonResponse

@@ -3,6 +3,7 @@
 namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Enterprise\Services\Budgets;
 use App\Modules\Finance\Services\CommissionEngine;
 use App\Modules\Finance\Services\CreditControl;
 use App\Modules\Marketplace\Models\Application;
@@ -38,6 +39,7 @@ class Booking
         private Cancellations $cancellations,
         private CommissionEngine $commission,
         private CreditControl $credit,
+        private Budgets $budgets,
     ) {}
 
     /** Instant booking: first eligible worker to accept gets a free slot (REQ-ASG-001). */
@@ -195,9 +197,12 @@ class Booking
     {
         return $this->withRetry(function () use ($task, $reason) {
             $locked = Task::withoutGlobalScope('tenant')->whereKey($task->id)->lockForUpdate()->first();
-            if (! in_array($locked->posting_status, ['draft', 'published', 'filled'], true)) {
+            if (! in_array($locked->posting_status, ['draft', 'internal_approval_pending', 'published', 'filled'], true)) {
                 throw DomainError::make('tasks.invalid_state', 409);
             }
+            // A task cancelled while waiting for internal approval closes its open request (Phase 5).
+            DB::table('approval_requests')->where(['subject_type' => 'task', 'subject_id' => $locked->id, 'status' => 'pending'])
+                ->update(['status' => 'withdrawn', 'reason' => $reason, 'decided_at' => now(), 'step_due_at' => null, 'updated_at' => now()]);
             foreach (Assignment::where(['task_id' => $locked->id, 'status' => 'active'])->lockForUpdate()->get() as $a) {
                 $this->endAssignment($locked, $a, 'cancelled_by_requester', $reason, reopen: false);
                 $this->notifyWorker($a->worker_profile_id, 'booking', 'assignment.cancelled_by_requester', ['task_id' => $locked->ulid, 'assignment_id' => $a->ulid], "assignment.cancelled:{$a->ulid}");
@@ -280,6 +285,7 @@ class Booking
     private function allocate(Task $task, TaskSlot $slot, WorkerProfile $worker, string $method): Assignment
     {
         $this->credit->lock((int) $task->organization_id);
+        $this->budgets->budgetsFor($task, true);   // budget rows next (lock order: credit → budgets → worker), ADR-039
         DB::table('worker_profiles')->where('id', $worker->id)->lockForUpdate()->first();
         // Locking reads (not snapshot reads): under REPEATABLE READ a plain SELECT would use the snapshot taken
         // before we waited for the worker lock and miss a booking another request just committed (found by ConcurrencyTest).
@@ -316,6 +322,7 @@ class Booking
         // (lock order task → slot → worker → credit row). Over the limit, the whole booking rolls back (REQ-BIL-006).
         $quote = $this->commission->snapshot($a, $task);
         $this->credit->reserve($a, (int) $task->organization_id, $quote['computed_iqd']);
+        $this->budgets->reserve($task, $a);   // Phase 5: agreed pay against every covering budget (REQ-CMP-003)
         $slot->update(['execution_status' => 'booked', 'current_assignment_id' => $a->id, 'held_by_offer_id' => null, 'lock_version' => $slot->lock_version + 1]);
         $booked = $task->booked_count + 1;
         DB::table('tasks')->where('id', $task->id)->update([
@@ -380,6 +387,7 @@ class Booking
         if (str_starts_with($status, 'cancelled_by_')) {
             $this->cancellations->record($a, substr($status, 13), $reason);
         }
+        $this->budgets->release($a->id);   // after any compensation was moved to approved cost
         if (! $reopen) {
             return;
         }

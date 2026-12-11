@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: RafGo API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     RafGo public API v1. Phase 1 and Phase 2 endpoints are implemented. Covers authentication, context, organizations,
     retail locations and the booking core. Extended each phase. See docs/API_SPECIFICATION.md for conventions.
@@ -40,6 +40,8 @@ tags:
     description: Attendance, SOP forms, evidence, review, extensions (Phase 3)
   - name: finance
     description: Worker receivables (recorded only, never moved), commission, invoices, collections, credit limits (Phase 4)
+  - name: enterprise
+    description: Budgets, approval workflows, product catalog, imports, campaigns and KPI reports (Phase 5)
 paths:
   /auth/otp/request:
     post:
@@ -766,6 +768,13 @@ paths:
   /organizations/{org}/campaigns:
     parameters:
       - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listCampaigns
+      summary: "Campaigns with progress and planned cost (REQ-CMP-001)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
     post:
       tags: [tasks]
       operationId: createCampaign
@@ -1731,9 +1740,434 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Object' }
         '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/budgets:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listBudgets
+      summary: "Budgets with allocated, reserved, approved, paid and available figures (REQ-CMP-002/003)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createBudget
+      summary: "Create a budget for the organization, a branch, region, brand or campaign and a period"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/budgets/{budget}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: budget, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [enterprise]
+      operationId: getBudget
+      summary: "Budget figures and its ledger of bucket moves"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [enterprise]
+      operationId: updateBudget
+      summary: "Change name, allocation, period, enforcement or close (optimistic lock_version)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approvals:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listApprovals
+      summary: "Unified Approval Center: inbox (what I can decide), mine, or all (REQ-APR-002)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approvals/bulk:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    post:
+      tags: [enterprise]
+      operationId: bulkDecideApprovals
+      summary: "Approve, reject or return many requests; each item succeeds or fails on its own (AT-42)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approvals/{approval}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: approval, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [enterprise]
+      operationId: getApproval
+      summary: "Request with steps, approvers and decision history"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approvals/{approval}/decision:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: approval, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [enterprise]
+      operationId: decideApproval
+      summary: "Approve, reject (reason) or return for correction (reason); never one's own request (REQ-APR-004)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approvals/{approval}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: approval, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [enterprise]
+      operationId: cancelApproval
+      summary: "Requester withdraws a pending request; the task goes back to draft"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approval-workflows:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listApprovalWorkflows
+      summary: "Approval workflows and role keys (approvals.configure)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createApprovalWorkflow
+      summary: "Create a workflow: conditions (amount, branches, campaign, service types) and sequential steps (any/all, roles or members, expiry, escalation)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/approval-workflows/{workflow}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: workflow, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    patch:
+      tags: [enterprise]
+      operationId: updateApprovalWorkflow
+      summary: "Enable/disable, rename, change conditions or steps (steps locked while requests are pending) (REQ-APR-003)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/delegations:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listDelegations
+      summary: "Active approval delegations"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createDelegation
+      summary: "Delegate my approvals to another member for a period"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/delegations/{delegation}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: delegation, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    delete:
+      tags: [enterprise]
+      operationId: revokeDelegation
+      summary: "Revoke a delegation"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/brands:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listBrands
+      summary: "Brands in the organization's catalog (REQ-PRD-001)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createBrand
+      summary: "Add a brand"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/product-categories:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listProductCategories
+      summary: "Product categories"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createProductCategory
+      summary: "Add a category (optional parent)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/products:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listProducts
+      summary: "Products; filter by text, brand or barcode"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createProduct
+      summary: "Add a product (SKU unique per organization)"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/products/{product}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: product, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    patch:
+      tags: [enterprise]
+      operationId: updateProduct
+      summary: "Update or archive a product"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/products/{product}/image:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: product, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [enterprise]
+      operationId: uploadProductImage
+      summary: "Upload a product image or planogram (multipart `file`, `kind`)"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { file: { type: string, format: binary } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/api-keys:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listApiKeys
+      summary: "Organization API keys for the public read API (REQ-PRD-002)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createApiKey
+      summary: "Create a key; the token is returned once"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/api-keys/{key}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: key, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    delete:
+      tags: [enterprise]
+      operationId: revokeApiKey
+      summary: "Revoke an API key"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/imports:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: listImports
+      summary: "Recent imports"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [enterprise]
+      operationId: createImport
+      summary: "Import tasks or products from .xlsx/.csv (multipart `file`, `kind`, `dry_run`); all-or-nothing with row errors (REQ-TSK-003)"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { file: { type: string, format: binary } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/imports/templates/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [tasks, products] } }
+    get:
+      tags: [enterprise]
+      operationId: importTemplate
+      summary: "CSV template with the expected columns"
+      responses:
+        '200':
+          description: CSV file
+          content:
+            text/csv: { schema: { type: string } }
+  /organizations/{org}/imports/{import}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: import, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [enterprise]
+      operationId: getImport
+      summary: "Import result with row errors"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/campaigns/{campaign}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: campaign, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [enterprise]
+      operationId: getCampaign
+      summary: "Campaign with tasks, progress, KPI targets and budgets"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [enterprise]
+      operationId: updateCampaign
+      summary: "Update description, brand, status or KPI targets"
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/reports/kpis:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: orgKpis
+      summary: "KPIs, daily series and breakdown with filters; export links (REQ-RPT-001)"
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: governorate, in: query, schema: { type: string } }
+        - { name: region_id, in: query, schema: { type: string } }
+        - { name: branch_id, in: query, schema: { type: string } }
+        - { name: campaign_id, in: query, schema: { type: string } }
+        - { name: brand_id, in: query, schema: { type: string } }
+        - { name: service_type, in: query, schema: { type: string } }
+        - { name: by, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /admin/reports/kpis:
+    get:
+      tags: [enterprise]
+      operationId: adminKpis
+      summary: "Platform KPIs (admin.reports.view)"
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: governorate, in: query, schema: { type: string } }
+        - { name: region_id, in: query, schema: { type: string } }
+        - { name: branch_id, in: query, schema: { type: string } }
+        - { name: campaign_id, in: query, schema: { type: string } }
+        - { name: brand_id, in: query, schema: { type: string } }
+        - { name: service_type, in: query, schema: { type: string } }
+        - { name: by, in: query, schema: { type: string } }
+        - { name: organization_id, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /documents/reports/{scope}:
+    parameters:
+      - { name: scope, in: path, required: true, description: "Organization ULID or `platform`", schema: { type: string } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [enterprise]
+      operationId: exportReport
+      summary: "Report export behind a 5-minute signed URL: CSV for Excel or a printable page for PDF (REQ-RPT-001)"
+      security: []
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [csv, html] } }
+        - { name: lang, in: query, schema: { type: string, enum: [ar, en, ku] } }
+      responses:
+        '200':
+          description: CSV or HTML
+          content:
+            text/csv: { schema: { type: string } }
+            text/html: { schema: { type: string } }
+  /public/products:
+    get:
+      tags: [enterprise]
+      operationId: publicProducts
+      summary: "Public read API for integrations: the key's organization products (REQ-PRD-002). `Authorization: Bearer <prefix>.<secret>`"
+      security:
+        - apiKey: []
+      parameters:
+        - { name: sku, in: query, schema: { type: string } }
+        - { name: barcode, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
+    apiKey: { type: http, scheme: bearer, description: 'Organization API key `<prefix>.<secret>` (REQ-PRD-002)' }
   parameters:
     OrgId: { name: org, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
     TaskId: { name: task, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }

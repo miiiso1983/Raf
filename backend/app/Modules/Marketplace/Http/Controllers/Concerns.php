@@ -67,6 +67,9 @@ trait Concerns
             'photo_requirements' => ['nullable', 'array', 'max:20'],
             'photo_requirements.*' => ['string', 'max:200'],
             'is_urgent' => ['sometimes', 'boolean'],
+            'brand_id' => ['nullable', 'string'],
+            'product_ids' => ['nullable', 'array', 'max:100'],
+            'product_ids.*' => ['string', 'distinct'],
         ];
     }
 
