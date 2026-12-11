@@ -6,6 +6,11 @@ import '../../l10n/strings.dart';
 import '../../theme/rafgo_tokens.dart';
 import '../../theme/rg_widgets.dart';
 import '../shell/status_chip.dart';
+import '../trust/academy_screen.dart';
+import '../trust/disputes_screen.dart';
+import '../trust/messages_screen.dart';
+import '../trust/passport_screen.dart';
+import '../trust/referral_screen.dart';
 import 'documents_screen.dart';
 import 'worker_profile_wizard.dart';
 
@@ -150,6 +155,12 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                     onTap: () => _open(const DocumentsScreen()),
                   ),
                 ],
+                RgSectionHeader(tr(context, 'worker.trust_section')),
+                _ActionCard(key: const Key('open-passport'), icon: Icons.workspace_premium_outlined, title: tr(context, 'worker.passport'), subtitle: tr(context, 'worker.passport_hint'), onTap: () => _open(const PassportScreen())),
+                _ActionCard(key: const Key('open-academy'), icon: Icons.school_outlined, title: tr(context, 'worker.academy'), subtitle: tr(context, 'worker.academy_hint'), onTap: () => _open(const AcademyScreen())),
+                _ActionCard(key: const Key('open-messages'), icon: Icons.chat_bubble_outline_rounded, title: tr(context, 'worker.messages'), subtitle: tr(context, 'worker.messages_hint'), onTap: () => _open(const ConversationsScreen())),
+                _ActionCard(key: const Key('open-disputes'), icon: Icons.gavel_rounded, title: tr(context, 'worker.disputes'), subtitle: tr(context, 'worker.disputes_hint'), onTap: () => _open(const DisputesScreen())),
+                _ActionCard(key: const Key('open-referral'), icon: Icons.card_giftcard_rounded, title: tr(context, 'worker.referral'), subtitle: tr(context, 'worker.referral_hint'), onTap: () => _open(const ReferralScreen())),
               ],
             );
           },
@@ -160,7 +171,7 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
 }
 
 class _ActionCard extends StatelessWidget {
-  const _ActionCard({required this.icon, required this.title, this.subtitle, required this.onTap});
+  const _ActionCard({super.key, required this.icon, required this.title, this.subtitle, required this.onTap});
   final IconData icon;
   final String title;
   final String? subtitle;

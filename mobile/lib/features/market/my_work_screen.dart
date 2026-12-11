@@ -4,6 +4,8 @@ import '../../app.dart';
 import '../../core/api_client.dart';
 import '../../l10n/strings.dart';
 import '../shell/status_chip.dart';
+import '../trust/disputes_screen.dart';
+import '../trust/rating_screen.dart';
 import 'market_format.dart';
 import '../field/work_screen.dart';
 import 'task_screen.dart';
@@ -129,7 +131,8 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
                 if (bookings.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(tr(context, 'market.no_bookings'))),
                 for (final a in bookings)
                   Card(
-                    child: ListTile(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    ListTile(
                       title: Text((a['task'] as Map)['title'] as String),
                       subtitle: Text(when(context, a['starts_at'] as String, a['ends_at'] as String)),
                       onTap: () async {
@@ -147,6 +150,25 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
                           ? TextButton(key: Key('cancel-${a['id']}'), onPressed: () => _cancel(a), child: Text(tr(context, 'market.cancel_booking')))
                           : StatusChip(a['status'] as String),
                     ),
+                    if (a['status'] == 'completed')
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8, end: 8, bottom: 8),
+                        child: Wrap(spacing: 8, children: [
+                          OutlinedButton.icon(
+                            key: Key('rate-${a['id']}'),
+                            icon: const Icon(Icons.star_outline_rounded, size: 18),
+                            label: Text(tr(context, 'market.rate')),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RatingScreen(assignmentId: a['id'] as String, title: (a['task'] as Map)['title'] as String))),
+                          ),
+                          TextButton.icon(
+                            key: Key('dispute-${a['id']}'),
+                            icon: const Icon(Icons.gavel_rounded, size: 18),
+                            label: Text(tr(context, 'market.dispute')),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OpenDisputeScreen(assignmentId: a['id'] as String))),
+                          ),
+                        ]),
+                      ),
+                    ]),
                   ),
               ],
             );
