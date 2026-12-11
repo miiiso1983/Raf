@@ -14,10 +14,13 @@ class OrganizationService
 {
     public function __construct(private AuditLogger $audit) {}
 
-    /** REQ-TEN-002: a phone-verified user creates an organization and becomes its owner. */
+    /**
+     * REQ-TEN-002: a verified user creates an organization and becomes its owner.
+     * ADR-063: a confirmed e-mail (ADR-060 sign-up) counts as verification too.
+     */
     public function create(User $user, array $data): Organization
     {
-        if (! $user->phone_verified_at) {
+        if (! $user->phone_verified_at && ! $user->email_verified_at) {
             throw DomainError::make('auth.phone_not_verified', 403);
         }
 

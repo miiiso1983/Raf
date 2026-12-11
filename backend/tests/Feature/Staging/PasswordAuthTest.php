@@ -53,6 +53,18 @@ class PasswordAuthTest extends TestCase
         $this->assertNull(DB::table('email_codes')->whereNull('consumed_at')->where('purpose', 'register')->where('expires_at', '>', now())->value('id'));
     }
 
+    public function test_email_registered_company_can_create_its_organization_without_a_phone_code(): void
+    {
+        $this->register(['account_type' => 'company'])->assertStatus(202);
+        $token = $this->postJson('/api/v1/auth/register/verify', ['email' => 'owner@example.com', 'code' => $this->code('owner@example.com'), 'device' => $this->device])
+            ->assertCreated()->json('token');
+        $this->withToken($token)->postJson('/api/v1/organizations', [
+            'type' => 'fmcg_company', 'legal_name' => 'Email Co', 'trade_name' => ['ar' => 'شركة البريد'],
+            'registration_number' => 'REG-9', 'address' => 'Baghdad', 'governorate_code' => 'BGD',
+        ])->assertCreated();
+        $this->assertDatabaseHas('organizations', ['legal_name' => 'Email Co']);
+    }
+
     public function test_wrong_password_is_generic_and_rate_limited(): void
     {
         $this->register();

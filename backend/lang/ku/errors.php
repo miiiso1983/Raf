@@ -21,7 +21,7 @@ return [
     'auth.email_unverified' => 'سەرەتا ئیمەیڵەکەت پشتڕاست بکەرەوە.',
     'auth.email_unavailable' => 'ناتوانرێت ئیمەیڵ بنێردرێت.',
     'auth.account_unavailable' => 'This account is not available.',
-    'auth.phone_not_verified' => 'Verify your phone number first.',
+    'auth.phone_not_verified' => 'Verify your phone number or e-mail first.',
     'mfa.required' => 'Two-factor verification is required.',
     'mfa.invalid_code' => 'The authenticator code is incorrect.',
     'mfa.already_enabled' => 'Two-factor authentication is already enabled.',

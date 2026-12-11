@@ -19,7 +19,7 @@ return [
     'auth.email_unverified' => 'Confirm your e-mail first. We sent you a new code.',
     'auth.email_unavailable' => 'We could not send the e-mail right now. Please try again shortly.',
     'auth.account_unavailable' => 'This account is not available.',
-    'auth.phone_not_verified' => 'Verify your phone number first.',
+    'auth.phone_not_verified' => 'Verify your phone number or e-mail first.',
     'mfa.required' => 'Two-factor verification is required.',
     'mfa.invalid_code' => 'The authenticator code is incorrect.',
     'mfa.already_enabled' => 'Two-factor authentication is already enabled.',

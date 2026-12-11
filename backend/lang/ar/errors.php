@@ -19,7 +19,7 @@ return [
     'auth.email_unverified' => 'أكّد بريدك أولاً. أرسلنا لك رمزاً جديداً.',
     'auth.email_unavailable' => 'تعذّر إرسال البريد الآن. حاول بعد قليل.',
     'auth.account_unavailable' => 'هذا الحساب غير متاح.',
-    'auth.phone_not_verified' => 'وثّق رقم هاتفك أولاً.',
+    'auth.phone_not_verified' => 'وثّق رقم هاتفك أو بريدك الإلكتروني أولاً.',
     'mfa.required' => 'التحقق بخطوتين مطلوب.',
     'mfa.invalid_code' => 'رمز تطبيق المصادقة غير صحيح.',
     'mfa.already_enabled' => 'التحقق بخطوتين مفعّل مسبقاً.',
