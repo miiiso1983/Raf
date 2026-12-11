@@ -24,8 +24,22 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || vars.STAGING_AUTO_DEPLOY == 'on'
     runs-on: ubuntu-latest
-    environment: staging
     steps:
+      - name: Check settings
+        env:
+          CW_SSH_HOST: ${{ secrets.CW_SSH_HOST }}
+          CW_SSH_USER: ${{ secrets.CW_SSH_USER }}
+          CW_SSH_KEY: ${{ secrets.CW_SSH_KEY }}
+          CW_DB_PASS: ${{ secrets.CW_DB_PASS }}
+          CW_APP: ${{ vars.CW_APP }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          # Prints only names, never values.
+          missing=0
+          for n in CW_SSH_HOST CW_SSH_USER CW_SSH_KEY CW_DB_PASS CW_APP APP_URL; do
+            if [ -n "${!n}" ]; then echo "ok       $n"; else echo "MISSING  $n"; missing=1; fi
+          done
+          [ "$missing" = 0 ] || { echo "Add the missing names under Settings → Secrets and variables → Actions (Repository tab)."; exit 1; }
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
