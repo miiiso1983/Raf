@@ -51,7 +51,7 @@
 3. The feed and task list N+1 queries (above).
 
 ## Store preparation (mobile)
-- App name is "رف غو" / "RafGo".
+- App name is "رف كو" / "RafGo".
 - Location and camera permissions are declared, with Arabic and English iOS usage texts.
 - Release signing reads `key.properties`.
 - Listing texts, data safety answers, privacy labels, review notes and screenshot list are in `STORE_PREPARATION.md`.

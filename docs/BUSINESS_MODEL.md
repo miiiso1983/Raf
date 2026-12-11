@@ -49,7 +49,7 @@ GMV (off-platform recorded wages), take rate, platform revenue, collection rate,
 3. Occupational safety responsibility at retail sites.
 4. Tax treatment of commission invoices; whether RafGo must issue tax invoices; worker income tax responsibilities.
 5. Consumer/data protection obligations; data residency (OD-06).
-6. Trademark registration for "RafGo / رف غو" and app store names (Brand PDF p.5: unverified).
+6. Trademark registration for "RafGo / رف كو" and app store names (Brand PDF p.5: unverified).
 7. Electronic records validity (receipt confirmations, e-signatures in forms).
 
 Engineering will not mark launch readiness complete while these are open (RISK-01).

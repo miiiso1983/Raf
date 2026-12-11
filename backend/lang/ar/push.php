@@ -2,7 +2,7 @@
 
 // Push notification lines (ADR-067), same wording as the app's notification list.
 return [
-    'app' => 'رف غو',
+    'app' => 'رف كو',
     'generic' => 'إشعار جديد',
     'academy.certificate_issued' => 'حصلت على شهادة جديدة',
     'application.received' => 'وصل طلب تقديم جديد',
@@ -34,7 +34,7 @@ return [
     'receivable.overdue' => 'تأخر موعد دفع مستحقك',
     'referral.qualified' => 'تأهل شخص دعوته',
     'risk.temporary_restriction' => 'قُيّد حسابك مؤقتاً',
-    'risk.warning' => 'تنبيه من فريق رف غو بخصوص حسابك',
+    'risk.warning' => 'تنبيه من فريق رف كو بخصوص حسابك',
     'task.available' => 'مهمة جديدة قريبة منك',
     'verification.info_requested' => 'طُلبت معلومات إضافية لطلب التوثيق',
     'verification.rejected' => 'رُفض طلب التوثيق',

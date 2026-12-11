@@ -70,7 +70,7 @@ class SettingsSeeder extends Seeder
         'billing.tax_enabled' => [false, 'bool', 'proposed', 'billing', false, true],      // OD-09: off until counsel advises
         'billing.tax_rate_pct' => ['0.0000', 'decimal', 'proposed', 'billing', false, true],
         // OD-19: legal entity printed on invoices; placeholder until the owner provides the registered details.
-        'billing.legal_entity' => [['name' => ['ar' => 'رف غو', 'en' => 'RafGo'], 'registration' => 'pending (OD-19)', 'tax_id' => null, 'address' => 'Baghdad, Iraq'], 'json', 'proposed', 'billing', false, true],
+        'billing.legal_entity' => [['name' => ['ar' => 'رف كو', 'en' => 'RafGo'], 'registration' => 'pending (OD-19)', 'tax_id' => null, 'address' => 'Baghdad, Iraq'], 'json', 'proposed', 'billing', false, true],
         // Ratings / platform
         'ratings.window_days' => [7, 'int', 'proposed', 'ratings', false, false],
         // Phase 6 — trust & engagement (BUSINESS_RULES §8–10)

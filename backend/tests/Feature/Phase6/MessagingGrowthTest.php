@@ -82,7 +82,7 @@ class MessagingGrowthTest extends TestCase
     {
         [, $mk] = $this->platformStaff('platform_marketing_manager');
         $this->as($mk)->postJson('/api/v1/admin/referral-programs', ['name' => ['ar' => 'ادعُ زميلاً'], 'audience' => 'worker',
-            'qualification' => ['type' => 'approved_tasks', 'count' => 1], 'reward' => ['type' => 'non_cash', 'description' => 'حقيبة عمل رف غو'], 'starts_on' => today()->toDateString()])->assertCreated();
+            'qualification' => ['type' => 'approved_tasks', 'count' => 1], 'reward' => ['type' => 'non_cash', 'description' => 'حقيبة عمل رف كو'], 'starts_on' => today()->toDateString()])->assertCreated();
         [$refTok] = $this->verifiedWorker();
         $code = $this->as($refTok)->getJson('/api/v1/me/referral')->assertOk()->json('code');
         $this->as($refTok)->postJson('/api/v1/me/referral/apply', ['code' => $code])->assertStatus(422)->assertJsonPath('code', 'referral.self');

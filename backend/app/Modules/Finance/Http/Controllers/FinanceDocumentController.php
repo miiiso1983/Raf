@@ -94,7 +94,7 @@ HTML;
         'ar' => ['title' => 'فاتورة عمولة', 'period' => 'الفترة', 'to' => 'إلى', 'issued' => 'تاريخ الإصدار', 'due' => 'تاريخ الاستحقاق', 'desc' => 'الوصف',
             'base' => 'أجر المهمة', 'rate' => 'النسبة', 'amount' => 'العمولة', 'subtotal' => 'المجموع', 'tax' => 'الضريبة', 'total' => 'الإجمالي',
             'paid' => 'المدفوع', 'open' => 'المتبقي', 'iqd' => 'د.ع', 'credit_note' => 'إشعار دائن', 'overtime' => 'وقت إضافي', 'prior' => 'من فترة',
-            'print' => 'طباعة / حفظ PDF', 'note' => 'هذه فاتورة عمولة منصة رف غو فقط. أجور العمال تُدفع مباشرة بين الطرفين ولا تمر عبر رف غو.'],
+            'print' => 'طباعة / حفظ PDF', 'note' => 'هذه فاتورة عمولة منصة رف كو فقط. أجور العمال تُدفع مباشرة بين الطرفين ولا تمر عبر رف كو.'],
         'en' => ['title' => 'Commission invoice', 'period' => 'Period', 'to' => 'Bill to', 'issued' => 'Issued', 'due' => 'Due', 'desc' => 'Description',
             'base' => 'Task pay', 'rate' => 'Rate', 'amount' => 'Commission', 'subtotal' => 'Subtotal', 'tax' => 'Tax', 'total' => 'Total',
             'paid' => 'Paid', 'open' => 'Balance due', 'iqd' => 'IQD', 'credit_note' => 'Credit note', 'overtime' => 'overtime', 'prior' => 'from',

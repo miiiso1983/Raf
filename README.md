@@ -1,4 +1,4 @@
-# RafGo · رف غو
+# RafGo · رف كو
 
 **Connect. Work. Grow. — فرص أقرب، إنجاز أكبر.**
 

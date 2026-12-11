@@ -5,7 +5,7 @@ Version 1.0 · Phase 7. One app for workers and for business members (account ch
 ## 1. Done in code (Phase 7)
 | Item | State |
 |---|---|
-| App name | Android `@string/app_name`: "رف غو" (ar) and "RafGo" (default). iOS display name "RafGo" |
+| App name | Android `@string/app_name`: "رف كو" (ar) and "RafGo" (default). iOS display name "RafGo" |
 | Permissions (Android) | `INTERNET`, `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` (check-in at the task location), `CAMERA` (evidence photos, QR check-in, ID photo). Camera hardware is optional |
 | iOS usage texts (ar + en) | Camera (ID, evidence, QR), location when in use (check-in), photo library (documents) |
 | Release signing | `android/key.properties` + upload keystore (git-ignored). Without it, release builds are debug-signed and must not be uploaded |
@@ -22,20 +22,20 @@ Version 1.0 · Phase 7. One app for workers and for business members (account ch
 - **Review demo accounts:** one worker phone and one business phone with fixed OTP codes on a review-only environment. Apple and Google cannot receive Iraqi SMS.
 
 ## 3. Listing text
-**Name:** رف غو — مهام ميدانية · RafGo — Field Tasks
+**Name:** رف كو — مهام ميدانية · RafGo — Field Tasks
 **Short description (80):**
 - ar: مهام ميدانية قريبة منك، احجز ونفّذ بإثبات واضح، ودخل مرن بثقة.
 - en: Field tasks near you: book, work with clear proof, earn with trust.
 
 **Full description (ar):**
-> رف غو يربط العاملين الميدانيين بالشركات ومحلات التجزئة في العراق. ابحث عن مهام قريبة منك مثل ترتيب الرفوف والجرد والترويج، واحجز بضغطة، وسجّل حضورك في الموقع، وصوّر العمل داخل التطبيق، وتابع مستحقاتك.
+> رف كو يربط العاملين الميدانيين بالشركات ومحلات التجزئة في العراق. ابحث عن مهام قريبة منك مثل ترتيب الرفوف والجرد والترويج، واحجز بضغطة، وسجّل حضورك في الموقع، وصوّر العمل داخل التطبيق، وتابع مستحقاتك.
 > • مهام قريبة مع الأجر والمدة والشروط قبل الحجز
 > • تسجيل حضور بالموقع أو رمز QR
 > • أدلة مصوّرة ونماذج عمل واضحة
 > • مستحقاتك ودفعاتك مع تأكيد الاستلام
 > • تقييم متبادل عادل، أكاديمية وشهادات، وجواز عامل يوثّق خبرتك
 > • للشركات: اعتماد العمل والموافقات من الهاتف
-> رف غو لا يحتفظ بأموالك ولا ينقلها؛ الدفع يتم مباشرة بينك وبين الجهة.
+> رف كو لا يحتفظ بأموالك ولا ينقلها؛ الدفع يتم مباشرة بينك وبين الجهة.
 
 **Full description (en):**
 > RafGo connects field workers with brands and retailers in Iraq. Find nearby tasks such as shelf merchandising, stock counts and promotions, book in one tap, check in on site, capture evidence in the app, and follow your earnings.

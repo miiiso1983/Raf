@@ -6,14 +6,14 @@ Version 0.1 · Source: `docs/source/RafGo_Brand_Identity_v1.0.pdf` (authoritativ
 
 | | |
 |---|---|
-| Name | RafGo · رف غو ("Raf" = shelf) |
+| Name | RafGo · رف كو ("Raf" = shelf) |
 | Slogan EN | Connect. Work. Grow. |
 | Slogan AR | فرص أقرب، إنجاز أكبر. |
 | Positioning | Independent on-demand retail workforce marketplace for FMCG companies, retailers and field workers in Iraq |
 
 ## 2. Logo
 
-- Mark: white shelf emblem with turquoise products, turquoise forward arrow (chevron) and turquoise swoosh; wordmark "Raf" white + "Go" turquoise; Arabic wordmark "رَف غو"; divider line turquoise.
+- Mark: white shelf emblem with turquoise products, turquoise forward arrow (chevron) and turquoise swoosh; wordmark "Raf" white + "Go" turquoise; Arabic wordmark "رف كو" (owner decision 2026-12-12; the brand board image still shows the old "رَف غو"); divider line turquoise.
 - Reference files in repo: `assets/brand/rafgo-logo-reference-dark.png` (1536×1024, dark background), `assets/brand/rafgo-brand-board-reference.png` (concept board).
 - **These are raster references only.** Vector master (SVG/PDF), transparent PNG, light-background version, monochrome version, app-store icon exports (iOS 1024, Android adaptive foreground/background), favicon set and splash assets are **not yet produced** (Brand PDF p.2, p.5). Tracked as OD-01.
 - Usage rules (Brand PDF p.2): do not stretch, recolor arbitrarily, rotate or replace. Clear space ≥ ¼ of emblem width. Emblem alone for compact app icons; omit slogans at small sizes.

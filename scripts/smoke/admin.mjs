@@ -25,7 +25,7 @@ const login = async () => {
   await page.fill('#rg-phone', '07705556666'); await page.click('text=أرسل الرمز')
   await page.waitForSelector('#rg-code'); await page.fill('#rg-code', otp('+9647705556666')); await page.click('text=تحقق وادخل')
 }
-await step('non-staff is refused', async () => { await login(); await page.waitForSelector('text=هذا الحساب ليس من فريق رف غو') })
+await step('non-staff is refused', async () => { await login(); await page.waitForSelector('text=هذا الحساب ليس من فريق رف كو') })
 execSync('php artisan rafgo:staff:grant 07705556666 super_admin', { cwd: new URL('../../backend', import.meta.url).pathname })
 await page.waitForTimeout(61000) // OTP resend cooldown
 await step('staff: MFA setup then verify', async () => {
@@ -71,7 +71,7 @@ await step('settings: edit with reason', async () => {
 await step('finance: separate ledgers, billing run, commission rule needs a second approver, credit limits', async () => {
   await page.click('a:has-text("المالية")')
   await page.waitForSelector('[data-testid="wages"] >> text=أجور العمال (خارج المنصة)')
-  await page.waitForSelector('[data-testid="revenue"] >> text=إيراد رف غو (العمولة)')
+  await page.waitForSelector('[data-testid="revenue"] >> text=إيراد رف كو (العمولة)')
   await page.click('button:has-text("إصدار الفواتير")')
   await page.waitForSelector('text=/صدرت \\d+ فاتورة/')
   await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/admin-finance-ar.png`, fullPage: true })
@@ -119,7 +119,7 @@ await step('trust: dispute center decision, risk scan, academy course, referral 
 
   await page.click('a:has-text("الأكاديمية")')
   await page.click('[data-testid=new-course]')
-  await page.fill('#ct', 'التعريف بمنصة رف غو')
+  await page.fill('#ct', 'التعريف بمنصة رف كو')
   await page.selectOption('#ck', 'orientation')
   await page.fill('#lt0', 'كيف تعمل المنصة')
   await page.fill('#lb0', 'تحجز المهمة، تصل في الوقت، تلتقط صور قبل وبعد، ثم تُسلّم العمل.')
@@ -135,7 +135,7 @@ await step('trust: dispute center decision, risk scan, academy course, referral 
   await page.click('[data-testid=new-program]')
   await page.fill('#pn', 'ادعُ زميلك')
   await page.fill('#pc', '3')
-  await page.fill('#pd', 'حقيبة عمل رف غو')
+  await page.fill('#pd', 'حقيبة عمل رف كو')
   await page.click('form button:has-text("حفظ")')
   await page.waitForSelector('text=ادعُ زميلك')
 

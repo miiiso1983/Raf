@@ -132,7 +132,7 @@ void main() {
       final server = await pumpEarnings(tester);
       expect(find.text('25,000 د.ع'), findsWidgets);
       expect(find.text('1 دفعات تنتظر تأكيدك'), findsOneWidget);
-      expect(find.textContaining('رف غو لا تستلم أموالك'), findsOneWidget);
+      expect(find.textContaining('رف كو لا تستلم أموالك'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('receivable-R1')));
       await tester.pumpAndSettle();
@@ -191,7 +191,7 @@ void main() {
       await tester.tap(find.byKey(const Key('dialog-ok')));
       await tester.pumpAndSettle();
       expect(server.sent.last['path'], '/me/receivables/R1/disputes');
-      expect(find.text('فُتح النزاع وسيراجعه فريق رف غو.'), findsOneWidget);
+      expect(find.text('فُتح النزاع وسيراجعه فريق رف كو.'), findsOneWidget);
       expect(find.byKey(const Key('open-dispute')), findsNothing);
     },
   );

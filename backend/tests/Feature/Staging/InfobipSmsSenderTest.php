@@ -45,7 +45,7 @@ class InfobipSmsSenderTest extends TestCase
                 && $m['destinations'][0]['to'] === '9647701112233'
                 && $m['sender'] === 'RafGo'
                 && str_contains($m['content']['text'], '482913')
-                && str_contains($m['content']['text'], 'رف غو');
+                && str_contains($m['content']['text'], 'رف كو');
         });
         Log::shouldHaveReceived('info')->withArgs(fn ($msg, $ctx = []) => $msg === 'infobip.sent' && ! str_contains(json_encode($ctx), '482913'));
     }

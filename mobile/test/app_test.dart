@@ -167,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(calls, ['POST /api/v1/auth/otp/request', 'POST /api/v1/auth/otp/verify', 'GET /api/v1/me']);
-    expect(find.text('أريد العمل مع رف غو'), findsOneWidget);
+    expect(find.text('أريد العمل مع رف كو'), findsOneWidget);
     expect(api.token, 'tok');
   });
 
@@ -364,7 +364,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('الدفع نهاية يوم الاعتماد'), findsOneWidget);
-    expect(find.textContaining('رف غو لا تستلم ولا تحوّل أي مبالغ'), findsOneWidget);
+    expect(find.textContaining('رف كو لا تستلم ولا تحوّل أي مبالغ'), findsOneWidget);
     final book = find.byKey(const Key('book'));
     await tester.scrollUntilVisible(book, 100);
     expect(tester.widget<FilledButton>(book).onPressed, isNull); // must accept the terms first

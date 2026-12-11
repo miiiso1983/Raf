@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Product | RafGo (رف غو) — *Connect. Work. Grow.* / *فرص أقرب، إنجاز أكبر* |
+| Product | RafGo (رف كو) — *Connect. Work. Grow.* / *فرص أقرب، إنجاز أكبر* |
 | Version | 0.1 (Phase 0 draft for owner review) |
 | Source of truth | `docs/source/RafGo_Master_Development_Prompt_v1.0.md` (MDP), `docs/source/RafGo_Brand_Identity_v1.0.pdf` |
 | Market | Iraq, launch city Baghdad. Currency IQD. Timezone Asia/Baghdad |
