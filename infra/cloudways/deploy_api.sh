@@ -61,12 +61,14 @@ fi
 cd "$web"
 php artisan down --retry=30 || true
 # Replace code, keep .env and storage (uploads, logs). --delete removes files that left the codebase.
-rsync -a --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$web/"
+# -O: the application folder itself belongs to Cloudways, so its own time stamp cannot be set by the deploy user.
+rsync -rlt -O --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$web/"
 mkdir -p storage/app/private storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 php artisan config:clear >/dev/null
 php artisan migrate --force
-if [ "$first_run" = 1 ]; then php artisan db:seed --force; fi   # reference data, settings and staging demo data
+# Seed once (reference data, settings and staging demo data); a marker in storage/ survives later deploys.
+if [ ! -f storage/app/.rafgo-seeded ]; then php artisan db:seed --force && date -u > storage/app/.rafgo-seeded; fi
 chmod -R ug+rwX storage bootstrap/cache
 php artisan config:cache && php artisan route:cache && php artisan event:cache && php artisan view:cache || true
 php artisan queue:restart || true
