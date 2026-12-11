@@ -1,6 +1,6 @@
 # RafGo — Project Status
 
-**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 5 — Enterprise (starting) · **Updated:** 2026-12-11
+**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 6 — Trust & engagement (starting) · **Updated:** 2026-12-11
 
 ## Completed
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
@@ -12,8 +12,10 @@
 
 - **Phase 4** — Financial operations (see `PHASE_4_REPORT.md`): worker receivables with direct payment records and worker confirmation, payment disputes and write-offs, commission engine with snapshots, credit limits, monthly invoices, credit notes, collections, ageing, statements; finance screens in business web, admin web and the worker app. No wallet, no transfers.
 
+- **Phase 5** — Enterprise (see `PHASE_5_REPORT.md`): budgets with an exactly-once ledger, approval engine with delegation and escalation, product catalog with a public API, Excel/CSV import, campaigns, KPI reports with exports; approval center on web and mobile, platform reports in admin.
+
 ## In progress
-- Phase 5: campaigns, budgets, approval engine, product catalog, reports, bulk imports.
+- Phase 6: ratings, disputes center, risk center, badges and engagement.
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
@@ -23,21 +25,22 @@
 - Invoice legal entity details (OD-19) and the commission rate (OD-24).
 - Other open decisions run on the recommended answers listed in `DECISION_LOG.md` until the owner changes them.
 
-## Test results (real, 2026-12-11, end of Phase 4)
+## Test results (real, 2026-12-11, end of Phase 5)
 | Check | Result |
 |---|---|
-| Backend PHPUnit on MySQL 8.4 | 104 / 104 passed, 2,295 assertions |
-| Concurrency (parallel HTTP / processes, real MySQL) | 5 / 5 passed, repeated 3 times (booking, credit limit, billing) |
+| Backend PHPUnit on MySQL 8.4 | 115 / 115 passed, 2,772 assertions |
+| Concurrency (parallel HTTP / processes, real MySQL) | 6 / 6 passed (booking, credit limit, billing, budget) |
 | Web: vitest / typecheck / build | 7 / 7 · 0 errors · both apps built |
-| Browser smoke (business + admin, real API) | business 14 / 14 · admin 7 / 7, 0 console errors |
-| Flutter analyze / test | No issues · 10 / 10 passed |
-| OpenAPI lint · token contrast · audit chain | Valid · 22 / 22 · OK |
+| Browser smoke (business + admin, real API) | all steps passed, 0 console errors |
+| Flutter analyze / test | No issues · 11 / 11 passed |
+| OpenAPI lint | Valid (0.6.0, 182 routes) |
 
 ## Known issues
 - Web apps keep the bearer token in sessionStorage (ADR-015); move to SPA cookies before the pilot.
 - No Android / iOS build has been produced yet (no SDKs in the build environment).
 - Brand fonts are not bundled; apps use the system font.
-- Push notifications are recorded but not sent until an FCM project exists; Excel import and campaign screens are pending (Phase 3).
+- Push notifications are recorded but not sent until an FCM project exists.
+- Mobile barcode scanning and shelf-audit KPIs are not built yet.
 
 ## Pull requests
 None (no repository yet, by owner decision).

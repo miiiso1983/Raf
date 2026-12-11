@@ -229,6 +229,103 @@ await step('work templates: copy a platform template, add a field, publish', asy
   await page.waitForSelector('text=نُشر الإصدار الجديد')
   await page.waitForSelector('h1 >> text=منشورة')
 })
+await step('enterprise: budget, approval workflow + bulk approval, catalog import, task import check, campaign, reports', async () => {
+  const shot = (n) => page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/business-${n}.png`, fullPage: true })
+  tinker("DB::table('organizations')->update(['verification_status' => 'verified', 'verified_at' => now()]);")
+  const org = page.url().match(/\/o\/([0-9A-Z]{26})/)[1]
+  // Budget for the whole company.
+  await page.click('a:has-text("الميزانيات")')
+  await page.click('[data-testid=new-budget]')
+  await page.fill('#bname', 'ميزانية الربع الأول')
+  await page.fill('#bto', new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10))
+  await page.fill('#balloc', '500000')
+  await page.click('[data-testid=save-budget]')
+  await page.waitForSelector('td:has-text("ميزانية الربع الأول")')
+
+  // Workflow approved by the company owner (the browser user); a regional manager requests.
+  await page.click('a:has-text("الموافقات")')
+  await page.click('a:has-text("مسارات الموافقة")')
+  await page.click('[data-testid=new-workflow]')
+  await page.fill('#wname', 'موافقة المالك')
+  await page.fill('#wmin', '100000')
+  await page.locator('fieldset.rg-card .rg-checks').first().locator('label', { hasText: 'مدير العمليات' }).locator('input').uncheck()
+  await page.locator('fieldset.rg-card .rg-checks').first().locator('label', { hasText: 'مالك الشركة' }).locator('input').check()
+  await page.click('[data-testid=save-workflow]')
+  await page.waitForSelector('h2:has-text("موافقة المالك")')
+  const phone = '+9647701239876'
+  await call('POST', '/auth/otp/request', { phone, purpose: 'login' })
+  const { token } = await call('POST', '/auth/otp/verify', { phone, code: otp(phone), device: { device_uid: 'smoke-rm', platform: 'web' } })
+  tinker(`$o = DB::table('organizations')->where('ulid', '${org}')->value('id'); $u = DB::table('users')->where('phone_e164', '${phone}')->value('id');
+    $m = DB::table('organization_memberships')->insertGetId(['ulid' => (string) Str::ulid(), 'organization_id' => $o, 'user_id' => $u, 'status' => 'active', 'joined_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('users')->where('id', $u)->update(['full_name_ar' => 'سارة المدير الإقليمي']);
+    DB::table('membership_roles')->insert(['membership_id' => $m, 'role_id' => DB::table('roles')->whereNull('organization_id')->where(['scope_type' => 'organization', 'key' => 'regional_manager'])->value('id'), 'scope_type' => 'organization', 'granted_at' => now()]);`)
+  const RM = { Authorization: `Bearer ${token}`, 'X-RafGo-Context': `org:${org}` }
+  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)
+  for (const title of ['زيارة الكرادة', 'زيارة المنصور']) {
+    const t = await call('POST', `/organizations/${org}/tasks`, { title, service_type: 'shelf_merchandising', location: { lat: 33.312, lng: 44.42 }, governorate_code: 'BGD',
+      starts_at: `${day}T09:00:00+03:00`, ends_at: `${day}T12:00:00+03:00`, required_workers: 4, pay_per_worker_iqd: 25000, assignment_method: 'application', payment_term: 'end_of_day' }, { ...RM, 'Idempotency-Key': crypto.randomUUID() })
+    const r = await call('POST', `/organizations/${org}/tasks/${t.id}/publish`, {}, RM)
+    if (r.posting_status !== 'internal_approval_pending') throw new Error('expected approval: ' + r.posting_status)
+  }
+  await page.click('a:has-text("الموافقات")')
+  await page.waitForSelector('[data-testid=box-inbox]:has-text("(2)")')
+  await page.check('[data-testid=select-all]')
+  await shot('approvals-ar')
+  await page.click('[data-testid=bulk-submit]')
+  await page.waitForSelector('[data-testid=apr-notice]:has-text("تم: 2")')
+  await page.click('[data-testid=box-mine]')
+  await page.click('[data-testid=box-inbox]')
+  await page.waitForSelector('text=لا توجد طلبات بانتظار قرارك')
+
+  // Catalog: brand + product by form, then a CSV import with a dry run.
+  await page.click('a:has-text("المنتجات والعلامات")')
+  await page.fill('input[placeholder="اسم العلامة"]', 'عصائر الرافدين')
+  await page.click('button:has-text("إضافة علامة")')
+  await page.waitForSelector('li:has-text("عصائر الرافدين")')
+  const csv = '﻿sku,name,barcode,brand,reference_price_iqd\nRJ-1,عصير برتقال 1 لتر,6291234567890,عصائر الرافدين,1500\nRJ-2,عصير تفاح 1 لتر,6291234567891,عصائر الرافدين,1750\n'
+  await page.setInputFiles('[data-testid=import-file-products]', { name: 'products.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await page.click('[data-testid=import-check-products]')
+  await page.waitForSelector('[data-testid=import-result-products]:has-text("كلها صحيحة")')
+  await page.click('[data-testid=import-run-products]')
+  await page.waitForSelector('[data-testid=import-result-products]:has-text("تم استيراد 2")')
+  await page.click('button:has-text("بحث")')
+  await page.waitForSelector('td:has-text("عصير تفاح 1 لتر")')
+  await shot('catalog-ar')
+
+  // Task import: a file with one bad row is refused with the row and column named.
+  await page.click('a:has-text("استيراد من Excel")')
+  const tasksCsv = `title,service_type,branch,starts_at,ends_at,required_workers,pay_per_worker_iqd\nزيارة 1,shelf_merchandising,فرع الكرادة,${day} 09:00,${day} 12:00,1,25000\nزيارة 2,shelf_merchandising,فرع غير موجود,${day} 09:00,${day} 12:00,1,25000\n`
+  await page.setInputFiles('[data-testid=import-file-tasks]', { name: 'tasks.csv', mimeType: 'text/csv', buffer: Buffer.from(tasksCsv) })
+  await page.click('[data-testid=import-check-tasks]')
+  await page.waitForSelector('[data-testid=import-result-tasks] td:has-text("branch")')
+  await shot('import-ar')
+
+  // Campaign over the store added earlier; drafts go for approval when published.
+  await page.click('a:has-text("الحملات")')
+  await page.click('[data-testid=new-campaign]')
+  await page.fill('#cname', 'حملة رمضان')
+  await page.fill('[data-testid=store-search]', 'الرحمة')
+  await page.press('[data-testid=store-search]', 'Enter')
+  await page.locator('button:has-text("إضافة")').first().click()
+  await page.fill('#ctitle', 'تنسيق عرض رمضان')
+  await page.selectOption('#cst', 'shelf_merchandising')
+  await page.fill('#cdate', day)
+  await page.click('[data-testid=save-campaign]')
+  await page.waitForURL(/\/campaigns\/[0-9A-Z]{26}$/)
+  await page.click('[data-testid=publish-campaign]')
+  await page.waitForSelector('[data-testid=cmp-notice]')
+  await shot('campaign-ar')
+
+  // Reports from the summary table.
+  tinker("Artisan::call('rafgo:reports:refresh');")
+  await page.click('a:has-text("التقارير")')
+  await page.waitForSelector('[data-testid=kpi-slots_posted]')
+  const posted = await page.textContent('[data-testid=kpi-slots_posted]')
+  if (!(Number(posted) >= 1)) throw new Error('slots_posted ' + posted)
+  await page.waitForSelector('text=تحتاج نماذج تدقيق الرفوف')
+  await shot('reports-ar')
+  tinker(`DB::table('organizations')->update(['verification_status' => '${prevStatus}', 'verified_at' => null]);`)
+})
 await step('switch to English → LTR', async () => {
   await page.click('button:has-text("English")')
   if (await page.getAttribute('html', 'dir') !== 'ltr') throw new Error('not ltr')

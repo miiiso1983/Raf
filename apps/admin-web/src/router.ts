@@ -18,6 +18,7 @@ export const router = createRouter({
         { path: 'finance/rules', name: 'fin-rules', component: () => import('./views/finance/CommissionRules.vue') },
         { path: 'finance/credit', name: 'fin-credit', component: () => import('./views/finance/CreditLimits.vue') },
         { path: 'finance/disputes', name: 'fin-disputes', component: () => import('./views/finance/PaymentDisputes.vue') },
+        { path: 'reports', name: 'reports', component: () => import('./views/ReportsView.vue') },
         { path: 'settings', name: 'settings', component: () => import('./views/SettingsView.vue') },
         { path: 'audit', name: 'audit', component: () => import('./views/AuditView.vue') },
       ],

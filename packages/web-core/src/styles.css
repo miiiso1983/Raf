@@ -79,3 +79,15 @@ dialog.rg-dialog::backdrop { background: rgba(10, 20, 40, .45); }
 .rg-checks label { display: inline-flex; gap: var(--rg-space-1); align-items: center; }
 .rg-section { margin-block: var(--rg-space-6); }
 a.rg-btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* Phase 5: stacked budget meter (paid / approved / reserved) and simple bar charts for reports */
+.rg-meter { display: flex; height: 10px; min-width: 120px; border-radius: var(--rg-radius-pill); background: var(--rg-border); overflow: hidden; }
+.rg-meter > span { display: block; height: 100%; }
+.rg-meter .paid, .rg-legend.paid { background: var(--rg-success); }
+.rg-meter .approved, .rg-legend.approved { background: var(--rg-accent); }
+.rg-meter .reserved, .rg-legend.reserved { background: var(--rg-warning); }
+.rg-legend { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-inline: var(--rg-space-2) var(--rg-space-1); }
+.rg-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding-block: var(--rg-space-2); border-bottom: 1px solid var(--rg-border); }
+.rg-bars > span { flex: 1; min-width: 3px; background: var(--rg-accent); border-radius: 2px 2px 0 0; }
+.rg-bars > span.filled { background: var(--rg-success); }
+.rg-kpi-na { color: var(--rg-text-muted); font-size: var(--rg-font-size-caption); }

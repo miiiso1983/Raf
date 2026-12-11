@@ -16,13 +16,16 @@ const serviceTypes = useResource(() => get<{ data: Named[] }>('/meta/service-typ
 const skills = useResource(() => get<{ data: Named[] }>('/meta/skills'))
 const templates = useResource(() => get<{ data: { id: string; name: Record<string, string>; scope: string; latest_version: unknown }[] }>(`/organizations/${props.org}/sop-templates`))
 const branches = useResource(() => get<{ data: Branch[] }>(`/organizations/${props.org}/branches`))
+const brands = useResource(() => get<{ data: { id: string; name: string }[] }>(`/organizations/${props.org}/brands`))
+const products = useResource(() => get<{ data: { id: string; sku: string; name: string; brand: { id: string } | null }[] }>(`/organizations/${props.org}/products`))
+const brandProducts = computed(() => (products.data.value?.data ?? []).filter((p) => !form.brand_id || p.brand?.id === form.brand_id))
 const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
 
 const form = reactive({
   title: '', service_type: '', description: '', where: 'branch' as 'branch' | 'point', branch_id: '', lat: '', lng: '', governorate_code: '', address: '',
   date: tomorrow, start: '09:00', end: '13:00', required_workers: 1, pay: 25000, assignment_method: 'instant', payment_term: 'end_of_day', payment_term_days: 7,
   is_urgent: false, sop_template_id: '', requires_site_approval: false, required_skills: [] as string[], min_experience_years: 0, sop_summary: '',
-  repeat: false, weekdays: [] as number[], end_date: '',
+  repeat: false, weekdays: [] as number[], end_date: '', brand_id: '', product_ids: [] as string[],
 })
 const action = useAction()
 const err = (f: string) => fieldError(action.error.value, f) ?? fieldError(action.error.value, `task.${f}`)
@@ -35,6 +38,7 @@ function taskBody() {
     address: form.address || null, required_workers: form.required_workers, pay_per_worker_iqd: form.pay, assignment_method: form.assignment_method,
     payment_term: form.payment_term, payment_term_days: form.payment_term === 'custom_days' ? form.payment_term_days : null,
     is_urgent: form.is_urgent, sop_template_id: form.sop_template_id || null, requires_site_approval: form.requires_site_approval, required_skills: form.required_skills, min_experience_years: form.min_experience_years || null, sop_summary: form.sop_summary || null,
+    brand_id: form.brand_id || null, product_ids: form.product_ids,
   }
 }
 
@@ -90,6 +94,15 @@ async function save(publish: boolean) {
       <div class="rg-field"><label for="tgov">{{ t('org.governorate') }}</label><GovernorateSelect id="tgov" v-model="form.governorate_code" required /></div>
     </template>
     <div class="rg-field"><label for="tadr">{{ t('org.address') }}</label><input id="tadr" v-model="form.address" class="rg-input" /></div>
+    <div v-if="brands.data.value?.data.length" class="rg-row">
+      <div class="rg-field"><label for="tbrand">{{ t('cat.brand') }} ({{ t('common.optional') }})</label>
+        <select id="tbrand" v-model="form.brand_id" class="rg-select" @change="form.product_ids = []"><option value="">—</option><option v-for="b in brands.data.value?.data" :key="b.id" :value="b.id">{{ b.name }}</option></select>
+      </div>
+    </div>
+    <fieldset v-if="brandProducts.length" class="rg-checks">
+      <legend>{{ t('cat.products') }} ({{ t('common.optional') }})</legend>
+      <label v-for="p in brandProducts.slice(0, 40)" :key="p.id"><input v-model="form.product_ids" type="checkbox" :value="p.id" />{{ p.name }} <span class="rg-muted" dir="ltr">{{ p.sku }}</span></label>
+    </fieldset>
 
     <div class="rg-row">
       <div class="rg-field"><label for="tdate">{{ form.repeat ? t('task.start_date') : t('task.date') }}</label><input id="tdate" v-model="form.date" type="date" class="rg-input" required /></div>
@@ -111,7 +124,7 @@ async function save(publish: boolean) {
 
     <div class="rg-row">
       <div class="rg-field"><label for="tw">{{ t('task.workers') }}</label><input id="tw" v-model.number="form.required_workers" type="number" min="1" max="200" class="rg-input rg-num" required /></div>
-      <div class="rg-field"><label for="tpay">{{ t('task.pay_per_worker') }}</label><input id="tpay" v-model.number="form.pay" type="number" min="1" step="250" class="rg-input rg-num" required /><span class="rg-error">{{ err('pay_per_worker_iqd') }}</span></div>
+      <div class="rg-field"><label for="tpay">{{ t('task.pay_per_worker') }}</label><input id="tpay" v-model.number="form.pay" type="number" min="1" step="1" class="rg-input rg-num" required /><span class="rg-error">{{ err('pay_per_worker_iqd') }}</span></div>
     </div>
     <div class="rg-row">
       <div class="rg-field">

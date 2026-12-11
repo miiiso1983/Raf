@@ -80,6 +80,14 @@ await step('finance: separate ledgers, billing run, commission rule needs a seco
   await page.click('a:has-text("النزاعات والمتأخرات")')
   await page.waitForSelector('text=نزاعات الدفع')
 })
+await step('platform reports: KPIs by company from real data', async () => {
+  await page.click('a:has-text("التقارير والمؤشرات")')
+  await page.waitForSelector('[data-testid=kpi-active_companies]')
+  const companies = await page.textContent('[data-testid=kpi-active_companies]')
+  if (!(Number(companies) >= 1)) throw new Error('active_companies ' + companies)
+  await page.waitForSelector('text=التفصيل حسب الشركة')
+  await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/admin-reports-ar.png`, fullPage: true })
+})
 await step('audit log lists the change', async () => {
   await page.click('a:has-text("سجل التدقيق")')
   await page.waitForSelector('td:has-text("settings.")')

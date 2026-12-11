@@ -20,9 +20,15 @@ async function signOut() {
       <RouterLink v-if="can('tasks.view')" :to="{ name: 'tasks', params: { org } }">{{ t('nav.tasks') }}</RouterLink>
       <RouterLink v-if="can('tasks.view')" :to="{ name: 'recurring', params: { org } }">{{ t('nav.recurring') }}</RouterLink>
       <RouterLink v-if="can('tasks.view')" :to="{ name: 'sops', params: { org } }">{{ t('nav.sops') }}</RouterLink>
+      <RouterLink v-if="can('campaigns.manage') || can('tasks.view')" :to="{ name: 'campaigns', params: { org } }">{{ t('nav.campaigns') }}</RouterLink>
+      <RouterLink v-if="can('tasks.import_excel')" :to="{ name: 'import', params: { org } }">{{ t('nav.import') }}</RouterLink>
+      <RouterLink :to="{ name: 'approvals', params: { org } }">{{ t('nav.approvals') }}</RouterLink>
       <RouterLink v-if="can('favorites.manage')" :to="{ name: 'favorites', params: { org } }">{{ t('nav.favorites') }}</RouterLink>
       <RouterLink v-if="can('receivables.view')" :to="{ name: 'receivables', params: { org } }">{{ t('nav.receivables') }}</RouterLink>
       <RouterLink v-if="can('invoices.view')" :to="{ name: 'billing', params: { org } }">{{ t('nav.billing') }}</RouterLink>
+      <RouterLink v-if="can('budgets.view')" :to="{ name: 'budgets', params: { org } }">{{ t('nav.budgets') }}</RouterLink>
+      <RouterLink v-if="can('tasks.view')" :to="{ name: 'catalog', params: { org } }">{{ t('nav.catalog') }}</RouterLink>
+      <RouterLink v-if="can('reports.view')" :to="{ name: 'reports', params: { org } }">{{ t('nav.reports') }}</RouterLink>
       <RouterLink :to="{ name: 'notifications', params: { org } }">{{ t('nav.notifications') }}</RouterLink>
       <RouterLink v-if="can('branches.view')" :to="{ name: 'branches', params: { org } }">{{ t('nav.branches') }}</RouterLink>
       <RouterLink v-if="can('members.view')" :to="{ name: 'members', params: { org } }">{{ t('nav.members') }}</RouterLink>

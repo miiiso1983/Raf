@@ -55,7 +55,7 @@ async function refresh(r: unknown) {
   }
 }
 async function publish() {
-  const r = await action.run(() => post<TaskFull>(`${base.value}/publish`), t('task.published'))
+  const r = await action.run(() => post<TaskFull>(`${base.value}/publish`), (x) => t(x.approval && x.posting_status === 'internal_approval_pending' ? 'apr.sent_for_approval' : 'task.published'))
   warnings.value = r?.warnings ?? []
   await refresh(r)
 }
@@ -93,11 +93,17 @@ const favorite = async (workerId: string) => {
       <p v-if="action.notice.value" class="rg-banner rg-banner-success" role="status">{{ action.notice.value }}</p>
       <p v-if="action.error.value" class="rg-error" role="alert">{{ action.error.value.message }}</p>
       <p v-for="w in warnings" :key="w" class="rg-banner" role="status">{{ t(`task.warning.${w}`) }}</p>
+      <p v-if="task.approval && ['pending', 'returned', 'rejected', 'expired'].includes(task.approval.status)" class="rg-banner" role="status" data-testid="approval-banner">
+        {{ t(`apr.task_banner.${task.approval.status}`) }}<template v-if="task.approval.reason"> — {{ task.approval.reason }}</template>
+        <RouterLink :to="{ name: 'approval', params: { org, approval: task.approval.id } }">{{ t('apr.view_request') }}</RouterLink>
+      </p>
 
       <section class="rg-card">
         <dl class="rg-dl">
           <dt>{{ t('task.when') }}</dt><dd>{{ formatDateTime(task.starts_at, locale) }} → {{ formatDateTime(task.ends_at, locale) }}</dd>
           <dt>{{ t('org.address') }}</dt><dd>{{ task.address ?? task.governorate_code }}</dd>
+          <template v-if="task.brand"><dt>{{ t('cat.brand') }}</dt><dd>{{ task.brand.name }}</dd></template>
+          <template v-if="task.products?.length"><dt>{{ t('cat.products') }}</dt><dd>{{ task.products.map((p) => `${p.name} (${p.sku})`).join('، ') }}</dd></template>
           <dt>{{ t('task.workers') }}</dt><dd class="rg-num">{{ task.booked_count }} / {{ task.required_workers }}</dd>
           <dt>{{ t('task.pay_per_worker') }}</dt><dd>{{ formatIQD(task.pay_per_worker_iqd, locale) }}</dd>
           <dt>{{ t('task.method') }}</dt><dd>{{ t(`task.method.${task.assignment_method}`) }}</dd>

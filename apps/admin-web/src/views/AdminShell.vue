@@ -18,6 +18,7 @@ async function signOut() {
       <RouterLink :to="{ name: 'verification' }">{{ t('nav.verification') }}</RouterLink>
       <RouterLink :to="{ name: 'retail' }">{{ t('nav.retail') }}</RouterLink>
       <RouterLink :to="{ name: 'finance' }">{{ t('nav.finance') }}</RouterLink>
+      <RouterLink :to="{ name: 'reports' }">{{ t('rpt.title') }}</RouterLink>
       <RouterLink :to="{ name: 'settings' }">{{ t('nav.settings') }}</RouterLink>
       <RouterLink :to="{ name: 'audit' }">{{ t('nav.audit') }}</RouterLink>
     </nav>

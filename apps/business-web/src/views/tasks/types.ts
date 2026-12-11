@@ -31,6 +31,9 @@ export interface TaskFull extends TaskCard {
   pending_offers: { id: string; kind: string; expires_at: string; worker: { id: string; name: string } }[]
   applications_count: number
   warnings?: string[]
+  brand: { id: string; name: string } | null
+  products: { id: string; sku: string; name: string; barcode: string | null }[]
+  approval: { id: string; status: string; reason: string | null; current_step: number | null } | null
 }
 
 export interface WorkerPublic {
@@ -48,4 +51,4 @@ export interface WorkerPublic {
 /** Iraq has no daylight saving: wall-clock date + time in Baghdad is always +03:00. */
 export const baghdadIso = (date: string, time: string) => `${date}T${time}:00+03:00`
 
-export const OPEN_STATES = ['draft', 'published', 'filled']
+export const OPEN_STATES = ['draft', 'internal_approval_pending', 'published', 'filled']

@@ -4,6 +4,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Phase 5 (Enterprise), 2026-12-11
+- Budgets by organization, branch, region, brand or campaign with an exactly-once ledger (reserved, approved, paid, released), block or warn enforcement.
+- Approval engine: conditional workflows, sequential steps (any/all), role or member approvers, delegation, escalation and expiry, bulk approve; tasks wait in `internal_approval_pending`.
+- Product catalog (brands, categories, products) and a public read API with scoped API keys.
+- Excel/CSV import of tasks and products with dry run and row errors; campaigns screens; KPI reports with CSV and printable exports.
+- Business web approval center, budgets, catalog, imports, campaigns, reports; admin platform reports; mobile approvals screen. OpenAPI 0.6.0 (182 routes).
+
+### Fixed — Phase 5
+- Pay fields refused valid amounts that were not multiples of 250 IQD.
+- Mobile dialogs were missing the Cancel and Confirm texts.
+
 ### Added — Phase 4 (Financial Operations), 2026-12-11
 - Worker receivables created at approval (agreed pay, overtime, late-cancellation compensation) with due dates from the frozen payment term.
 - Direct payment records by the requester, receipt confirmation by the worker (full, partial, not received), payment disputes, two-person write-offs, daily overdue flag.

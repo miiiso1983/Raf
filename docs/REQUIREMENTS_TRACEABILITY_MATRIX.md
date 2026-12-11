@@ -57,11 +57,11 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-RTL-011 | Optional contribution rewards (non-monetary or commission discount; no wallet). | S | §23 | 1 | RetailNetwork | — | Unit/Feature (to be written in phase) | Specified |
 | REQ-TSK-001 | Single unified task engine; types: Single, Recurring, Group, Multi-Location Campaign, Route; `is_urgent` is an attribute, not a type. | P | §10 | 2 | Tasks | AT-06 AT-08 AT-09 AT-11 | E2E, Feature | Implemented + tested |
 | REQ-TSK-002 | Task fields per MDP §10 (title, service type, description, requesting org, brand, products, location, branch, coordinates, start date/tim… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Tested |
-| REQ-TSK-003 | Drafts, templates, duplicate task, and Excel bulk import (dry run + row errors). | M | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-TSK-003 | Drafts, templates, duplicate task, and Excel bulk import (dry run + row errors). | M | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-TSK-004 | Recurring tasks generate concrete task occurrences from an RRULE-like schedule within a horizon (policy, default 14 days); edits apply to… | M | §10 | 2 | Tasks | AT-07 | Feature, Unit | Implemented + tested |
 | REQ-TSK-005 | Route tasks: ordered list of stops (locations) for one worker, each stop with its own check-in/evidence. | M | §10 | 2 | Tasks | AT-10 | Feature, Mobile | Tested |
 | REQ-TSK-006 | Before booking, the worker sees all terms: pay, duration, payment term and computed due date, cancellation terms, SOP summary, required e… | P | §10 | 2 | Tasks | AT-12 | Feature, Mobile | Implemented + tested |
-| REQ-TSK-007 | Publishing requires: org verified, internal approvals complete (REQ-APR-005), budget reservation success if budgets enabled, credit reser… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Tested |
+| REQ-TSK-007 | Publishing requires: org verified, internal approvals complete (REQ-APR-005), budget reservation success if budgets enabled, credit reser… | P | §10 | 2 | Tasks | AT-06 | E2E, Feature | Implemented + tested |
 | REQ-TSK-008 | Pay and duration cannot be changed unilaterally after any slot is booked; changes go through the extension/amendment flow (REQ-OVT-*). | P | §10 | 2 | Tasks | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-ASG-001 | Instant booking: first eligible worker to accept gets a free slot. | P | §11 | 2 | Booking | AT-12 | Feature, Mobile | Implemented + tested |
 | REQ-ASG-002 | Application & approval: workers apply; requester selects; selection expiry (policy) returns slot to pool. | P | §11 | 2 | Booking | AT-13 | E2E, Feature | Implemented + tested |
@@ -145,18 +145,18 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-BIL-008 | Idempotent generation: rerunning billing for a period never duplicates invoices, lines, commissions or receivables. | P | §20 | 4 | Billing | AT-37 | Concurrency, Feature | Implemented + tested |
 | REQ-BIL-009 | Reports separate worker wages (off-platform GMV) from platform revenue. | P | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-BIL-010 | Tax fields on invoices ready (rate, tax id) but disabled until legal advice (OD-09). | M | §20 | 4 | Billing | — | Unit/Feature (to be written in phase) | Implemented + tested |
-| REQ-CMP-001 | Campaigns: multiple locations, workers, dates, recurring visits, brands, products, supervisors, SOP templates, KPIs, bulk task generation… | M | §21 | 5 | Campaigns, Budgets | AT-09 | E2E, Feature | Implemented |
-| REQ-CMP-002 | Optional budgets by org, branch, region, department, brand, campaign, financial period. | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Specified |
-| REQ-CMP-003 | Budget figures: allocated, reserved, approved cost, paid cost, available = allocated − reserved − approved(unpaid) − paid; transitions mo… | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Specified |
-| REQ-APR-001 | Approval workflow engine: sequential, parallel, amount-based, role-based, branch-based, campaign-based rules; delegation; expiry; escalat… | M | §22 | 5 | Approvals | AT-41 AT-42 | E2E, Feature | Specified |
-| REQ-APR-002 | Unified Approval Center on mobile and web. | M | §22 | 5 | Approvals | AT-42 | E2E, Feature | Specified |
-| REQ-APR-003 | Organizations can enable/disable workflows. | M | §22 | 5 | Approvals | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-APR-004 | Approver cannot approve own request. | M | §22 | 5 | Approvals | AT-41 | Feature | Specified |
-| REQ-APR-005 | A task needing approval cannot publish until all required approvals complete. | P | §22 | 5 | Approvals | AT-41 | Feature | Specified |
-| REQ-PRD-001 | Optional product catalog per org: brands, categories, products, SKU, barcode, images, packaging, UoM, reference price, display and storag… | M | §24 | 5 | Catalog | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-PRD-002 | Public read API for future external integration (API keys per org, scoped). | S | §24 | 5 | Catalog | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-RPT-001 | KPIs per MDP §37 computed from actual data only, filterable by date, governorate, area, company, branch, brand, campaign, service type; P… | M | §37 | 5 | Reports | — | Unit/Feature (to be written in phase) | Specified |
-| REQ-RPT-002 | Reporting reads from read replica / summary tables refreshed by jobs. | M | §37 | 5 | Reports | — | Unit/Feature (to be written in phase) | Specified |
+| REQ-CMP-001 | Campaigns: multiple locations, workers, dates, recurring visits, brands, products, supervisors, SOP templates, KPIs, bulk task generation… | M | §21 | 5 | Campaigns, Budgets | AT-09 | E2E, Feature | Implemented + tested |
+| REQ-CMP-002 | Optional budgets by org, branch, region, department, brand, campaign, financial period. | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Implemented + tested |
+| REQ-CMP-003 | Budget figures: allocated, reserved, approved cost, paid cost, available = allocated − reserved − approved(unpaid) − paid; transitions mo… | M | §21 | 5 | Campaigns, Budgets | AT-40 | Feature, Unit | Implemented + tested |
+| REQ-APR-001 | Approval workflow engine: sequential, parallel, amount-based, role-based, branch-based, campaign-based rules; delegation; expiry; escalat… | M | §22 | 5 | Approvals | AT-41 AT-42 | E2E, Feature | Implemented + tested |
+| REQ-APR-002 | Unified Approval Center on mobile and web. | M | §22 | 5 | Approvals | AT-42 | E2E, Feature | Implemented + tested |
+| REQ-APR-003 | Organizations can enable/disable workflows. | M | §22 | 5 | Approvals | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-APR-004 | Approver cannot approve own request. | M | §22 | 5 | Approvals | AT-41 | Feature | Implemented |
+| REQ-APR-005 | A task needing approval cannot publish until all required approvals complete. | P | §22 | 5 | Approvals | AT-41 | Feature | Implemented + tested |
+| REQ-PRD-001 | Optional product catalog per org: brands, categories, products, SKU, barcode, images, packaging, UoM, reference price, display and storag… | M | §24 | 5 | Catalog | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-PRD-002 | Public read API for future external integration (API keys per org, scoped). | S | §24 | 5 | Catalog | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-RPT-001 | KPIs per MDP §37 computed from actual data only, filterable by date, governorate, area, company, branch, brand, campaign, service type; P… | M | §37 | 5 | Reports | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-RPT-002 | Reporting reads from read replica / summary tables refreshed by jobs. | M | §37 | 5 | Reports | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-NTF-001 | Notification Center: in-app, push (FCM), email; SMS and WhatsApp Business optional adapters. | P | §26 | 2 | Notifications | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-NTF-002 | Preferences per category and channel (mandatory transactional ones cannot be fully disabled). | P | §26 | 2 | Notifications | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-NTF-003 | Delivery tracking and dedup key per (user, event, entity). | P | §26 | 2 | Notifications | AT-56 | Feature (time travel) | Implemented + tested |
