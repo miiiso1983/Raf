@@ -102,3 +102,11 @@ jobs:
           done
           echo "--- headers of /up"; curl -sI "$APP_URL/up?nc=$RANDOM" | head -15
           for p in /up /app/ /admin/; do curl -fsS -o /dev/null "$APP_URL$p?nc=$RANDOM"; done
+      - name: Server diagnostics
+        if: failure()
+        env:
+          HOST: ${{ secrets.CW_SSH_HOST }}
+          USER: ${{ secrets.CW_SSH_USER }}
+          APP: ${{ vars.CW_APP }}
+        run: |
+          ssh -i ~/.ssh/id_cw "$USER@$HOST" "cd applications/$APP; echo '--- app'; ls -la | head -20; echo '--- public_html'; ls -la public_html | head -40; echo '--- public_html/public'; ls -la public_html/public | head; echo '--- conf'; ls conf 2>/dev/null; cat conf/*.conf 2>/dev/null | grep -iE 'root|webroot' | head; echo '--- logs'; ls -la logs | tail -10; for f in logs/*error*.log; do echo \"== \$f\"; tail -8 \"\$f\"; done" 2>&1 | sed -E 's/(PASSWORD|KEY|PEPPER|SECRET)=.*/\1=***/'
