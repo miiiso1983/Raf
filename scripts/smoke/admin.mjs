@@ -57,7 +57,7 @@ await step('settings: edit with reason', async () => {
   await page.click('a:has-text("الإعدادات")')
   // Plain-language page: Arabic names, explanations and units (no raw keys needed to find a setting).
   await page.waitForSelector('h2:has-text("تسجيل الدخول برمز الهاتف")')
-  await page.waitForSelector('text=300 ثانية')
+  await page.waitForSelector('li.set-item:has-text("مدة صلاحية رمز الدخول") .set-current:has-text("300 ثانية")')
   await page.screenshot({ path: `${process.env.SMOKE_OUT ?? '/tmp'}/admin-settings-ar.png`, fullPage: true })
   await page.fill('input[aria-label="ابحث عن إعداد…"]', 'نطاق الحضور')
   await page.locator('li.set-item:has-text("نطاق الحضور حول الموقع") button').click()

@@ -18,7 +18,7 @@ const meta = (s: Setting): Meta => META[s.key] ?? {}
 const tx = (key: string, fallback = '') => { const v = t(key); return v === key ? fallback : v }
 const label = (s: Setting) => tx(`${s.key}.l`, s.key)
 const help = (s: Setting) => tx(`${s.key}.h`)
-const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en' : 'ar-IQ'))
+const nf = computed(() => new Intl.NumberFormat(locale.value === 'en' ? 'en' : 'ar-IQ-u-nu-latn'))
 const num = (n: number) => nf.value.format(n)
 
 const groups = computed(() => {

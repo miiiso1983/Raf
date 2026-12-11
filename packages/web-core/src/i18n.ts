@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 export type Locale = 'ar' | 'en' | 'ku'
 export type Messages = Record<string, Record<string, string>>
 
-const locale = ref<Locale>((sessionStorage.getItem('rg.locale') as Locale) || 'ar')
+const locale = ref<Locale>(((typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem('rg.locale')) as Locale) || 'ar')
 let catalog: Messages = {}
 
 export function registerMessages(m: Messages): void {

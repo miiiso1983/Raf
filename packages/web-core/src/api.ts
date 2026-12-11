@@ -1,4 +1,6 @@
 // RafGo API client (contract: packages/api-contract/openapi.yaml).
+import { t } from './i18n'
+
 // Errors arrive as RFC 9457 problem+json and are surfaced as ApiError with a stable `code`.
 
 export class ApiError extends Error {
@@ -40,15 +42,36 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body)
   }
-  const res = await fetch(config.baseUrl + path, { method, headers, body: payload })
+  // A GET that hits a gateway hiccup (502/503/504 or a dropped connection) is tried once more after a short pause.
+  let res: Response
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(config.baseUrl + path, { method, headers, body: payload })
+      if (method !== 'GET' || attempt > 0 || ![502, 503, 504].includes(res.status)) break
+    } catch {
+      if (method !== 'GET' || attempt > 0) throw unavailable(0)
+    }
+    await new Promise((r) => setTimeout(r, 800))
+  }
   if (res.status === 204) return undefined as T
   const text = await res.text()
-  const data = text ? JSON.parse(text) : null
+  let data: any = null
+  try {
+    data = text ? JSON.parse(text) : null
+  } catch {
+    // Not our JSON (a proxy or web-server error page): never show a parser message to the person.
+    if (res.status === 401) config.onUnauthenticated?.()
+    throw unavailable(res.status)
+  }
   if (!res.ok) {
     if (res.status === 401) config.onUnauthenticated?.()
     throw toApiError(res.status, data)
   }
   return data as T
+}
+
+function unavailable(status: number): ApiError {
+  return new ApiError(status, 'server.unavailable', t('errors.server_unavailable'))
 }
 
 export function toApiError(status: number, data: any): ApiError {
