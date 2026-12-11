@@ -319,7 +319,8 @@ const Map<String, Map<String, String>> _strings = {
     'aca.quiz': 'الاختبار',
     'aca.certificate': 'الشهادة',
     'aca.verify_hint': 'رمز التحقق من الشهادة',
-    'aca.pick_all': 'أجب عن كل الأسئلة قبل الإرسال.',
+    'aca.pick_all': 'اختر كل الإجابات الصحيحة.',
+    'aca.retake': 'إعادة الاختبار',
     'aca.q_of': 'سؤال {i} من {n}',
     'aca.result_pass': 'مبروك! اجتزت الاختبار (النجاح من {p}%).',
     'aca.result_fail': 'لم تجتز الاختبار هذه المرة (النجاح من {p}%).',
@@ -790,7 +791,8 @@ const Map<String, Map<String, String>> _strings = {
     'aca.quiz': 'Quiz',
     'aca.certificate': 'Certificate',
     'aca.verify_hint': 'Certificate verification code',
-    'aca.pick_all': 'Answer every question before submitting.',
+    'aca.pick_all': 'Pick every correct answer.',
+    'aca.retake': 'Retake the quiz',
     'aca.q_of': 'Question {i} of {n}',
     'aca.result_pass': 'Congratulations! You passed (pass mark {p}%).',
     'aca.result_fail': 'You did not pass this time (pass mark {p}%).',
@@ -961,3 +963,6 @@ Set<String> missingTranslations() {
   final en = _strings['en']!.keys.toSet();
   return ar.difference(en).union(en.difference(ar));
 }
+
+/// For tests: whether a key exists (Arabic is the reference language).
+bool hasString(String key) => _strings['ar']!.containsKey(key);

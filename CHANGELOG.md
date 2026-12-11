@@ -14,6 +14,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ### Fixed — Phase 6
 - Mobile screen loader threw on reload (setState returned a Future).
 - Web level names did not match the backend.
+- Two missing app strings (quiz retake, first support message).
 
 ### Changed — Design refresh (owner request), 2026-12-11
 - Almarai is now the only typeface on web and mobile, bundled locally (ADR-054); replaces Cairo/Inter.

@@ -51,13 +51,15 @@ Dispute Center (case, timeline, decision, enforcement, appeal), Risk Center (sig
 | Pint | Pass |
 | Web: typecheck / vitest / build | 0 errors · 7 / 7 · both apps built |
 | Browser smoke | Business: all steps, including the new trust step (double-blind rating, task chat, dispute, company course, referral code, worker passport). Admin: all steps, including the new trust step (dispute decision, risk scan, academy course, referral program, CRM lead). 0 console errors |
-| Flutter analyze / test | No issues · 15 / 15 (new: rating with appeal, passport, referral, string parity) |
+| Flutter analyze / test | No issues · 16 / 16 (new: rating with appeal, passport, referral, string parity, every used string exists) |
+| Worker app on the real API (web build, 390×844) | Passport, academy course → lesson → quiz → certificate issued, task chat, dispute timeline, referral: all work, 0 console errors |
 | RTM | 185 requirements; all Phase 6 requirements are implemented and tested except the items listed below |
 
 ## Bugs found and fixed
 1. The mobile screen loader threw when it reloaded, because `setState` returned a Future. The new widget tests caught it.
 2. The business rating panel did not show "hidden until both ratings appear" when the other side had not rated yet. The browser test caught it.
 3. Level names on the web did not match the backend levels.
+4. Two app strings were missing (quiz retake, first support message); a new test now fails on any missing string.
 
 ## Decisions taken (recommended answers, can be changed)
 ADR-046 to ADR-053 in `DECISION_LOG.md`:

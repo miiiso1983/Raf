@@ -35,7 +35,7 @@
 | Concurrency (parallel HTTP / processes, real MySQL) | 6 / 6 passed (booking, credit limit, billing, budget); last run end of Phase 5, no Phase 6 change to these paths |
 | Web: vitest / typecheck / build | 7 / 7 · 0 errors · both apps built |
 | Browser smoke (business + admin, real API) | all steps passed, 0 console errors |
-| Flutter analyze / test | No issues · 15 / 15 passed |
+| Flutter analyze / test | No issues · 16 / 16 passed |
 | OpenAPI | 0.7.0, 266 routes |
 
 ## Known issues

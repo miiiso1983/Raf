@@ -66,7 +66,7 @@ class ConversationsScreen extends StatelessWidget {
           const SizedBox(height: 12),
           TextField(controller: subject, decoration: InputDecoration(labelText: tr(ctx, 'msg.subject'))),
           const SizedBox(height: 12),
-          TextField(controller: body, maxLines: 4, decoration: InputDecoration(labelText: tr(ctx, 'msg.first'))),
+          TextField(controller: body, maxLines: 4, decoration: InputDecoration(labelText: tr(ctx, 'msg.first_message'))),
           const SizedBox(height: 16),
           FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr(ctx, 'msg.start'))),
         ]),

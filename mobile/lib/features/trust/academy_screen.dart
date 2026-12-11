@@ -258,7 +258,7 @@ class _QuizScreenState extends State<QuizScreen> {
               child: _Option(
                 key: Key('opt-$i'),
                 label: pick(context, o),
-                letter: String.fromCharCode(65 + i),
+                letter: Localizations.localeOf(context).languageCode == 'ar' ? 'أبجدهوزحطي'[i % 10] : String.fromCharCode(65 + i),
                 selected: picked.contains(i),
                 onTap: () => setState(() {
                   final cur = [...picked];

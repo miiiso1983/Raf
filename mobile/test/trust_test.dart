@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -97,6 +98,15 @@ Future<FakeTrust> pump(WidgetTester tester, Widget home) async {
 
 void main() {
   test('Arabic and English trust strings match', () => expect(missingTranslations(), isEmpty));
+
+  test('every literal tr() key used in the app exists', () {
+    final used = <String>{};
+    final re = RegExp(r"tr\((?:ctx|context), '([^'$]+)'");
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      used.addAll(re.allMatches(f.readAsStringSync()).map((m) => m.group(1)!));
+    }
+    expect(used.where((k) => !hasString(k)).toList(), isEmpty);
+  });
 
   testWidgets('worker rates the organization on every criterion, then can appeal the revealed rating (REQ-RAT-001)', (tester) async {
     final server = await pump(tester, const RatingScreen(assignmentId: assignment, title: 'جرد مستودع'));
