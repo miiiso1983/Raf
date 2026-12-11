@@ -77,11 +77,13 @@ fi
 
 cd "$code"
 [ -f artisan ] && "$php" artisan down --retry=30 || true
+# Whatever happens next, never leave the site in maintenance mode.
+trap '"$php" artisan up >/dev/null 2>&1 || true' EXIT
 # Replace code, keep .env and storage (uploads, logs). --delete removes files that left the codebase.
 # -O: folders that belong to Cloudways cannot have their time stamps set by the deploy user.
 rsync -rlt -O --delete --exclude='.env' --exclude='storage/' --exclude='vendor/' "$staging/" "$code/"
 # The web root holds only public files; its index.php boots the application from private_html/rafgo.
-rsync -rlt -O --delete --exclude='index.php' "$staging/public/" "$web/"
+rsync -rlt -O --delete --exclude='/index.php' "$staging/public/" "$web/"
 cat > "$web/index.php" <<'PHP'
 <?php
 
@@ -103,7 +105,8 @@ mkdir -p storage/app/private storage/framework/{cache,sessions,views} storage/lo
 "$php" artisan migrate --force
 # Seed once (reference data, settings and staging demo data); a marker in storage/ survives later deploys.
 if [ ! -f storage/app/.rafgo-seeded ]; then "$php" artisan db:seed --force && date -u > storage/app/.rafgo-seeded; fi
-chmod -R ug+rwX storage bootstrap/cache
+# Files PHP-FPM created belong to the application user; only fix what the deploy user owns.
+find storage bootstrap/cache -user "$(id -u)" -exec chmod ug+rwX {} + 2>/dev/null || true
 "$php" artisan config:cache && "$php" artisan route:cache && "$php" artisan event:cache && "$php" artisan view:cache || true
 "$php" artisan queue:restart || true
 "$php" artisan up
