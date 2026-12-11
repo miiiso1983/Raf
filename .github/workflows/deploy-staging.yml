@@ -97,11 +97,23 @@ jobs:
         env: { APP_URL: '${{ vars.APP_URL }}' }
         run: |
           APP_URL=${APP_URL%/}
-          for p in /up /app/ /admin/ /public/up /index.php; do
-            printf '%-12s %s\n' "$p" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$APP_URL$p?nc=$RANDOM")"
-          done
-          echo "--- headers of /up"; curl -sI "$APP_URL/up?nc=$RANDOM" | head -15
-          for p in /up /app/ /admin/; do curl -fsS -o /dev/null "$APP_URL$p?nc=$RANDOM"; done
+          code() { curl -s -o /dev/null -w '%{http_code}' "$APP_URL$1?nc=$RANDOM"; }
+          fail=0
+          expect() { got=$(code "$1"); printf '%-22s %s (want %s)\n' "$1" "$got" "$2"; [ "$got" = "$2" ] || fail=1; }
+          expect /up 200
+          expect /app/ 200
+          expect /app/login 200
+          expect /admin/ 200
+          expect /admin/login 200
+          expect /api/v1/me 401
+          # Nothing outside public/ may be reachable.
+          expect /.env 404
+          expect /artisan 404
+          expect /composer.json 404
+          expect /storage/logs/laravel.log 404
+          echo "--- API caching headers (Varnish must not keep personal answers)"
+          curl -sI -H 'Authorization: Bearer x' "$APP_URL/api/v1/me" | grep -iE '^(cache-control|x-cache|age):' || true
+          exit $fail
       - name: Server diagnostics
         if: failure()
         env:
