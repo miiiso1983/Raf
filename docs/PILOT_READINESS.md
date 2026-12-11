@@ -22,7 +22,7 @@ Legend: ✅ done and verified · 🟡 ready, waiting on an owner item · ⛔ blo
 ## 2. Owner decisions and items
 | Item | Status | Why it matters |
 |---|---|---|
-| OD-06 Hosting provider (region close to Iraq) | ⛔ | Staging and production need it |
+| OD-06 Hosting provider | ✅ Cloudways | See CLOUDWAYS_DEPLOYMENT.md; server must be created with MySQL 8.4 |
 | OD-14 Domains (api / business / admin) | ⛔ | TLS, CORS, store listing, SPA cookies (ADR-056) |
 | OD-05 SMS provider for OTP | ⛔ | Nobody can sign in without it. The dev driver refuses production |
 | RISK-01 Legal review: terms, privacy policy, worker classification | ⛔ | Required by both stores and by law |

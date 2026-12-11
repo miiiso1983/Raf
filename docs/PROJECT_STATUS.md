@@ -24,7 +24,7 @@
 
 ## Blocked / waiting on owner
 - GitHub repository (OD-03): owner chose "not now" on 2026-12-10. Code is committed locally and copied to the project folder.
-- Staging deployment: needs hosting (OD-06) and domain (OD-14).
+- Staging deployment: hosting is Cloudways (OD-06, ADR-057). Release scripts are in `infra/cloudways/` and the guide is `docs/CLOUDWAYS_DEPLOYMENT.md`. Waiting on the server (MySQL 8.4) and the domain (OD-14).
 - SMS provider for real OTP delivery (OD-05).
 - Brand production assets (OD-01) and legal review (RISK-01): block launch, not development.
 - Invoice legal entity details (OD-19) and the commission rate (OD-24).

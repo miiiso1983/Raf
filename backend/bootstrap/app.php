@@ -21,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [RequestContext::class]);
         $middleware->append(SecurityHeaders::class);
+        // Behind a reverse proxy (Cloudways runs nginx in front of Apache) the client IP comes from X-Forwarded-For.
+        // Without this, every user shares the proxy's IP and the OTP rate limits and audit IPs are wrong.
+        $proxies = (string) env('RAFGO_TRUSTED_PROXIES', '');
+        if ($proxies !== '') {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
         $middleware->alias([
             'ctx' => ResolveContext::class,
             'idempotent' => Idempotency::class,

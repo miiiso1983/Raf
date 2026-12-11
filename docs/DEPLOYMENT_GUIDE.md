@@ -1,6 +1,6 @@
 # RafGo — Deployment Guide
 
-Version 1.0 · Phase 7 · **Nothing is deployed yet.** Hosting (OD-06), domains (OD-14) and the SMS provider (OD-05) are owner decisions. Every production deploy needs the owner's explicit approval (MDP §42, §45.18).
+Version 1.0 · Phase 7 · **Nothing is deployed yet.** Hosting is Cloudways (OD-06, see `CLOUDWAYS_DEPLOYMENT.md`). Domains (OD-14) and the SMS provider (OD-05) are owner decisions. Every production deploy needs the owner's explicit approval (MDP §42, §45.18).
 
 ## 1. Environments
 local → CI → staging → production (ARCHITECTURE §8). Staging copies production's shape at a smaller size, and uses demo seed data only (REQ-NFR-012).

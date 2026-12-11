@@ -5,8 +5,11 @@ namespace Tests\Feature\Phase7;
 use App\Models\User;
 use App\Modules\Shared\Support\Csv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -73,5 +76,22 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame('-25000', Csv::cell('-25000'));   // numbers stay numbers
         $this->assertSame(-25000, Csv::cell(-25000));
         $this->assertSame('شركة الرافدين', Csv::cell('شركة الرافدين'));
+    }
+
+    public function test_client_ip_comes_from_the_trusted_proxy_only(): void
+    {
+        // In production the proxies come from RAFGO_TRUSTED_PROXIES at boot; here the middleware is configured directly.
+        TrustProxies::at(['127.0.0.1']);
+        $ip = null;
+        Route::get('/api/v1/_ip_probe', function (Request $r) use (&$ip) {
+            $ip = $r->ip();
+
+            return response()->json([]);
+        });
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->withHeader('X-Forwarded-For', '5.5.5.5')->getJson('/api/v1/_ip_probe')->assertOk();
+        $this->assertSame('5.5.5.5', $ip);
+        $this->withServerVariables(['REMOTE_ADDR' => '9.9.9.9'])->withHeader('X-Forwarded-For', '5.5.5.5')->getJson('/api/v1/_ip_probe')->assertOk();
+        $this->assertSame('9.9.9.9', $ip, 'an untrusted client cannot spoof its IP');
+        TrustProxies::flushState();
     }
 }
