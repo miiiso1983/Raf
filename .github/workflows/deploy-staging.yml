@@ -1,0 +1,67 @@
+# Deploys the current commit to the Cloudways STAGING server (ADR-057).
+# Runs by hand (Actions → Deploy staging → Run workflow), or on every push to main once the repository
+# variable STAGING_AUTO_DEPLOY is set to "on". Production is never deployed from here.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   CW_SSH_HOST      server public IP (Cloudways → Server → Master credentials)
+#   CW_SSH_USER      SSH user (master user, or an application user with SSH enabled)
+#   CW_SSH_KEY       private key whose public half is added in Cloudways → Server → SSH public keys
+# Repository variables:
+#   CW_API_APP       application folder of the API app      (e.g. abcdefghij)
+#   CW_BUSINESS_APP  application folder of the business app
+#   CW_ADMIN_APP     application folder of the admin app
+#   API_URL          https URL of the API app, no trailing slash
+name: Deploy staging
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency: { group: deploy-staging, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.STAGING_AUTO_DEPLOY == 'on'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci
+      - name: Build bundles
+        env: { API_URL: '${{ vars.API_URL }}' }
+        run: bash infra/cloudways/build_release.sh
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.CW_SSH_KEY }}
+          HOST: ${{ secrets.CW_SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_cw && chmod 600 ~/.ssh/id_cw
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+      - name: Upload and deploy
+        env:
+          HOST: ${{ secrets.CW_SSH_HOST }}
+          USER: ${{ secrets.CW_SSH_USER }}
+          API_APP: ${{ vars.CW_API_APP }}
+          BUSINESS_APP: ${{ vars.CW_BUSINESS_APP }}
+          ADMIN_APP: ${{ vars.CW_ADMIN_APP }}
+        run: |
+          set -euo pipefail
+          ssh_() { ssh -i ~/.ssh/id_cw "$USER@$HOST" "$@"; }
+          base=applications
+          cd dist/cloudways
+          api=$(ls rafgo-api-*.tar.gz)
+          scp -i ~/.ssh/id_cw "$api" deploy_api.sh "$USER@$HOST:$base/$API_APP/private_html/"
+          ssh_ "bash $base/$API_APP/private_html/deploy_api.sh \$HOME/$base/$API_APP/private_html/$api"
+          for app in business admin; do
+            dir=$([ "$app" = business ] && echo "$BUSINESS_APP" || echo "$ADMIN_APP")
+            file=$(ls rafgo-$app-*.tar.gz)
+            scp -i ~/.ssh/id_cw "$file" "$USER@$HOST:$base/$dir/private_html/"
+            ssh_ "set -e; cd $base/$dir; rm -rf private_html/next && mkdir private_html/next && tar -xzf private_html/$file -C private_html/next && rsync -a --delete private_html/next/ public_html/ && rm -rf private_html/next private_html/$file"
+          done
+      - name: Health check
+        run: curl -fsS -o /dev/null -w "%{http_code}\n" "${{ vars.API_URL }}/up"
