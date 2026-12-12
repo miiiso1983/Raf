@@ -43,6 +43,9 @@ class ReviewDemoTest extends TestCase
         $this->assertSame('verified', $me['contexts'][0]['verification_status']);
         $this->as($c, "org:$org")->getJson("/api/v1/organizations/$org/approvals")->assertOk()->assertJsonPath('counts.inbox', 1);
 
+        // One conversation from the demo company, which the worker can report and block.
+        $this->as($w, 'worker')->getJson('/api/v1/conversations')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.can_block', true)->assertJsonPath('unread', 1);
+
         // Real workers never see or get demo tasks.
         $realFeed = $this->as($realWorker, 'worker')->getJson('/api/v1/tasks/feed')->assertOk()->json('data');
         $this->assertSame([$realTask], array_column($realFeed, 'id'));
@@ -51,5 +54,6 @@ class ReviewDemoTest extends TestCase
         $this->assertSame(0, Artisan::call('rafgo:review-demo'));
         $this->assertStringNotContainsString('PASSWORD', Artisan::output());
         $this->assertSame(4, DB::table('tasks')->where('organization_id', DB::table('organizations')->where('ulid', $org)->value('id'))->count());
+        $this->assertSame(1, DB::table('messages')->count());
     }
 }

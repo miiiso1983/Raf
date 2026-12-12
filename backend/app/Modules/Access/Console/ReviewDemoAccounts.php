@@ -107,6 +107,14 @@ class ReviewDemoAccounts extends Command
             $this->call2($manager, 'POST', "/organizations/$org/tasks/{$t['id']}/publish", [], $ctx);
         }
 
+        // One conversation in the worker's messages, so reviewers can see reporting and blocking.
+        $wUlid = DB::table('worker_profiles')->where('user_id', $worker->id)->value('ulid');
+        if (! DB::table('conversations')->where(['type' => 'direct', 'organization_id' => $orgId])->whereNotNull('last_message_at')->exists()) {
+            // Set directly: the API only accepts favorites who have already worked together, and the demo worker has not.
+            DB::table('favorite_workers')->insertOrIgnore(['organization_id' => $orgId, 'worker_profile_id' => DB::table('worker_profiles')->where('user_id', $worker->id)->value('id'), 'added_by' => $owner->id, 'created_at' => now()]);
+            $this->call2($owner, 'POST', '/conversations', ['type' => 'direct', 'worker_id' => $wUlid, 'body' => 'مرحباً، لدينا مهام جديدة هذا الأسبوع في الكرادة. هل أنت متاح؟'], $ctx);
+        }
+
         // The setup sessions are not left behind.
         $setup = DB::table('devices')->where('device_uid_hash', hash('sha256', 'review-demo-setup'));
         DB::table('personal_access_tokens')->whereIn('id', (clone $setup)->pluck('token_id')->filter())->delete();
