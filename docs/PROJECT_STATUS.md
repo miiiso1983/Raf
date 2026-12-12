@@ -1,6 +1,6 @@
 # RafGo — Project Status
 
-**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 7 complete in code; pilot waits on owner items (see `PILOT_READINESS.md`) · **Updated:** 2026-12-11
+**Release version:** 0.1.0-dev (no release) · **Current phase:** Phase 7 complete in code; pilot waits on owner items (see `PILOT_READINESS.md`) · **Updated:** 2026-12-12
 
 ## Completed
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
@@ -18,6 +18,8 @@
 - **Design refresh** (owner request): Almarai everywhere, new web shell and mobile theme (ADR-054/055).
 
 - **Phase 7** — Production readiness (see `PHASE_7_REPORT.md`): security audit and fixes, performance fixes, full regression, verified encrypted backup and restore, deployment files and guide, store preparation, UAT scenarios.
+
+- **Company planning tools** (owner request, ADR-069; on branch `feat/company-scheduling-and-planogram`, not merged or deployed): booking calendar, planograms and product photos, branch opening hours, waitlists, bulk campaign drafts; worker calendar, waitlist history and planogram in the app; company application review in the app.
 
 ## In progress
 - Nothing in engineering. Next: owner items for the pilot (hosting, domains, SMS, legal pages, icon, store accounts), then staging.
@@ -41,6 +43,16 @@
 | Cross-tenant probe | 212 calls, 0 leaks |
 | Backup → restore test | 129 / 129 tables equal, audit chain intact |
 | OpenAPI | 0.7.0, 266 routes |
+
+### Company planning tools (2026-12-12, developer Mac)
+| Check | Result |
+|---|---|
+| Backend PHPUnit on MySQL 9.3 | 172 / 173 passed, 4,124 assertions. The one failure, `AdminDirectoryTest::test_companies_and_promoters_are_listed_searchable_and_permissioned`, also fails there without this change |
+| Web: vitest / typecheck / build | 17 / 17 · 0 errors · both apps built |
+| Flutter analyze / test | No issues · 31 / 31 passed |
+| Business web screens | Checked by hand against a local API with test data |
+| MySQL 8.4 and MariaDB 10.11 | Not run locally; CI runs both |
+| New mobile screens on a phone or simulator | Not run; checked with widget tests and rendered images |
 
 ## Known issues
 - Web apps keep the bearer token in sessionStorage, now with 12 h lifetime, 8 h idle and strict CSP (ADR-056); move to SPA cookies once the domains exist (OD-14).
