@@ -10,6 +10,7 @@ import '../market/market_format.dart';
 import '../shell/status_chip.dart';
 import 'qr_scan_screen.dart';
 import 'sop_form.dart';
+import 'task_products.dart';
 
 /// The day of the job: check in, fill the frozen SOP form, take photos, submit (Phase 3).
 /// Every action goes through the [Outbox]: with no signal it is saved on the phone and sent later, in order.
@@ -201,6 +202,7 @@ class _WorkScreenState extends State<WorkScreen> {
     final theme = Theme.of(context);
     final w = work;
     final pending = outbox.pendingFor(widget.assignmentId);
+    final products = ((w?['products'] as List?) ?? const []).cast<Map<String, dynamic>>();
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'field.title'))),
       body: w == null
@@ -242,6 +244,7 @@ class _WorkScreenState extends State<WorkScreen> {
                         style: TextStyle(color: messageIsError ? theme.colorScheme.error : theme.colorScheme.primary),
                       ),
                     ),
+                  if (products.isNotEmpty) TaskProducts(assignmentId: widget.assignmentId, products: products, expanded: w['execution_status'] == 'booked'),
                   ..._body(context, w),
                 ],
               ),

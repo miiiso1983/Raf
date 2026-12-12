@@ -49,6 +49,7 @@ class FakeServer {
         'id': 'A1', 'status': 'active', 'execution_status': exec, 'review_status': exec == 'submitted' ? 'under_review' : 'not_submitted',
         'review_due_at': '2026-12-12T09:00:00+00:00', 'starts_at': '2026-12-11T06:00:00+00:00', 'ends_at': '2026-12-11T10:00:00+00:00',
         'task': {'id': 'T1', 'title': 'ترتيب رفوف المشروبات', 'photo_requirements': []}, 'sop': schema, 'answers': {}, 'correction': null,
+        'products': [{'id': 'P1', 'sku': 'RJ-1', 'name': 'عصير برتقال', 'packaging': null, 'display_instructions': null, 'image_url': null, 'has_planogram': true}],
         'evidence': [for (var i = 0; i < photos; i++) {'id': 'E$i', 'category': 'after', 'form_field_key': 'after_photos'}], 'extensions': [],
       };
 
@@ -111,6 +112,7 @@ void main() {
     await tester.tap(find.byKey(const Key('check-in')));
     await tester.pumpAndSettle();
     expect(find.text('أنت على بعد 220 م من موقع المهمة.'), findsOneWidget);
+    expect(find.byKey(const Key('planogram-P1')), findsOneWidget);
     expect(find.text('الموقع غير دقيق؟ امسح رمز QR من المسؤول'), findsOneWidget);
     await tester.tap(find.byKey(const Key('scan-qr')));
     await tester.pumpAndSettle();
@@ -119,6 +121,7 @@ void main() {
     expect(qr['qr_token'], 'T1.123.sig');
     expect(qr['client_uuid'], isNotEmpty);
     expect(find.text('سُجّل حضورك.'), findsOneWidget);
+    expect(find.byKey(const Key('planogram-P1')), findsNothing, reason: 'the products fold away once work starts');
 
     // No signal: the photo is kept on the phone and shown as pending (REQ-OFF-001).
     server.online = false;

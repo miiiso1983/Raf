@@ -4,6 +4,7 @@ import '../../app.dart';
 import '../../l10n/strings.dart';
 import '../market/market_format.dart';
 import '../shell/status_chip.dart';
+import 'applications_screen.dart';
 import 'work_review_screen.dart';
 
 /// One task: details, and each booked promoter with where their work stands.
@@ -65,6 +66,23 @@ class _OrgTaskScreenState extends State<OrgTaskScreen> {
                       ),
                     ),
                   ),
+                  if (t['assignment_method'] == 'application' && t['posting_status'] != 'draft' && (SessionScope.of(context).active?.permissions.contains('applications.select') ?? false))
+                    Card(
+                      child: ListTile(
+                        key: const Key('applications'),
+                        leading: const Icon(Icons.how_to_reg_outlined),
+                        title: Text(tr(context, 'app.title')),
+                        subtitle: Text(tr(context, 'app.waiting', {'n': '${t['applications_count'] ?? 0}'})),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context)
+                            .push(
+                              MaterialPageRoute(
+                                builder: (_) => ApplicationsScreen(orgId: widget.orgId, taskId: widget.taskId, open: ['published', 'filled'].contains(t['posting_status'])),
+                              ),
+                            )
+                            .then((_) => _load()),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   Text(tr(context, 'co.promoters'), style: theme.textTheme.titleMedium),
                   const SizedBox(height: 6),
