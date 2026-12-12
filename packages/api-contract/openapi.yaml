@@ -2868,6 +2868,26 @@ paths:
         '201': { $ref: '#/components/responses/Object' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /conversations/{conversation}/block:
+    parameters:
+      - { name: conversation, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [messaging]
+      operationId: messagingBlock
+      summary: "Block messages between this organization and worker"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [messaging]
+      operationId: messagingUnblock
+      summary: "Lift your own block"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /conversations/{conversation}/read:
     parameters:
       - { name: conversation, in: path, required: true, schema: { type: string } }
@@ -2878,6 +2898,18 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /conversations/{conversation}/report:
+    parameters:
+      - { name: conversation, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [messaging]
+      operationId: messagingReport
+      summary: "Report a conversation or message; opens a support conversation"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
   /files/disputes/{event}:

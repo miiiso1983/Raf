@@ -231,6 +231,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/conversations/{conversation}/messages', [MessagingController::class, 'messages']);
         Route::post('/conversations/{conversation}/messages', [MessagingController::class, 'send'])->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/read', [MessagingController::class, 'read']);
+        Route::post('/conversations/{conversation}/report', [MessagingController::class, 'report'])->middleware('throttle:10,1');
+        Route::match(['put', 'delete'], '/conversations/{conversation}/block', [MessagingController::class, 'block']);
         Route::post('/realtime/auth', [MessagingController::class, 'realtimeAuth']);
         Route::get('/me/referral', [GrowthController::class, 'mine']);
         Route::post('/me/referral/apply', [GrowthController::class, 'apply']);

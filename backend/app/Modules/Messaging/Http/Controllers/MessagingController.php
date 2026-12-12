@@ -114,6 +114,24 @@ class MessagingController extends Controller
         return response()->json(['read' => true]);
     }
 
+    public function report(Request $request, string $conversation): JsonResponse
+    {
+        [$c, $side] = $this->open($request, $conversation);
+        $d = $request->validate(['reason' => ['required', Rule::in(['abuse', 'spam', 'fraud', 'inappropriate', 'other'])],
+            'details' => ['nullable', 'string', 'max:2000'], 'message_id' => ['nullable', 'string', 'size:26']]);
+        $s = $this->messaging->report($c, $request->user(), $side, $d['reason'], $d['details'] ?? null, $d['message_id'] ?? null);
+
+        return response()->json(['reported' => true, 'support_conversation' => $s->ulid], 201);
+    }
+
+    public function block(Request $request, string $conversation): JsonResponse
+    {
+        [$c, $side] = $this->open($request, $conversation);
+        $this->messaging->setBlocked($c, $request->user(), $side, $request->isMethod('put'));
+
+        return response()->json($this->messaging->summary($c, $request->user(), $side));
+    }
+
     /** Pusher-protocol private channel authorization (REQ-MSG-003): only a participant gets a signature. */
     public function realtimeAuth(Request $request): JsonResponse
     {

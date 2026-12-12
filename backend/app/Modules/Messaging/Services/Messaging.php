@@ -111,6 +111,9 @@ class Messaging
         if ($c->status === 'closed') {
             throw DomainError::make('messages.closed', 409);
         }
+        if ($this->blockedBy($c) !== []) {
+            throw DomainError::make('messages.blocked', 403);
+        }
         if ($clientUuid && ($dup = DB::table('messages')->where(['conversation_id' => $c->id, 'sender_user_id' => $u->id, 'client_uuid' => $clientUuid])->first())) {
             return $this->present($dup, $u->id, $c);   // offline retry
         }
@@ -151,6 +154,45 @@ class Messaging
         }
 
         return $this->present($msg, $u->id, $c);
+    }
+
+    /** Blocking is between one organization and one worker; campaign groups and support cannot be blocked, only reported. */
+    public function blockable(object $c): bool
+    {
+        return in_array($c->type, ['task', 'direct'], true);
+    }
+
+    /** @return list<string> sides that blocked the other one; it covers every conversation of the same organization and worker */
+    public function blockedBy(object $c): array
+    {
+        return $this->blockable($c) ? DB::table('conversation_blocks')
+            ->where(['organization_id' => $c->organization_id, 'worker_profile_id' => $c->worker_profile_id])->pluck('blocker_side')->all() : [];
+    }
+
+    public function setBlocked(object $c, User $u, string $side, bool $blocked): void
+    {
+        if (! $this->blockable($c)) {
+            throw DomainError::make('messages.not_blockable', 422);
+        }
+        $keys = ['organization_id' => $c->organization_id, 'worker_profile_id' => $c->worker_profile_id, 'blocker_side' => $side];
+        $blocked
+            ? DB::table('conversation_blocks')->insertOrIgnore($keys + ['blocked_by_user_id' => $u->id, 'created_at' => now()])
+            : DB::table('conversation_blocks')->where($keys)->delete();
+    }
+
+    /** A report opens a support conversation, so staff handle it in the same desk and the reporter sees the answer. */
+    public function report(object $c, User $u, string $side, string $reason, ?string $details, ?string $messageUlid): object
+    {
+        if ($c->type === 'support') {
+            throw DomainError::make('messages.not_reportable', 422);
+        }
+        if ($messageUlid && ! DB::table('messages')->where(['conversation_id' => $c->id, 'ulid' => $messageUlid])->exists()) {
+            throw DomainError::make('resource.not_found', 404);
+        }
+        $s = $this->startSupport($u, mb_substr('بلاغ عن محادثة: '.$this->title($c, $side), 0, 200));
+        $this->send($s, $u, 'user', implode("\n", array_filter(['السبب: '.$reason, $details, 'المحادثة: '.$c->ulid, $messageUlid ? 'الرسالة: '.$messageUlid : null])), null, null);
+
+        return $s;
     }
 
     public function markRead(object $c, User $u, string $side, int $upTo): void
@@ -209,6 +251,7 @@ class Messaging
             'last_message' => $last ? ['kind' => $last->kind, 'preview' => $last->body_enc ? mb_substr(Crypt::decryptString($last->body_enc), 0, 80) : null,
                 'at' => Carbon::parse($last->created_at)->toIso8601String(), 'mine' => (int) $last->sender_user_id === $u->id] : null,
             'phones_hidden' => $this->mustMask($c),
+            'can_block' => $this->blockable($c), 'blocked' => $this->blockedBy($c) !== [], 'blocked_by_me' => in_array($side, $this->blockedBy($c), true),
             'channel' => 'private-conversation.'.$c->ulid,
         ];
     }

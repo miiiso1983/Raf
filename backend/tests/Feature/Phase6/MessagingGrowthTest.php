@@ -66,6 +66,34 @@ class MessagingGrowthTest extends TestCase
         $this->as($w, 'worker')->postJson('/api/v1/conversations', ['type' => 'task', 'task_id' => $task])->assertForbidden()->assertJsonPath('code', 'messages.not_booked');
     }
 
+    public function test_report_reaches_support_and_block_stops_both_sides(): void
+    {
+        $c = $this->bookedWork();
+        $w = fn () => $this->as($c['worker'], 'worker');
+        $o = fn () => $this->as($c['token'], 'org:'.$c['org']);
+        $conv = $w()->postJson('/api/v1/conversations', ['type' => 'task', 'task_id' => $c['task'], 'body' => 'مرحبا'])
+            ->assertCreated()->assertJsonPath('can_block', true)->assertJsonPath('blocked', false)->json('id');
+        $msg = $o()->postJson("/api/v1/conversations/$conv/messages", ['body' => 'رسالة مسيئة'])->assertCreated()->json('id');
+
+        $sup = $w()->postJson("/api/v1/conversations/$conv/report", ['reason' => 'abuse', 'details' => 'كلام غير لائق', 'message_id' => $msg])->assertCreated()->json('support_conversation');
+        $w()->postJson("/api/v1/conversations/$conv/report", ['reason' => 'nonsense'])->assertStatus(422);
+        $w()->postJson("/api/v1/conversations/$sup/report", ['reason' => 'abuse'])->assertStatus(422)->assertJsonPath('code', 'messages.not_reportable');
+        [, $cs] = $this->platformStaff('customer_support');
+        $this->as($cs)->getJson('/api/v1/admin/support/conversations')->assertOk()->assertJsonPath('data.0.id', $sup);
+
+        // The worker blocks: neither side can write, the organization cannot lift it, and the worker can.
+        $w()->putJson("/api/v1/conversations/$conv/block")->assertOk()->assertJsonPath('blocked_by_me', true);
+        $o()->postJson("/api/v1/conversations/$conv/messages", ['body' => 'مرة أخرى'])->assertForbidden()->assertJsonPath('code', 'messages.blocked');
+        $w()->postJson("/api/v1/conversations/$conv/messages", ['body' => 'رد'])->assertForbidden();
+        $o()->deleteJson("/api/v1/conversations/$conv/block")->assertOk()->assertJsonPath('blocked', true)->assertJsonPath('blocked_by_me', false);
+        $w()->deleteJson("/api/v1/conversations/$conv/block")->assertOk()->assertJsonPath('blocked', false);
+        $o()->postJson("/api/v1/conversations/$conv/messages", ['body' => 'شكراً'])->assertCreated();
+
+        [$other] = $this->verifiedWorker();
+        $this->as($other, 'worker')->postJson("/api/v1/conversations/$conv/report", ['reason' => 'spam'])->assertNotFound();
+        $this->as($other, 'worker')->putJson("/api/v1/conversations/$conv/block")->assertNotFound();
+    }
+
     public function test_support_conversation_reaches_support_staff_only(): void
     {
         [$u, $token] = $this->loginViaOtp();

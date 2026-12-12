@@ -136,13 +136,77 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _report() async {
+    var reason = 'abuse';
+    final details = TextEditingController();
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(tr(ctx, 'msg.report_reason'), style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final r in const ['abuse', 'spam', 'fraud', 'inappropriate', 'other'])
+                ChoiceChip(key: Key('report-$r'), label: Text(tr(ctx, 'msg.reason.$r')), selected: reason == r, onSelected: (_) => setSheet(() => reason = r)),
+            ]),
+            const SizedBox(height: 12),
+            TextField(controller: details, maxLines: 3, decoration: InputDecoration(labelText: tr(ctx, 'msg.report_details'))),
+            const SizedBox(height: 16),
+            FilledButton(key: const Key('report-send'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr(ctx, 'msg.report_send'))),
+          ]),
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final r = await runAction(context, (api) => api.post('$base/report', {'reason': reason, if (details.text.trim().isNotEmpty) 'details': details.text.trim()}));
+    if (r != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'msg.report_done'))));
+  }
+
+  Future<void> _toggleBlock() async {
+    final unblock = conv?['blocked_by_me'] == true;
+    if (!unblock) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr(ctx, 'msg.block')),
+          content: Text(tr(ctx, 'msg.block_body')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr(ctx, 'msg.cancel'))),
+            FilledButton(key: const Key('block-confirm'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr(ctx, 'msg.block'))),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    final r = await runAction(context, (api) => unblock ? api.delete('$base/block') : api.put('$base/block', const {}));
+    if (r != null && mounted) setState(() => conv = r);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = rgAccentText(context);
     final closed = conv?['status'] == 'closed';
+    final blocked = conv?['blocked'] == true;
+    final byMe = conv?['blocked_by_me'] == true;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(widget.title, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (conv != null && conv!['type'] != 'support')
+            PopupMenuButton<String>(
+              key: const Key('chat-menu'),
+              onSelected: (v) => v == 'report' ? _report() : _toggleBlock(),
+              itemBuilder: (ctx) => [
+                PopupMenuItem(value: 'report', child: Text(tr(ctx, 'msg.report'))),
+                if (conv!['can_block'] == true) PopupMenuItem(value: 'block', child: Text(tr(ctx, byMe ? 'msg.unblock' : 'msg.block'))),
+              ],
+            ),
+        ],
+      ),
       body: Column(children: [
         if (conv?['phones_hidden'] == true)
           Container(
@@ -197,8 +261,8 @@ class _ChatScreenState extends State<ChatScreen> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: closed
-                ? Text(tr(context, 'msg.closed'), style: theme.textTheme.bodySmall)
+            child: closed || blocked
+                ? Text(tr(context, closed ? 'msg.closed' : byMe ? 'msg.blocked_by_me' : 'msg.blocked'), style: theme.textTheme.bodySmall)
                 : Row(children: [
                     Expanded(child: TextField(key: const Key('chat-input'), controller: input, minLines: 1, maxLines: 4, decoration: InputDecoration(hintText: tr(context, 'msg.write')))),
                     const SizedBox(width: 8),
