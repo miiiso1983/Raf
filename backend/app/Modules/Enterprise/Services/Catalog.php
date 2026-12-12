@@ -9,6 +9,8 @@ use App\Modules\Enterprise\Models\ProductCategory;
 use App\Modules\Shared\Support\DomainError;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Optional product catalog per organization (REQ-PRD-001, MDP §24). Reference data for tasks and audits only:
@@ -68,6 +70,21 @@ class Catalog
         return $p;
     }
 
+    /** Shelf plans stay on the private disk (REQ-PRD-001); callers check first that the person may see this product's plan. */
+    public static function planogramResponse(?string $path): StreamedResponse
+    {
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            throw DomainError::make('resource.not_found', 404);
+        }
+
+        return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    public static function imageUrl(object $p): ?string
+    {
+        return $p->image_path ? url('/storage/'.$p->image_path) : null;
+    }
+
     public function presentProduct(object $p): array
     {
         return [
@@ -76,7 +93,7 @@ class Catalog
             'display_instructions' => $p->display_instructions, 'storage_instructions' => $p->storage_instructions, 'status' => $p->status,
             'brand' => $p->brand_id ? DB::table('brands')->where('id', $p->brand_id)->first(['ulid as id', 'name']) : null,
             'category' => $p->category_id ? DB::table('product_categories')->where('id', $p->category_id)->first(['ulid as id', 'name']) : null,
-            'image_url' => $p->image_path ? url('/storage/'.$p->image_path) : null,
+            'image_url' => self::imageUrl($p),
         ];
     }
 }

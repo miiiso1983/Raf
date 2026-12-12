@@ -24,7 +24,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-ACC-007 | Device registration: device id, platform, app version, push token, integrity signals (REQ-ATT-009). | P | §7, §8, §31 | 1 | Identity | — | Unit/Feature (to be written in phase) | Tested |
 | REQ-ACC-008 | Account deletion workflow: user request → grace period (policy, default 30 days) → anonymize PII; retain financial/audit records per rete… | M | §7, §8, §31 | 1 | Identity | AT-62 | Feature | Implemented |
 | REQ-ACC-009 | Session security: refresh/rotate tokens, revoke all on phone change, lock after repeated failures, notify on new device login. | P | §7, §8, §31 | 1 | Identity | — | Unit/Feature (to be written in phase) | Tested |
-| REQ-TEN-001 | Organization types: `fmcg_company`, `retailer`, `retail_chain` (retailer with branches). An organization has branches, each with geo poin… | P | §7 | 1 | Tenancy | AT-02 AT-03 | E2E, Feature | Specified |
+| REQ-TEN-001 | Organization types: `fmcg_company`, `retailer`, `retail_chain` (retailer with branches). An organization has branches, each with geo poin… | P | §7 | 1 | Tenancy | AT-02 AT-03 | E2E, Feature | Tested |
 | REQ-TEN-002 | Any verified user may create a new organization and becomes its Company Owner. | P | §7 | 1 | Tenancy | AT-02 | E2E, Feature | Implemented + tested |
 | REQ-TEN-003 | Invitations by phone with role(s) and scope (whole org, branch list, region list, campaign list). | P | §7 | 1 | Tenancy | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-TEN-004 | Every tenant-scoped table carries `organization_id`; all queries go through a tenant scope that derives the org from the authenticated me… | P | §7 | 1 | Tenancy | AT-47 | Security (generated per endpoint) | Implemented + tested |
@@ -74,7 +74,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-ASG-009 | Favorite workers per organization; direct offers to favorites; "favorites first" notification window. | M | §11 | 2 | Booking | AT-14 | Feature | Implemented + tested |
 | REQ-ASG-010 | Replacement worker flow after cancellation/no-show. | M | §11 | 2 | Booking | AT-50 | Feature | Tested |
 | REQ-ASG-011 | Booking expiration for unconfirmed holds. | P | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Implemented + tested |
-| REQ-ASG-012 | Worker calendar (bookings, availability) and requester calendar views; ICS export **[PROPOSED]**. | M | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Implemented |
+| REQ-ASG-012 | Worker calendar (bookings, availability) and requester calendar views; ICS export **[PROPOSED]**. | M | §11 | 2 | Booking | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-ASG-013 | All booking mutation endpoints accept an `Idempotency-Key`. | P | §11 | 2 | Booking | AT-16 | Concurrency (MySQL) | Implemented + tested |
 | REQ-MAT-001 | Rule-based score using: distance, preferred areas, skills, availability, experience, rating, reliability, existing bookings, training. We… | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-MAT-002 | Feed shows nearby suitable tasks by default; worker can search other areas/governorates. | P | §12 | 2 | Matching | — | Unit/Feature (to be written in phase) | Implemented + tested |

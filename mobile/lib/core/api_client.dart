@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -79,6 +80,13 @@ class ApiClient {
       ..headers.addAll(extra);
     if (body != null) req.body = jsonEncode(body);
     return _decode(await http.Response.fromStream(await _http.send(req)));
+  }
+
+  /// A private picture (e.g. a shelf plan) that needs the sign-in token, so it cannot be a plain image link.
+  Future<Uint8List> bytes(String path) async {
+    final res = await _http.get(Uri.parse('$baseUrl$path'), headers: _headers());
+    if (res.statusCode >= 400) _decode(res);
+    return res.bodyBytes;
   }
 
   /// Multipart upload (identity documents). Fields are sent as text parts.

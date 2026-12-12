@@ -4,6 +4,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Company planning tools (owner request, ADR-069), 2026-12-12
+- Business web: booking calendar, product photo and planogram upload, branch opening hours with a hint on the task form, waitlist on the task page, bulk draft tasks for many branches and stores inside a campaign.
+- Mobile, worker: booking calendar, waitlist history, products and planogram inside the booked task.
+- Mobile, company: review applications (select or decline), with the number waiting shown in the task list.
+- API: company calendar, task waitlist, `/me/waitlist`, campaign tasks, planogram images for members and booked workers; branch tasks in a campaign now show the branch name.
+
+### Changed — 2026-12-12
+- Planograms are stored privately instead of on the public disk.
+- Joining a waitlist twice keeps the place; joining again after leaving goes to the end.
+
 ### Added — Phase 7 (Production readiness), 2026-12-11
 - Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.
 - Performance: per-request memo and batched lookups (feed 91→19 queries, task list 45→11), N+1 regression test, lookup indexes, query budget and k6 scripts.

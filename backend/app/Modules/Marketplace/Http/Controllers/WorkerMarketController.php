@@ -11,6 +11,7 @@ use App\Modules\Marketplace\Services\Booking;
 use App\Modules\Marketplace\Services\Eligibility;
 use App\Modules\Marketplace\Services\MatchScorer;
 use App\Modules\Marketplace\Services\Terms;
+use App\Modules\Marketplace\Services\Waitlist;
 use App\Modules\Marketplace\Support\TaskPresenter;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
@@ -143,9 +144,15 @@ class WorkerMarketController
     public function leaveWaitlist(Request $request, string $task): JsonResponse
     {
         $worker = $this->worker($request);
-        DB::table('waitlist_entries')->where(['task_id' => $this->publicTask($task)->id, 'worker_profile_id' => $worker->id])->update(['status' => 'left', 'updated_at' => now()]);
+        DB::table('waitlist_entries')->where(['task_id' => $this->publicTask($task)->id, 'worker_profile_id' => $worker->id, 'status' => 'waiting'])->update(['status' => 'left', 'updated_at' => now()]);
 
         return response()->json(null, 204);
+    }
+
+    /** Own waiting-list requests, newest first, with how each one ended (REQ-ASG-008). */
+    public function waitlist(Request $request, Waitlist $waitlist): JsonResponse
+    {
+        return response()->json(['data' => $waitlist->forWorker($this->worker($request))]);
     }
 
     public function offers(Request $request): JsonResponse

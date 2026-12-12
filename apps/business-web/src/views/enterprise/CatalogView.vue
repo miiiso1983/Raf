@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { StatePanel, del, formatDateTime, formatIQD, get, post, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
 import ImportPanel from './ImportPanel.vue'
+import ProductMedia from './ProductMedia.vue'
 import type { Product } from './types'
 
 const props = defineProps<{ org: string }>()
@@ -15,6 +16,10 @@ const action = useAction()
 const brandName = ref('')
 const form = reactive({ sku: '', name: '', barcode: '', brand_id: '', packaging: '', unit_of_measure: '', reference_price_iqd: null as number | null })
 const showForm = ref(false)
+function changed(p: Product) {
+  const page = products.data.value!
+  products.data.value = { ...page, data: page.data.map((x) => (x.id === p.id ? p : x)) }
+}
 async function addBrand() {
   if (await action.run(() => post(`${base}/brands`, { name: brandName.value }), t('common.saved'))) {
     brandName.value = ''
@@ -51,7 +56,7 @@ async function revokeKey(id: string) {
     <h1>{{ t('nav.catalog') }}</h1>
     <button v-if="can('catalog.manage')" class="rg-btn rg-btn-primary" data-testid="new-product" @click="showForm = !showForm">{{ t('cat.new_product') }}</button>
   </div>
-  <p class="rg-muted">{{ t('cat.hint') }}</p>
+  <p class="rg-muted">{{ t('cat.hint') }} {{ t('media.hint') }}</p>
   <p v-if="action.notice.value" class="rg-banner rg-banner-success" role="status">{{ action.notice.value }}</p>
   <p v-if="action.error.value" class="rg-error" role="alert">{{ action.error.value.message }}</p>
 
@@ -88,12 +93,13 @@ async function revokeKey(id: string) {
   </div>
   <StatePanel :loading="products.loading.value" :error="products.error.value" :empty="!products.data.value?.data.length" :empty-text="t('cat.none')" @retry="products.reload">
     <table class="rg-table">
-      <thead><tr><th>SKU</th><th>{{ t('cat.product_name') }}</th><th>{{ t('cat.brand') }}</th><th>{{ t('cat.barcode') }}</th><th>{{ t('cat.packaging') }}</th><th>{{ t('cat.reference_price') }}</th></tr></thead>
+      <thead><tr><th>SKU</th><th>{{ t('cat.product_name') }}</th><th>{{ t('cat.brand') }}</th><th>{{ t('cat.barcode') }}</th><th>{{ t('cat.packaging') }}</th><th>{{ t('cat.reference_price') }}</th><th>{{ t('media.title') }}</th></tr></thead>
       <tbody>
         <tr v-for="p in products.data.value?.data" :key="p.id">
           <td dir="ltr">{{ p.sku }}</td><td :data-label="t('cat.product_name')">{{ p.name }}</td><td :data-label="t('cat.brand')">{{ p.brand?.name }}</td>
           <td :data-label="t('cat.barcode')" class="rg-num" dir="ltr">{{ p.barcode }}</td><td :data-label="t('cat.packaging')">{{ p.packaging }}</td>
           <td :data-label="t('cat.reference_price')" class="rg-num">{{ p.reference_price_iqd !== null ? formatIQD(p.reference_price_iqd, locale) : '' }}</td>
+          <td :data-label="t('media.title')"><ProductMedia :org="org" :product="p" @changed="changed" /></td>
         </tr>
       </tbody>
     </table>

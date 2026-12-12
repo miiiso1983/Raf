@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { StatePanel, StatusChip, formatDateTime, formatIQD, get, localized, post, put, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
 import { OPEN_STATES, type TaskFull, type WorkerPublic } from './types'
 
+interface Waiting { worker: WorkerPublic; status: string; position: number | null; joined_at: string; offer_expires_at: string | null }
 interface Applicant { id: string; status: string; note: string | null; match_score: number; worker: WorkerPublic }
 
 const props = defineProps<{ org: string; task: string }>()
@@ -14,6 +15,7 @@ const router = useRouter()
 const base = computed(() => `/organizations/${props.org}/tasks/${props.task}`)
 const res = useResource(() => get<TaskFull>(base.value))
 const applicants = useResource(() => get<{ data: Applicant[] }>(`${base.value}/applications`), false)
+const waitlist = useResource(() => get<{ data: Waiting[] }>(`${base.value}/waitlist`), false)
 const favorites = useResource(() => get<{ data: WorkerPublic[] }>(`/organizations/${props.org}/favorites`), false)
 const action = useAction()
 const warnings = ref<string[]>([])
@@ -45,13 +47,17 @@ const task = computed(() => res.data.value)
 const open = computed(() => !!task.value && OPEN_STATES.includes(task.value.posting_status))
 if (can('applications.select')) {
   void applicants.reload()
+  void waitlist.reload()
 }
 if (can('favorites.manage')) void favorites.reload()
 
 async function refresh(r: unknown) {
   if (r) {
     await res.reload()
-    if (can('applications.select')) void applicants.reload()
+    if (can('applications.select')) {
+      void applicants.reload()
+      void waitlist.reload()
+    }
   }
 }
 async function publish() {
@@ -168,6 +174,25 @@ const favorite = async (workerId: string) => {
                   </template>
                   <StatusChip v-else :status="a.status" />
                 </td>
+              </tr>
+            </tbody>
+          </table>
+        </StatePanel>
+      </section>
+
+      <section v-if="can('applications.select') && (waitlist.error.value || waitlist.data.value?.data.length)" class="rg-section" data-testid="waitlist">
+        <h2>{{ t('wait.title') }}</h2>
+        <p class="rg-muted">{{ t('wait.hint') }}</p>
+        <StatePanel :loading="waitlist.loading.value && !waitlist.data.value" :error="waitlist.error.value" :empty="false" @retry="waitlist.reload">
+          <table class="rg-table">
+            <thead><tr><th>{{ t('wait.position') }}</th><th>{{ t('common.name') }}</th><th>{{ t('task.rating') }}</th><th>{{ t('wait.joined') }}</th><th>{{ t('common.status') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="x in waitlist.data.value?.data" :key="x.worker.id">
+                <td :data-label="t('wait.position')" class="rg-num">{{ x.position ?? '—' }}</td>
+                <td :data-label="t('common.name')">{{ x.worker.name }} <span v-if="x.worker.is_new" class="rg-chip rg-chip-info">{{ t('task.new_worker') }}</span></td>
+                <td :data-label="t('task.rating')" class="rg-num">{{ x.worker.rating_avg ?? '—' }} ({{ x.worker.rating_count }})</td>
+                <td :data-label="t('wait.joined')">{{ formatDateTime(x.joined_at, locale) }}</td>
+                <td :data-label="t('common.status')"><StatusChip :status="x.status" :label="t(`wait.status.${x.status}`)" /><div v-if="x.status === 'offered' && x.offer_expires_at" class="rg-muted">{{ t('task.expires') }} {{ formatDateTime(x.offer_expires_at, locale) }}</div></td>
               </tr>
             </tbody>
           </table>

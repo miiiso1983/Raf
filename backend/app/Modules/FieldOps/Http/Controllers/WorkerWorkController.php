@@ -3,6 +3,7 @@
 namespace App\Modules\FieldOps\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Enterprise\Services\Catalog;
 use App\Modules\FieldOps\Services\Attendance;
 use App\Modules\FieldOps\Services\Evidence;
 use App\Modules\FieldOps\Services\Extensions;
@@ -13,7 +14,9 @@ use App\Modules\Marketplace\Models\Assignment;
 use App\Modules\Shared\Support\DomainError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** The worker's side of a booking on the day: check in, fill the SOP form, add photos, submit (Phase 3). */
 class WorkerWorkController extends Controller
@@ -23,6 +26,16 @@ class WorkerWorkController extends Controller
     public function show(Request $request, string $assignment): JsonResponse
     {
         return response()->json($this->presenter->present($this->mine($request, $assignment), requester: false));
+    }
+
+    /** The shelf plan of a product in this booking's task; gone once the booking is cancelled (REQ-PRD-001). */
+    public function planogram(Request $request, string $assignment, string $product): StreamedResponse
+    {
+        $a = $this->mine($request, $assignment);
+        $path = in_array($a->status, ['active', 'completed'], true) ? DB::table('task_products as tp')->join('products as p', 'p.id', '=', 'tp.product_id')
+            ->where(['tp.task_id' => $a->task_id, 'p.ulid' => $product])->value('p.planogram_path') : null;
+
+        return Catalog::planogramResponse($path);
     }
 
     public function checkIn(Request $request, string $assignment, Attendance $attendance): JsonResponse

@@ -6,6 +6,7 @@ import '../worker/worker_home_screen.dart';
 import 'feed_screen.dart';
 import 'my_work_screen.dart';
 import 'notifications_screen.dart';
+import 'tab_visit.dart';
 
 /// Worker app tabs: nearby tasks, my work (offers + bookings), earnings, notifications, account/verification.
 class WorkerShell extends StatefulWidget {
@@ -17,15 +18,19 @@ class WorkerShell extends StatefulWidget {
 
 class _WorkerShellState extends State<WorkerShell> {
   int index = 0;
+  final visits = List.filled(5, 0);
 
   @override
   Widget build(BuildContext context) {
     const pages = [FeedScreen(), MyWorkScreen(), EarningsScreen(), NotificationsScreen(), WorkerHomeScreen()];
     return Scaffold(
-      body: IndexedStack(index: index, children: pages),
+      body: IndexedStack(index: index, children: [for (final (i, page) in pages.indexed) TabVisit(count: visits[i], child: page)]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (i) => setState(() => index = i),
+        onDestinationSelected: (i) => setState(() {
+          index = i;
+          visits[i]++;
+        }),
         destinations: [
           NavigationDestination(icon: const Icon(Icons.travel_explore_outlined), selectedIcon: const Icon(Icons.travel_explore), label: tr(context, 'market.feed')),
           NavigationDestination(icon: const Icon(Icons.work_outline), selectedIcon: const Icon(Icons.work), label: tr(context, 'market.my_work')),

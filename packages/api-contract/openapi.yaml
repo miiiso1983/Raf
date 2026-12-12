@@ -977,6 +977,32 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Object' }
         '409': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/tasks/{task}/waitlist:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [tasks]
+      operationId: listTaskWaitlist
+      summary: "Waiting list of one task in queue order: masked worker, status (waiting, offered, booked, declined, expired, left, closed), position, joined_at (REQ-ASG-008)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/calendar/bookings:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [tasks]
+      operationId: listOrgBookingCalendar
+      summary: "Confirmed bookings that touch the given Baghdad days, at most 42 days (REQ-ASG-012); `meta.truncated` is true when more than 1000 match"
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /organizations/{org}/calendar:
     parameters:
       - $ref: '#/components/parameters/OrgId'
@@ -1010,6 +1036,23 @@ paths:
       requestBody: { $ref: '#/components/requestBodies/AnyObject' }
       responses:
         '201': { $ref: '#/components/responses/Object' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/campaigns/{campaign}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: campaign, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tasks]
+      operationId: addCampaignTasks
+      summary: "Add one draft task per store (`locations`) or branch (`branches`) with shared terms (`task`), up to 200; places that already have a live task at that time are returned in `skipped` (REQ-CMP-001)"
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/AnyObject' }
+      responses:
+        '201': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
   /organizations/{org}/campaigns/{campaign}/publish:
     parameters:
@@ -1192,6 +1235,14 @@ paths:
       summary: Leave the waiting list
       responses:
         '204': { description: Done }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/waitlist:
+    get:
+      tags: [booking]
+      operationId: listMyWaitlist
+      summary: "Own waiting-list requests, newest first, with how each ended and any timed offer (REQ-ASG-008)"
+      responses:
+        '200': { $ref: '#/components/responses/DataList' }
         '401': { $ref: '#/components/responses/Problem' }
   /me/offers:
     get:
@@ -1516,6 +1567,18 @@ paths:
       summary: "My booking on the day: frozen SOP, answers, evidence, timeline"
       responses:
         '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/products/{product}/planogram:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { type: string } }
+      - { name: product, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [field]
+      operationId: getMyBookingPlanogram
+      summary: "Shelf plan of a product in own booking's task, while the booking stands (REQ-PRD-001)"
+      responses:
+        '200': { description: Image, content: { image/*: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
   /me/assignments/{assignment}/check-in:
     parameters:
@@ -2202,6 +2265,18 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/products/{product}/planogram:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: product, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    get:
+      tags: [enterprise]
+      operationId: getProductPlanogram
+      summary: "The product's private shelf plan, for members of the company (REQ-PRD-001)"
+      responses:
+        '200': { description: Image, content: { image/*: { schema: { type: string, format: binary } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /organizations/{org}/products/{product}/image:
     parameters:
       - $ref: '#/components/parameters/OrgId'

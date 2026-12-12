@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../l10n/strings.dart';
+import '../../theme/rg_widgets.dart';
 import '../market/market_format.dart';
 import '../shell/status_chip.dart';
 import 'create_task_screen.dart';
@@ -95,7 +96,10 @@ class _OrgTasksScreenState extends State<OrgTasksScreen> {
                     Text(when(context, t['starts_at'] as String, t['ends_at'] as String)),
                     Text('${tr(context, 'co.booked')}: ${t['booked_count'] ?? 0}/${t['required_workers']} · ${iqd(context, t['pay_per_worker_iqd'] as num)}'),
                     const SizedBox(height: 4),
-                    StatusChip(t['posting_status'] as String),
+                    Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      StatusChip(t['posting_status'] as String),
+                      if ((t['applications_count'] as num? ?? 0) > 0) RgMetaPill(Icons.how_to_reg_outlined, tr(context, 'app.waiting', {'n': '${t['applications_count']}'}), color: rgAccentText(context)),
+                    ]),
                   ],
                 ),
                 trailing: const Icon(Icons.chevron_right),

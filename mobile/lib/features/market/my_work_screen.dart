@@ -8,7 +8,10 @@ import '../trust/disputes_screen.dart';
 import '../trust/rating_screen.dart';
 import 'market_format.dart';
 import '../field/work_screen.dart';
+import 'tab_visit.dart';
 import 'task_screen.dart';
+import 'waitlist_screen.dart';
+import 'work_calendar_screen.dart';
 
 /// Offers waiting for an answer, then the worker's bookings in time order (REQ-ASG-012).
 class MyWorkScreen extends StatefulWidget {
@@ -18,27 +21,37 @@ class MyWorkScreen extends StatefulWidget {
   State<MyWorkScreen> createState() => _MyWorkScreenState();
 }
 
-class _MyWorkScreenState extends State<MyWorkScreen> {
+class _MyWorkScreenState extends State<MyWorkScreen> with RefreshOnVisit<List<Map<String, dynamic>>, MyWorkScreen> {
   Future<List<Map<String, dynamic>>>? data;
   String? error;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    data ??= _load();
+    data ??= fetch();
   }
 
-  Future<List<Map<String, dynamic>>> _load() {
+  @override
+  void show(Future<List<Map<String, dynamic>>> loaded) => data = loaded;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetch() {
     final api = SessionScope.of(context).api;
     return Future.wait([api.get('/me/offers'), api.get('/me/assignments')]);
   }
 
   Future<void> _reload() async {
-    final f = _load();
+    final f = fetch();
     setState(() {
       data = f;
     });
     await f.catchError((_) => <Map<String, dynamic>>[]);
+  }
+
+  /// A booking or an offer may change in there, so the list is read again on the way back.
+  Future<void> _push(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    if (mounted) await _reload();
   }
 
   Future<void> _decline(Map<String, dynamic> offer) async {
@@ -105,6 +118,12 @@ class _MyWorkScreenState extends State<MyWorkScreen> {
               padding: const EdgeInsets.all(12),
               children: [
                 if (error != null) Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+                Row(children: [
+                  Expanded(child: OutlinedButton.icon(key: const Key('open-calendar'), icon: const Icon(Icons.calendar_month_outlined), label: Text(tr(context, 'cal.title')), onPressed: () => _push(const WorkCalendarScreen()))),
+                  const SizedBox(width: 8),
+                  Expanded(child: OutlinedButton.icon(key: const Key('open-waitlist'), icon: const Icon(Icons.hourglass_top), label: Text(tr(context, 'wait.title')), onPressed: () => _push(const WaitlistScreen()))),
+                ]),
+                const SizedBox(height: 12),
                 Text(tr(context, 'market.offers'), style: theme.textTheme.titleMedium),
                 if (offers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(tr(context, 'market.no_offers'))),
                 for (final o in offers)
