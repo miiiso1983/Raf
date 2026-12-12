@@ -12,6 +12,7 @@ import '../trust/messages_screen.dart';
 import '../trust/passport_screen.dart';
 import '../trust/referral_screen.dart';
 import 'documents_screen.dart';
+import '../market/tab_visit.dart';
 import 'worker_profile_wizard.dart';
 
 class WorkerHomeScreen extends StatefulWidget {
@@ -21,19 +22,25 @@ class WorkerHomeScreen extends StatefulWidget {
   State<WorkerHomeScreen> createState() => _WorkerHomeScreenState();
 }
 
-class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
+class _WorkerHomeScreenState extends State<WorkerHomeScreen> with RefreshOnVisit<Map<String, dynamic>, WorkerHomeScreen> {
   Future<Map<String, dynamic>>? status;
+
+  @override
+  Future<Map<String, dynamic>> fetch() => SessionScope.of(context).api.get('/me/verification');
+
+  @override
+  void show(Future<Map<String, dynamic>> loaded) => status = loaded;
   String? notice;
   String? error;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    status ??= SessionScope.of(context).api.get('/me/verification');
+    status ??= fetch();
   }
 
   void _reload() {
-    final f = SessionScope.of(context).api.get('/me/verification');
+    final f = fetch();
     setState(() {
       status = f;
     });

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app.dart';
 import '../../l10n/strings.dart';
 import '../market/market_format.dart';
+import '../market/tab_visit.dart';
 import 'receivable_screen.dart';
 
 /// "My earnings": what each requester owes me for approved work (REQ-FIN-004). Money moves directly between the parties;
@@ -14,17 +15,23 @@ class EarningsScreen extends StatefulWidget {
   State<EarningsScreen> createState() => _EarningsScreenState();
 }
 
-class _EarningsScreenState extends State<EarningsScreen> {
+class _EarningsScreenState extends State<EarningsScreen> with RefreshOnVisit<Map<String, dynamic>, EarningsScreen> {
   Future<Map<String, dynamic>>? data;
+
+  @override
+  Future<Map<String, dynamic>> fetch() => SessionScope.of(context).api.get('/me/receivables');
+
+  @override
+  void show(Future<Map<String, dynamic>> loaded) => data = loaded;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    data ??= SessionScope.of(context).api.get('/me/receivables');
+    data ??= fetch();
   }
 
   Future<void> _reload() async {
-    final f = SessionScope.of(context).api.get('/me/receivables');
+    final f = fetch();
     setState(() {
       data = f;
     });
