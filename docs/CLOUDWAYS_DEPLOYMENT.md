@@ -63,7 +63,7 @@
 
 **البريد الإلكتروني لرموز التسجيل ونسيت كلمة المرور (ADR-060):** Secrets: `MAIL_USERNAME` و `MAIL_PASSWORD`. Variables: `MAIL_HOST` و `MAIL_PORT` (587 افتراضياً، 465 للاتصال المشفّر) و `MAIL_FROM_ADDRESS` و `MAIL_FROM_NAME` (اختياريان). يُفعَّل SMTP فقط عند وجود المضيف والاسم وكلمة المرور. قبل ذلك تُكتب الرموز في سجل الخادم ويعرضها `Staging tools` بخيار `otp`.
 
-**أول نشر** ينشئ ملف `.env` للتجربة تلقائياً (مفاتيح عشوائية جديدة، اسم القاعدة = اسم مجلد التطبيق أو `CW_DB_NAME`)، ثم يطبق الترحيلات والبيانات الأولية. النشرات التالية لا تلمس `.env`.
+**أول نشر** ينشئ ملف `.env` للتجربة تلقائياً (مفاتيح عشوائية جديدة، اسم القاعدة = اسم مجلد التطبيق أو `CW_DB_NAME`)، ثم يطبق الترحيلات والبيانات الأولية. النشرات التالية لا تلمس `.env` إلا لتحديث `APP_URL` والإعدادات القادمة من GitHub.
 
 **التشغيل:** Actions ← Deploy staging ← Run workflow. للنشر التلقائي مع كل دفع إلى `main` أضف المتغير `STAGING_AUTO_DEPLOY=on`. الإنتاج لا يُنشر من هنا أبداً.
 
@@ -87,6 +87,14 @@ php artisan db:seed --force          # بيانات المرجع والإعدا�
 php artisan rafgo:staff:grant <رقم الهاتف> super_admin
 ```
 وسيُطلب إعداد المصادقة الثنائية عند الدخول التالي.
+
+## ربط النطاق rafgoapp.com
+كل شيء على عنوان واحد: `https://rafgoapp.com/api/v1` و `/app/` و `/admin/`. تطبيقا الويب يستخدمان مساراً نسبياً (`/api/v1`) فلا يلزم إعادة بنائهما.
+1. **GoDaddy ← DNS:** سجل `A` للاسم `@` يشير إلى IP الخادم (Cloudways ← Servers ← Public IP)، وسجل `CNAME` للاسم `www` يشير إلى `rafgoapp.com`. احذف سجل `A` الافتراضي (Parked) وسجل `www` القديم إن وُجدا.
+2. **Cloudways ← التطبيق ← Domain Management:** أضف `rafgoapp.com` و `www.rafgoapp.com` واجعل `rafgoapp.com` الأساسي. العنوان القديم `*.cloudwaysapps.com` يبقى يعمل.
+3. **SSL Certificate:** Let's Encrypt للنطاقين، بعد أن يظهر سجل DNS (عادة خلال ساعة).
+4. **GitHub ← Variables:** غيّر `APP_URL` إلى `https://rafgoapp.com` ثم Run workflow. النشر يكتب العنوان الجديد في `.env`.
+5. **التطبيق على الهاتف:** نسخة الإصدار تستخدم `https://rafgoapp.com/api/v1` تلقائياً (يمكن تجاوزه بـ `--dart-define=RAFGO_API=...`). النسخ المنشورة سابقاً تبقى على العنوان القديم، لذا لا يُلغى.
 
 ## 5. التطبيق على الهاتف (للتجربة)
 ```bash

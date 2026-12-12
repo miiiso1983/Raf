@@ -5,7 +5,7 @@
 #   public_html          only the contents of public/ (index.php, /app, /admin), with index.php pointing at private_html/rafgo
 # Keeps .env and storage/ across releases, then migrates and warms the caches.
 # Usage: bash deploy_api.sh ~/applications/<app>/private_html/rafgo-<ver>.tar.gz [< db-password on first deploy]
-# Env: APP_URL (first deploy), CW_DB_NAME (optional).
+# Env: APP_URL (written to .env on every deploy, so changing the GitHub variable moves the site to a new domain), CW_DB_NAME (optional).
 set -euo pipefail
 # Cloudways can set PHP per application while the SSH user's default `php` stays older: prefer php8.3 when present.
 php=$(command -v php8.3 || command -v php)
@@ -95,6 +95,14 @@ for kv in "${overrides[@]+"${overrides[@]}"}"; do
   cat "$code/.env.tmp" > "$code/.env" && rm -f "$code/.env.tmp"
   echo "setting updated: $key"
 done
+
+# The public address follows the GitHub variable APP_URL (e.g. after connecting a domain). File links and mail use it.
+if [ -n "${APP_URL:-}" ] && [ "$APP_URL" != "http://localhost" ] && ! grep -qx "APP_URL=$APP_URL" "$code/.env"; then
+  grep -v '^APP_URL=' "$code/.env" > "$code/.env.tmp" || true
+  printf 'APP_URL=%s\n' "$APP_URL" >> "$code/.env.tmp"
+  cat "$code/.env.tmp" > "$code/.env" && rm -f "$code/.env.tmp"
+  echo "setting updated: APP_URL=$APP_URL"
+fi
 
 # Cloudways Redis has ACL on; without its password the cache lives in the database (enough for staging).
 if grep -q '^CACHE_STORE=redis' "$code/.env" && ! grep -q '^REDIS_PASSWORD=..*' "$code/.env"; then
