@@ -74,7 +74,12 @@ class BranchController
             'governorate_code' => [$req, 'exists:governorates,code'],
             'district_code' => ['nullable', 'exists:districts,code'],
             'region_id' => ['nullable', 'string'],
-            'working_hours' => ['nullable', 'array'],
+            // One entry per open day (ISO weekday); a missing day is closed. Closing at or before opening means after midnight,
+            // and equal times mean open around the clock. Null: not set.
+            'working_hours' => ['nullable', 'list', 'max:7'],
+            'working_hours.*.day' => ['required', 'integer', 'between:1,7', 'distinct'],
+            'working_hours.*.open' => ['required', 'date_format:H:i'],
+            'working_hours.*.close' => ['required', 'date_format:H:i'],
         ]);
         if (isset($data['governorate_code'])) {
             $data['governorate_id'] = DB::table('governorates')->where('code', $data['governorate_code'])->value('id');

@@ -131,6 +131,7 @@ return [
     'approvals.invalid_member' => 'That member is not active in this organization.',
     'approvals.step_needs_approvers' => 'Step :step needs at least one role or member.',
     'catalog.duplicate' => 'An item with the same :field already exists.',
+    'campaigns.not_active' => 'This campaign is completed or archived, so tasks cannot be added.',
     'catalog.invalid_brand' => 'Choose a brand from your catalog.',
     'catalog.invalid_category' => 'Choose a category from your catalog.',
     'catalog.invalid_product' => 'One or more products are not in your catalog.',

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Product catalog (REQ-PRD-001) and organization API keys for the read-only public API (REQ-PRD-002). */
 class CatalogController extends Controller
@@ -74,7 +75,7 @@ class CatalogController extends Controller
         $q->where('status', $f['status'] ?? 'active');
         $page = $q->paginate(50);
 
-        return response()->json(['data' => collect($page->items())->map(fn ($p) => $this->catalog->presentProduct($p))->all(),
+        return response()->json(['data' => collect($page->items())->map(fn ($p) => $this->present($p))->all(),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
@@ -83,7 +84,7 @@ class CatalogController extends Controller
         $this->authz->authorizeMembership($this->ctx->membership(), 'catalog.manage');
         $p = $this->catalog->saveProduct($organization->id, $request->validate($this->productRules(true)));
 
-        return response()->json($this->catalog->presentProduct($p), 201);
+        return response()->json($this->present($p), 201);
     }
 
     public function updateProduct(Request $request, Organization $organization, string $product): JsonResponse
@@ -91,7 +92,7 @@ class CatalogController extends Controller
         $this->authz->authorizeMembership($this->ctx->membership(), 'catalog.manage');
         $p = $this->product($organization, $product);
 
-        return response()->json($this->catalog->presentProduct($this->catalog->saveProduct($organization->id, $request->validate($this->productRules(false)), $p)));
+        return response()->json($this->present($this->catalog->saveProduct($organization->id, $request->validate($this->productRules(false)), $p)));
     }
 
     public function productImage(Request $request, Organization $organization, string $product): JsonResponse
@@ -99,14 +100,30 @@ class CatalogController extends Controller
         $this->authz->authorizeMembership($this->ctx->membership(), 'catalog.manage');
         $p = $this->product($organization, $product);
         $d = $request->validate(['file' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:4096'], 'kind' => ['nullable', Rule::in(['image', 'planogram'])]]);
-        $col = ($d['kind'] ?? 'image') === 'planogram' ? 'planogram_path' : 'image_path';
-        $path = $request->file('file')->store("catalog/{$organization->ulid}", 'public');
-        if ($p->{$col}) {
-            Storage::disk('public')->delete($p->{$col});
-        }
+        // The product photo is shown openly; a shelf plan is the company's own material and stays on the private disk.
+        [$col, $disk] = ($d['kind'] ?? 'image') === 'planogram' ? ['planogram_path', 'local'] : ['image_path', 'public'];
+        $path = $request->file('file')->store("catalog/{$organization->ulid}", $disk);
+        $old = $p->{$col};
         $p->update([$col => $path]);
+        if ($old) {
+            Storage::disk($disk)->delete($old);
+        }
+        $this->audit->record('product.'.($d['kind'] ?? 'image').'_uploaded', $p, null, ['sku' => $p->sku]);
 
-        return response()->json($this->catalog->presentProduct($p->fresh()));
+        return response()->json($this->present($p->fresh()));
+    }
+
+    public function planogram(Organization $organization, string $product): StreamedResponse
+    {
+        $this->authz->authorizeMembership($this->ctx->membership(), 'tasks.view');
+
+        return Catalog::planogramResponse($this->product($organization, $product)->planogram_path);
+    }
+
+    /** The company's own view of a product: the public fields, and whether a private shelf plan exists. */
+    private function present(object $p): array
+    {
+        return $this->catalog->presentProduct($p) + ['has_planogram' => (bool) $p->planogram_path];
     }
 
     // ---- API keys (REQ-PRD-002) -----------------------------------------------------------------------

@@ -129,6 +129,7 @@ return [
     'approvals.invalid_member' => 'هذا العضو غير نشط في المؤسسة.',
     'approvals.step_needs_approvers' => 'المرحلة :step تحتاج دوراً أو عضواً واحداً على الأقل.',
     'catalog.duplicate' => 'يوجد عنصر بنفس :field.',
+    'campaigns.not_active' => 'هذه الحملة منتهية أو مؤرشفة، لا يمكن إضافة مهام لها.',
     'catalog.invalid_brand' => 'اختر علامة تجارية من الكتالوج.',
     'catalog.invalid_category' => 'اختر فئة من الكتالوج.',
     'catalog.invalid_product' => 'منتج أو أكثر غير موجود في الكتالوج.',

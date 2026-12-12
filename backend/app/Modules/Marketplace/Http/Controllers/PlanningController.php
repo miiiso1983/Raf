@@ -14,7 +14,9 @@ use App\Modules\Tenancy\Models\Organization;
 use App\Modules\Tenancy\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** Multi-location campaigns (foundation, REQ-CMP-001 in Phase 5), recurring schedules and favorite workers. */
 class PlanningController
@@ -28,14 +30,12 @@ class PlanningController
         $m = $this->ctx->membership();
         $this->authz->authorizeMembership($m, 'campaigns.manage');
         $this->authz->authorizeMembership($m, 'tasks.create_draft');
-        $rules = collect($this->taskRules(true))->except(['branch_id', 'retail_location_id', 'location', 'location.lat', 'location.lng', 'governorate_code', 'address'])
-            ->mapWithKeys(fn ($r, $k) => ["task.$k" => $r])->all();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:200'],
             'locations' => ['required', 'array', 'min:1', 'max:200'],
             'locations.*' => ['string', 'distinct'],
             'task' => ['required', 'array'],
-        ] + $rules);
+        ] + $this->campaignTaskRules());
         $this->assertDuration($data['task']);
 
         return DB::transaction(function () use ($data, $m) {
@@ -50,6 +50,63 @@ class PlanningController
 
             return response()->json(['id' => $campaign->ulid, 'name' => $campaign->name, 'task_ids' => $ids], 201);
         });
+    }
+
+    /**
+     * Adds draft tasks for many places to a running campaign, one per store or branch with the same terms (REQ-CMP-001).
+     * A place that already has a live task in this campaign at the same start time is skipped, so repeating the step is safe.
+     */
+    public function addCampaignTasks(Request $request, Organization $organization, string $campaign): JsonResponse
+    {
+        $m = $this->ctx->membership();
+        $this->authz->authorizeMembership($m, 'campaigns.manage');
+        $this->authz->authorizeMembership($m, 'tasks.create_draft');
+        $c = Campaign::where(['ulid' => $campaign, 'organization_id' => $organization->id])->firstOrFail();
+        $data = $request->validate([
+            'locations' => ['required_without:branches', 'array', 'max:200'], 'locations.*' => ['string', 'distinct'],
+            'branches' => ['required_without:locations', 'array', 'max:200'], 'branches.*' => ['string', 'distinct'],
+            'task' => ['required', 'array'],
+        ] + $this->campaignTaskRules());
+        $this->assertDuration($data['task']);
+        $places = array_merge(array_map(fn ($id) => ['retail_location_id' => $id], $data['locations'] ?? []), array_map(fn ($id) => ['branch_id' => $id], $data['branches'] ?? []));
+        if (! $places || count($places) > 200) {
+            throw ValidationException::withMessages(['locations' => [__('validation.between.array', ['attribute' => 'locations', 'min' => 1, 'max' => 200])]]);
+        }
+
+        return DB::transaction(function () use ($c, $data, $m, $places) {
+            $c = Campaign::whereKey($c->id)->lockForUpdate()->first();   // two people adding at once must see each other's drafts
+            if ($c->status !== 'active') {
+                throw DomainError::make('campaigns.not_active', 409);
+            }
+            $start = Carbon::parse($data['task']['starts_at']);
+            $end = Carbon::parse($data['task']['ends_at']);
+            $task = $data['task'] + ['brand_id' => $c->brand_id];
+            $taken = Task::where('tasks.campaign_id', $c->id)->where('tasks.starts_at', $start->copy()->utc())->whereNotIn('tasks.posting_status', ['cancelled', 'rejected', 'expired']);
+            $takenStores = (clone $taken)->join('retail_locations as r', 'r.id', '=', 'tasks.retail_location_id')->pluck('r.ulid')->flip();
+            $takenBranches = (clone $taken)->whereNull('tasks.retail_location_id')->join('branches as b', 'b.id', '=', 'tasks.branch_id')->pluck('b.ulid')->flip();
+            $ids = $skipped = [];
+            foreach ($places as $place) {
+                if (isset($place['retail_location_id']) ? isset($takenStores[$place['retail_location_id']]) : isset($takenBranches[$place['branch_id']])) {
+                    $skipped[] = array_values($place)[0];
+
+                    continue;
+                }
+                $ids[] = $this->tasks->createDraft($place + $task, $m, 'campaign_item', ['campaign_id' => $c->id])->ulid;
+            }
+            if ($ids) {
+                $c->update(['start_date' => min($c->start_date->toDateString(), $start->copy()->tz('Asia/Baghdad')->toDateString()),
+                    'end_date' => max($c->end_date->toDateString(), $end->copy()->tz('Asia/Baghdad')->toDateString())]);
+            }
+
+            return response()->json(['task_ids' => $ids, 'skipped' => $skipped], 201);
+        });
+    }
+
+    /** Task terms shared by every place of a campaign; the place itself comes from the list. */
+    private function campaignTaskRules(): array
+    {
+        return collect($this->taskRules(true))->except(['branch_id', 'retail_location_id', 'location', 'location.lat', 'location.lng', 'governorate_code', 'address'])
+            ->mapWithKeys(fn ($r, $k) => ["task.$k" => $r])->all();
     }
 
     public function publishCampaign(Organization $organization, string $campaign): JsonResponse

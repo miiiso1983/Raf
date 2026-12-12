@@ -228,9 +228,13 @@ class Booking
         if (! in_array($task->posting_status, ['published', 'filled'], true)) {
             throw DomainError::make('booking.task_not_open', 409);
         }
+        // Joining again while already waiting keeps the place; after leaving or a missed offer it starts at the end of the queue.
+        if (DB::table('waitlist_entries')->where(['task_id' => $task->id, 'worker_profile_id' => $worker->id, 'status' => 'waiting'])->exists()) {
+            return;
+        }
         DB::table('waitlist_entries')->upsert(
             [['task_id' => $task->id, 'worker_profile_id' => $worker->id, 'status' => 'waiting', 'created_at' => now(), 'updated_at' => now()]],
-            ['task_id', 'worker_profile_id'], ['status', 'updated_at'],
+            ['task_id', 'worker_profile_id'], ['status', 'created_at', 'updated_at'],
         );
     }
 
@@ -404,7 +408,7 @@ class Booking
     private function offerToWaitlist(Task $task): void
     {
         $minutes = (int) $this->settings->get('booking.waitlist_hold_min');
-        foreach (DB::table('waitlist_entries')->where(['task_id' => $task->id, 'status' => 'waiting'])->orderBy('id')->get() as $entry) {
+        foreach (DB::table('waitlist_entries')->where(['task_id' => $task->id, 'status' => 'waiting'])->orderBy('created_at')->orderBy('id')->get() as $entry) {
             $worker = WorkerProfile::find($entry->worker_profile_id);
             if ($this->eligibility->reason($task, $worker) !== null) {
                 continue;

@@ -130,7 +130,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/tasks/{task}/applications/{application}/reject', [TaskController::class, 'rejectApplication']);
             Route::post('/tasks/{task}/offers', [TaskController::class, 'offer'])->middleware('idempotent');
             Route::post('/tasks/{task}/offers/{offer}/revoke', [TaskController::class, 'revokeOffer']);
+            Route::get('/tasks/{task}/waitlist', [TaskController::class, 'waitlist']);
             Route::get('/calendar', [TaskController::class, 'calendar']);
+            Route::get('/calendar/bookings', [TaskController::class, 'bookings']);
 
             // Field operations — requester side (Phase 3)
             Route::get('/work/review-queue', [RequesterWorkController::class, 'reviewQueue']);
@@ -150,6 +152,7 @@ Route::prefix('v1')->group(function () {
             Route::put('/sop-templates/{template}/draft', [SopController::class, 'saveDraft']);
             Route::post('/sop-templates/{template}/publish', [SopController::class, 'publish']);
             Route::post('/campaigns', [PlanningController::class, 'storeCampaign'])->middleware('idempotent');
+            Route::post('/campaigns/{campaign}/tasks', [PlanningController::class, 'addCampaignTasks'])->middleware('idempotent');
             Route::post('/campaigns/{campaign}/publish', [PlanningController::class, 'publishCampaign']);
             Route::get('/recurring-schedules', [PlanningController::class, 'indexRecurring']);
             Route::post('/recurring-schedules', [PlanningController::class, 'storeRecurring'])->middleware('idempotent');
@@ -192,6 +195,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/products', [CatalogController::class, 'products']);
             Route::post('/products', [CatalogController::class, 'storeProduct']);
             Route::patch('/products/{product}', [CatalogController::class, 'updateProduct']);
+            Route::get('/products/{product}/planogram', [CatalogController::class, 'planogram']);
             Route::post('/products/{product}/image', [CatalogController::class, 'productImage'])->middleware('throttle:uploads');
             Route::get('/api-keys', [CatalogController::class, 'apiKeys']);
             Route::post('/api-keys', [CatalogController::class, 'storeApiKey']);
@@ -247,6 +251,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('/tasks/{task}/applications/mine', [WorkerMarketController::class, 'retractApplication']);
             Route::post('/tasks/{task}/waitlist', [WorkerMarketController::class, 'joinWaitlist']);
             Route::delete('/tasks/{task}/waitlist', [WorkerMarketController::class, 'leaveWaitlist']);
+            Route::get('/me/waitlist', [WorkerMarketController::class, 'waitlist']);
             Route::get('/me/offers', [WorkerMarketController::class, 'offers']);
             Route::post('/offers/{offer}/accept', [WorkerMarketController::class, 'acceptOffer'])->middleware('idempotent');
             Route::post('/offers/{offer}/decline', [WorkerMarketController::class, 'declineOffer']);
@@ -255,6 +260,7 @@ Route::prefix('v1')->group(function () {
 
             // Field operations — worker side (Phase 3). Check-in and photos are idempotent by client_uuid (offline retries).
             Route::get('/me/assignments/{assignment}', [WorkerWorkController::class, 'show']);
+            Route::get('/me/assignments/{assignment}/products/{product}/planogram', [WorkerWorkController::class, 'planogram']);
             Route::post('/me/assignments/{assignment}/check-in', [WorkerWorkController::class, 'checkIn']);
             Route::post('/me/assignments/{assignment}/photos', [WorkerWorkController::class, 'uploadPhoto']);
             Route::put('/me/assignments/{assignment}/form', [WorkerWorkController::class, 'saveDraft']);

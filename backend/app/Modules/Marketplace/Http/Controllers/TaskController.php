@@ -8,6 +8,7 @@ use App\Modules\Marketplace\Models\Offer;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Marketplace\Services\Booking;
 use App\Modules\Marketplace\Services\Tasks;
+use App\Modules\Marketplace\Services\Waitlist;
 use App\Modules\Marketplace\Support\TaskPresenter;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Tenancy\Models\Organization;
@@ -24,6 +25,10 @@ use Illuminate\Validation\ValidationException;
 class TaskController
 {
     use Concerns;
+
+    private const CALENDAR_MAX_DAYS = 42;   // six weeks: a full month grid
+
+    private const CALENDAR_MAX_ROWS = 1000;
 
     public function __construct(private Authorizer $authz, private TenantContext $ctx, private Tasks $tasks, private Booking $booking) {}
 
@@ -58,7 +63,9 @@ class TaskController
         $tasks = $q->limit($data['limit'] ?? 100)->get();
         TaskPresenter::preload($tasks);
 
-        return response()->json(['data' => $tasks->map(fn ($t) => TaskPresenter::card($t) + ['booked_count' => $t->booked_count])]);
+        $applications = DB::table('applications')->whereIn('task_id', $tasks->pluck('id'))->where('status', 'submitted')->groupBy('task_id')->selectRaw('task_id, COUNT(*) n')->pluck('n', 'task_id');
+
+        return response()->json(['data' => $tasks->map(fn ($t) => TaskPresenter::card($t) + ['booked_count' => $t->booked_count, 'applications_count' => (int) ($applications[$t->id] ?? 0)])]);
     }
 
     public function store(Request $request, Organization $organization): JsonResponse
@@ -197,6 +204,54 @@ class TaskController
         $request->merge(['limit' => 200]);
 
         return $this->index($request, $organization);
+    }
+
+    /** The task's waiting list in queue order; same audience and same masked worker view as the applicants (REQ-ASG-008). */
+    public function waitlist(Organization $organization, string $task, Waitlist $waitlist): JsonResponse
+    {
+        $t = $this->orgTask($task);
+        $this->authz->authorizeMembership($this->ctx->membership(), 'applications.select', $t->branch_id);
+
+        return response()->json(['data' => $waitlist->forTask($t)]);
+    }
+
+    /**
+     * Confirmed bookings that touch the given Baghdad days (REQ-ASG-012). Selected by overlap, so a night shift shows on
+     * both of its days. Branch-scoped members see their branches only.
+     */
+    public function bookings(Request $request, Organization $organization): JsonResponse
+    {
+        $m = $this->ctx->membership();
+        if (! $this->authz->membershipHasAny($m, 'tasks.view')) {
+            $this->authz->authorizeMembership($m, 'tasks.view');
+        }
+        $data = $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $from = Carbon::parse($data['from'], 'Asia/Baghdad')->utc();
+        $to = Carbon::parse($data['to'], 'Asia/Baghdad')->addDay()->utc();
+        if ($from->diffInDays($to) > self::CALENDAR_MAX_DAYS) {
+            throw ValidationException::withMessages(['to' => [__('validation.max.numeric', ['attribute' => 'to', 'max' => self::CALENDAR_MAX_DAYS])]]);
+        }
+        $q = DB::table('assignments as a')->join('tasks as t', 't.id', '=', 'a.task_id')->join('worker_profiles as w', 'w.id', '=', 'a.worker_profile_id')
+            ->join('task_slots as s', 's.id', '=', 'a.task_slot_id')
+            ->leftJoin('retail_locations as r', 'r.id', '=', 't.retail_location_id')->leftJoin('branches as b', 'b.id', '=', 't.branch_id')
+            ->where('t.organization_id', $organization->id)->whereIn('a.status', ['active', 'completed'])
+            ->where('a.starts_at', '<', $to)->where('a.ends_at', '>', $from);
+        $allowed = $this->authz->allowedBranchIds($m, 'tasks.view');
+        if ($allowed !== null) {
+            $q->whereIn('t.branch_id', $allowed);
+        }
+        $rows = $q->orderBy('a.starts_at')->orderBy('a.id')->limit(self::CALENDAR_MAX_ROWS + 1)->get(['a.ulid', 'a.status', 'a.starts_at', 'a.ends_at', 's.execution_status',
+            't.ulid as task_id', 't.title', 't.address', 'r.name as retail_name', 'b.name as branch_name', 'w.ulid as worker_id', 'w.first_name', 'w.family_name']);
+
+        return response()->json([
+            'data' => $rows->take(self::CALENDAR_MAX_ROWS)->map(fn ($x) => [
+                'id' => $x->ulid, 'status' => $x->status, 'execution_status' => $x->execution_status,
+                'starts_at' => Carbon::parse($x->starts_at, 'UTC')->toIso8601String(), 'ends_at' => Carbon::parse($x->ends_at, 'UTC')->toIso8601String(),
+                'task' => ['id' => $x->task_id, 'title' => $x->title, 'address' => $x->address, 'place' => json_decode($x->retail_name ?? $x->branch_name ?? 'null', true)],
+                'worker' => ['id' => $x->worker_id, 'name' => $x->first_name.' '.$x->family_name],
+            ]),
+            'meta' => ['from' => $data['from'], 'to' => $data['to'], 'truncated' => $rows->count() > self::CALENDAR_MAX_ROWS],
+        ]);
     }
 
     private function createRoute(int $orgId, array $stops): int

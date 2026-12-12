@@ -2,6 +2,7 @@
 
 namespace App\Modules\FieldOps\Support;
 
+use App\Modules\Enterprise\Services\Catalog;
 use App\Modules\FieldOps\Services\Evidence;
 use App\Modules\FieldOps\Services\Extensions;
 use App\Modules\FieldOps\Services\Work;
@@ -36,6 +37,7 @@ class WorkPresenter
             'correction_rounds' => (int) $slot->correction_rounds,
             'correction' => $lastCorrection && $slot->review_status === 'correction_requested'
                 ? ['items' => json_decode((string) $lastCorrection->items, true) ?? [], 'reason' => $lastCorrection->note] : null,
+            'products' => $this->products($a),
             'sop' => $this->work->schema($a),
             'answers' => $response ? json_decode($response->answers, true) : (object) [],
             'answers_status' => $response?->status,
@@ -66,5 +68,18 @@ class WorkPresenter
         }
 
         return $out;
+    }
+
+    /** What to put on the shelf and how (REQ-PRD-001). Photos and shelf plans only while the booking stands. */
+    private function products(Assignment $a): array
+    {
+        if (! in_array($a->status, ['active', 'completed'], true)) {
+            return [];
+        }
+
+        return DB::table('task_products as tp')->join('products as p', 'p.id', '=', 'tp.product_id')->where('tp.task_id', $a->task_id)->orderBy('p.name')
+            ->get(['p.ulid', 'p.sku', 'p.name', 'p.packaging', 'p.display_instructions', 'p.image_path', 'p.planogram_path'])
+            ->map(fn ($p) => ['id' => $p->ulid, 'sku' => $p->sku, 'name' => $p->name, 'packaging' => $p->packaging, 'display_instructions' => $p->display_instructions,
+                'image_url' => Catalog::imageUrl($p), 'has_planogram' => (bool) $p->planogram_path])->all();
     }
 }

@@ -36,15 +36,16 @@ class CampaignController extends Controller
     {
         $this->authz->authorizeMembership($this->ctx->membership(), 'tasks.view');
         $c = $this->find($organization, $campaign);
-        $tasks = DB::table('tasks as t')->leftJoin('retail_locations as r', 'r.id', '=', 't.retail_location_id')->where('t.campaign_id', $c->id)
-            ->orderBy('t.starts_at')->limit(500)->get(['t.ulid', 't.title', 't.posting_status', 't.starts_at', 't.required_workers', 't.booked_count', 't.pay_per_worker_iqd', 'r.retail_code', 'r.name as retail_name']);
+        $tasks = DB::table('tasks as t')->leftJoin('retail_locations as r', 'r.id', '=', 't.retail_location_id')->leftJoin('branches as b', 'b.id', '=', 't.branch_id')->where('t.campaign_id', $c->id)
+            ->orderBy('t.starts_at')->limit(500)->get(['t.ulid', 't.title', 't.posting_status', 't.starts_at', 't.required_workers', 't.booked_count', 't.pay_per_worker_iqd', 'r.retail_code', 'r.name as retail_name', 'b.name as branch_name']);
         $budgets = DB::table('budgets')->where(['organization_id' => $organization->id, 'scope_type' => 'campaign', 'scope_id' => $c->id])->get();
 
         return response()->json($this->present($c) + [
             'tasks' => $tasks->map(fn ($t) => ['id' => $t->ulid, 'title' => $t->title, 'posting_status' => $t->posting_status,
                 'starts_at' => Carbon::parse($t->starts_at, 'UTC')->toIso8601String(), 'required_workers' => (int) $t->required_workers,
                 'booked_count' => (int) $t->booked_count, 'pay_per_worker_iqd' => (int) $t->pay_per_worker_iqd,
-                'retail_location' => $t->retail_code ? ['retail_code' => $t->retail_code, 'name' => json_decode($t->retail_name, true)] : null]),
+                'retail_location' => $t->retail_code ? ['retail_code' => $t->retail_code, 'name' => json_decode($t->retail_name, true)] : null,
+                'branch' => $t->branch_name ? ['name' => json_decode($t->branch_name, true)] : null]),
             'budgets' => $budgets->map(fn ($b) => $this->budgets->present($b)),
         ]);
     }
