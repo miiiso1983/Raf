@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { StatePanel, StatusChip, formatDateTime, formatIQD, get, localized, patch, post, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
+import BulkDrafts from './BulkDrafts.vue'
 import type { Campaign } from './types'
 
 const props = defineProps<{ org: string; campaign: string }>()
@@ -23,7 +24,15 @@ async function save() {
     c.reload()
   }
 }
+const bulk = ref(false)
+const added = ref('')
+function bulkDone(r: { created: number; skipped: number }) {
+  bulk.value = false
+  added.value = t('bulk.done', { n: r.created }) + (r.skipped ? ` ${t('bulk.skipped', { n: r.skipped })}` : '')
+  c.reload()
+}
 async function publishAll() {
+  added.value = ''
   const r = await action.run(() => post<{ published: number; pending_approval: number }>(`${base}/publish`), (x) => t('cmp.published', { n: x.published, p: x.pending_approval }))
   if (r) c.reload()
 }
@@ -36,6 +45,7 @@ async function publishAll() {
         <h1>{{ c.data.value.name }} <StatusChip :status="c.data.value.status" /></h1>
         <div class="rg-row">
           <button v-if="c.data.value.progress.drafts && can('tasks.publish')" class="rg-btn rg-btn-primary" :disabled="action.busy.value" data-testid="publish-campaign" @click="publishAll">{{ t('cmp.publish_drafts', { n: c.data.value.progress.drafts }) }}</button>
+          <button v-if="c.data.value.status === 'active' && can('campaigns.manage') && can('tasks.create_draft')" class="rg-btn rg-btn-secondary" :aria-expanded="bulk" data-testid="bulk-open" @click="bulk = !bulk">{{ t('bulk.title') }}</button>
           <button v-if="can('campaigns.manage')" class="rg-btn rg-btn-secondary" @click="startEdit">{{ t('common.edit') }}</button>
         </div>
       </div>
@@ -43,6 +53,8 @@ async function publishAll() {
       <p v-if="c.data.value.description">{{ c.data.value.description }}</p>
       <p v-if="action.notice.value" class="rg-banner rg-banner-success" role="status" data-testid="cmp-notice">{{ action.notice.value }}</p>
       <p v-if="action.error.value" class="rg-error" role="alert">{{ action.error.value.message }}</p>
+      <p v-if="added" class="rg-banner rg-banner-success" role="status" data-testid="bulk-notice">{{ added }}</p>
+      <BulkDrafts v-if="bulk" :org="org" :campaign="campaign" :brand="c.data.value.brand?.id ?? null" @created="bulkDone" />
       <form v-if="edit" class="rg-card rg-stack rg-section" @submit.prevent="save">
         <div class="rg-field"><label for="cdesc">{{ t('cmp.description') }}</label><textarea id="cdesc" v-model="form.description" class="rg-input" rows="2" /></div>
         <div class="rg-row">
@@ -68,7 +80,7 @@ async function publishAll() {
           <thead><tr><th>{{ t('cmp.store') }}</th><th>{{ t('task.when') }}</th><th>{{ t('cmp.fill') }}</th><th>{{ t('common.status') }}</th></tr></thead>
           <tbody>
             <tr v-for="tk in c.data.value.tasks" :key="tk.id">
-              <td :data-label="t('cmp.store')"><RouterLink :to="{ name: 'task', params: { org, task: tk.id } }">{{ tk.retail_location ? localized(tk.retail_location.name, locale) : tk.title }}</RouterLink></td>
+              <td :data-label="t('cmp.store')"><RouterLink :to="{ name: 'task', params: { org, task: tk.id } }">{{ tk.retail_location || tk.branch ? localized((tk.retail_location ?? tk.branch)!.name, locale) : tk.title }}</RouterLink></td>
               <td :data-label="t('task.when')">{{ formatDateTime(tk.starts_at, locale) }}</td>
               <td :data-label="t('cmp.fill')" class="rg-num">{{ tk.booked_count }}/{{ tk.required_workers }}</td>
               <td :data-label="t('common.status')"><StatusChip :status="tk.posting_status" /></td>

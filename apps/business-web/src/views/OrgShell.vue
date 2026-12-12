@@ -22,6 +22,7 @@ const groups = computed<NavGroup[]>(() => {
     { label: t('nav.g_main'), items: [...item('overview', 'nav.overview', 'home', true, true), ...item('notifications', 'nav.notifications', 'bell')] },
     { label: t('nav.g_operations'), items: [
       ...item('tasks', 'nav.tasks', 'tasks', can('tasks.view')),
+      ...item('calendar', 'nav.calendar', 'calendar', can('tasks.view')),
       ...item('recurring', 'nav.recurring', 'repeat', can('tasks.view')),
       ...item('campaigns', 'nav.campaigns', 'flag', can('campaigns.manage') || can('tasks.view')),
       ...item('approvals', 'nav.approvals', 'check'),

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { fieldError, get, localized, post, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
+import { fieldError, get, localized, post, useAction, useI18n, useResource, useSession, withinHours, type OpenDay } from '@rafgo/web-core'
 import GovernorateSelect from '../GovernorateSelect.vue'
 import { baghdadIso, type TaskFull } from './types'
 
 interface Named { key: string; name: Record<string, string> }
-interface Branch { id: string; name: Record<string, string> }
+interface Branch { id: string; name: Record<string, string>; working_hours: OpenDay[] | null }
 
 const props = defineProps<{ org: string }>()
 const { t, locale } = useI18n()
@@ -31,6 +31,12 @@ const form = reactive({
 const action = useAction()
 const err = (f: string) => fieldError(action.error.value, f) ?? fieldError(action.error.value, `task.${f}`)
 const weekdays = computed(() => [6, 7, 1, 2, 3, 4, 5].map((d) => ({ d, label: t(`weekday.${d}`) })))   // Iraqi week starts on Saturday
+
+/** Only a hint: stores often want stocking or cleaning done while they are closed. */
+const outsideHours = computed(() => {
+  const h = form.where === 'branch' && !form.repeat && branches.data.value?.data.find((b) => b.id === form.branch_id)?.working_hours
+  return !!h && !!form.date && form.start < form.end && !withinHours(h, baghdadIso(form.date, form.start), baghdadIso(form.date, form.end))
+})
 
 function taskBody() {
   return {
@@ -111,6 +117,7 @@ async function save(publish: boolean) {
       <div class="rg-field"><label for="tend">{{ t('task.end') }}</label><input id="tend" v-model="form.end" type="time" class="rg-input" required /></div>
     </div>
     <p class="rg-muted">{{ t('task.time_hint') }}</p>
+    <p v-if="outsideHours" class="rg-banner rg-banner-warning" role="status" data-testid="outside-hours">{{ t('hours.outside') }}</p>
     <span class="rg-error">{{ err('starts_at') ?? err('ends_at') ?? err('end_time') }}</span>
 
     <label class="rg-row"><input v-model="form.repeat" type="checkbox" />{{ t('task.repeat') }}</label>

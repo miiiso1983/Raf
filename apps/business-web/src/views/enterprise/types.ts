@@ -71,6 +71,7 @@ export interface Product {
   brand: { id: string; name: string } | null
   category: { id: string; name: string } | null
   image_url: string | null
+  has_planogram: boolean
 }
 
 export interface ImportResult {
@@ -96,7 +97,7 @@ export interface Campaign {
   brand: { id: string; name: string } | null
   kpi_targets: { fill_rate?: number; completion_rate?: number; visits?: number } | null
   progress: { tasks: number; places: number; booked: number; completed: number; drafts: number; pending_approval: number; planned_cost_iqd: number; fill_rate: number | null; completion_rate: number | null }
-  tasks?: { id: string; title: string; posting_status: string; starts_at: string; required_workers: number; booked_count: number; pay_per_worker_iqd: number; retail_location: { retail_code: string; name: Record<string, string> } | null }[]
+  tasks?: { id: string; title: string; posting_status: string; starts_at: string; required_workers: number; booked_count: number; pay_per_worker_iqd: number; retail_location: { retail_code: string; name: Record<string, string> } | null; branch: { name: Record<string, string> } | null }[]
   budgets?: Budget[]
 }
 

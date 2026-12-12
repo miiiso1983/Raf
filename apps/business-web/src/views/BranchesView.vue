@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { StatePanel, get, post, localized, fieldError, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
+import { StatePanel, WEEK, get, groupHours, patch, post, localized, fieldError, useAction, useI18n, useResource, useSession, type OpenDay } from '@rafgo/web-core'
 import GovernorateSelect from './GovernorateSelect.vue'
 
-interface Branch { id: string; name: Record<string, string>; location: { lat: number; lng: number }; address: string | null; governorate_code: string; status: string }
+interface Branch { id: string; name: Record<string, string>; location: { lat: number; lng: number }; address: string | null; governorate_code: string; status: string; working_hours: OpenDay[] | null }
 
 const props = defineProps<{ org: string }>()
 const { t, locale } = useI18n()
@@ -33,6 +33,34 @@ async function create() {
     list.reload()
   }
 }
+
+// Weekly opening hours: one row per day, Saturday first. A day that is not ticked is closed.
+const hoursDialog = ref<HTMLDialogElement>()
+const hoursBranch = ref<Branch>()
+const hours = ref<{ day: number; on: boolean; open: string; close: string }[]>([])
+const hoursAction = useAction()
+function editHours(b: Branch) {
+  hoursBranch.value = b
+  hoursAction.error.value = null
+  hours.value = WEEK.map((day) => {
+    const h = b.working_hours?.find((x) => x.day === day)
+    return { day, on: b.working_hours ? !!h : day !== 5, open: h?.open ?? '09:00', close: h?.close ?? '21:00' }
+  })
+  hoursDialog.value?.showModal()
+}
+/** Copies the first open day's times to every other open day. */
+function copyFirst() {
+  const first = hours.value.find((h) => h.on)
+  if (first) hours.value.forEach((h) => h.on && Object.assign(h, { open: first.open, close: first.close }))
+}
+async function saveHours(clear = false) {
+  const working_hours = clear ? null : hours.value.filter((h) => h.on).map(({ day, open, close }) => ({ day, open, close }))
+  if (await hoursAction.run(() => patch(`/organizations/${props.org}/branches/${hoursBranch.value!.id}`, { working_hours }), t('common.saved'))) {
+    hoursDialog.value?.close()
+    list.reload()
+  }
+}
+const days = (g: { from: number; to: number }) => (g.from === g.to ? t(`weekday.${g.from}`) : `${t(`weekday.${g.from}`)} – ${t(`weekday.${g.to}`)}`)
 </script>
 
 <template>
@@ -41,15 +69,21 @@ async function create() {
     <button v-if="can('branches.manage')" class="rg-btn rg-btn-primary" @click="dialog?.showModal()">{{ t('branch.add') }}</button>
   </div>
   <p v-if="action.notice.value" class="rg-banner rg-banner-success" role="status">{{ action.notice.value }}</p>
+  <p v-if="hoursAction.notice.value" class="rg-banner rg-banner-success" role="status">{{ hoursAction.notice.value }}</p>
   <StatePanel :loading="list.loading.value" :error="list.error.value" :empty="!list.data.value?.data.length" @retry="list.reload">
     <table class="rg-table">
-      <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('org.governorate') }}</th><th>{{ t('org.address') }}</th><th>{{ t('common.status') }}</th></tr></thead>
+      <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('org.governorate') }}</th><th>{{ t('org.address') }}</th><th>{{ t('hours.title') }}</th><th>{{ t('common.status') }}</th><th v-if="can('branches.manage')">{{ t('common.actions') }}</th></tr></thead>
       <tbody>
         <tr v-for="b in list.data.value?.data" :key="b.id">
           <td :data-label="t('common.name')">{{ localized(b.name, locale) }}</td>
           <td :data-label="t('org.governorate')">{{ b.governorate_code }}</td>
           <td :data-label="t('org.address')">{{ b.address ?? '—' }}</td>
+          <td :data-label="t('hours.title')">
+            <span v-if="!b.working_hours" class="rg-muted">{{ t('hours.not_set') }}</span>
+            <div v-for="g in groupHours(b.working_hours ?? [])" v-else :key="g.from">{{ days(g) }}: <span v-if="!g.open" class="rg-muted">{{ t('hours.closed') }}</span><span v-else-if="g.open === g.close">{{ t('hours.all_day') }}</span><bdi v-else dir="ltr" class="rg-num">{{ g.open }} – {{ g.close }}</bdi></div>
+          </td>
           <td :data-label="t('common.status')">{{ b.status }}</td>
+          <td v-if="can('branches.manage')" :data-label="t('common.actions')"><button class="rg-btn rg-btn-secondary" :data-testid="`hours-${b.id}`" @click="editHours(b)">{{ t('hours.edit') }}</button></td>
         </tr>
       </tbody>
     </table>
@@ -72,6 +106,30 @@ async function create() {
       <div class="rg-row">
         <button class="rg-btn rg-btn-primary" :disabled="action.busy.value">{{ t('common.save') }}</button>
         <button class="rg-btn rg-btn-secondary" type="button" @click="dialog?.close()">{{ t('common.cancel') }}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog ref="hoursDialog" class="rg-dialog" aria-labelledby="hours-title">
+    <form v-if="hoursBranch" @submit.prevent="saveHours()">
+      <h2 id="hours-title">{{ t('hours.title') }}: {{ localized(hoursBranch.name, locale) }}</h2>
+      <p class="rg-muted">{{ t('hours.hint') }}</p>
+      <div class="rg-hours">
+        <template v-for="h in hours" :key="h.day">
+          <label><input v-model="h.on" type="checkbox" />{{ t(`weekday.${h.day}`) }}</label>
+          <template v-if="h.on">
+            <input v-model="h.open" type="time" class="rg-input" required :aria-label="`${t(`weekday.${h.day}`)}: ${t('hours.open')}`" />
+            <input v-model="h.close" type="time" class="rg-input" required :aria-label="`${t(`weekday.${h.day}`)}: ${t('hours.close')}`" />
+          </template>
+          <span v-else class="rg-muted closed">{{ t('hours.closed') }}</span>
+        </template>
+      </div>
+      <p v-if="hoursAction.error.value" class="rg-error" role="alert">{{ hoursAction.error.value.message }}</p>
+      <div class="rg-row">
+        <button class="rg-btn rg-btn-primary" :disabled="hoursAction.busy.value">{{ t('common.save') }}</button>
+        <button class="rg-btn rg-btn-secondary" type="button" @click="copyFirst">{{ t('hours.copy') }}</button>
+        <button v-if="hoursBranch.working_hours" class="rg-btn rg-btn-ghost" type="button" :disabled="hoursAction.busy.value" @click="saveHours(true)">{{ t('hours.clear') }}</button>
+        <button class="rg-btn rg-btn-secondary" type="button" @click="hoursDialog?.close()">{{ t('common.cancel') }}</button>
       </div>
     </form>
   </dialog>

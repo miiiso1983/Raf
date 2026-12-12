@@ -17,6 +17,7 @@ export const router = createRouter({
         { path: 'members', name: 'members', component: () => import('./views/MembersView.vue'), props: true },
         { path: 'retail', name: 'retail', component: () => import('./views/RetailView.vue'), props: true },
         { path: 'tasks', name: 'tasks', component: () => import('./views/tasks/TasksView.vue'), props: true },
+        { path: 'calendar', name: 'calendar', component: () => import('./views/tasks/CalendarView.vue'), props: true },
         { path: 'tasks/new', name: 'task-new', component: () => import('./views/tasks/TaskCreate.vue'), props: true },
         { path: 'tasks/:task', name: 'task', component: () => import('./views/tasks/TaskDetail.vue'), props: true },
         { path: 'tasks/:task/work/:assignment', name: 'work', component: () => import('./views/tasks/WorkReview.vue'), props: true },

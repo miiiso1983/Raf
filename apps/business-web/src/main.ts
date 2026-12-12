@@ -3,12 +3,14 @@ import '@rafgo/web-core/src/styles.css'
 import { applyDocumentLocale, applyTheme, initSession, messages, registerMessages, trustMessages } from '@rafgo/web-core'
 import appMessages from './messages'
 import enterpriseMessages from './messages-enterprise'
+import planningMessages from './messages-planning'
 import App from './App.vue'
 import { router } from './router'
 
 registerMessages(messages)
 registerMessages(appMessages)
 registerMessages(enterpriseMessages)
+registerMessages(planningMessages)
 registerMessages(trustMessages)
 applyDocumentLocale()
 applyTheme()

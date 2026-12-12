@@ -91,6 +91,8 @@ export async function apiBlobUrl(path: string): Promise<string> {
   const headers: Record<string, string> = { 'Accept-Language': config.getLocale() }
   const token = config.getToken()
   if (token) headers.Authorization = `Bearer ${token}`
+  const ctx = config.getContext()
+  if (ctx) headers['X-RafGo-Context'] = ctx
   const res = await fetch(config.baseUrl + path, { headers })
   if (!res.ok) throw toApiError(res.status, await res.json().catch(() => null))
   return URL.createObjectURL(await res.blob())
