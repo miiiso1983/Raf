@@ -16,6 +16,13 @@ abstract final class RafGoColors {
   static const derivedPaper = Color(0xFFFAFAF7);
   static const derivedSlate500 = Color(0xFF64748B);
   static const derivedSlate400 = Color(0xFF94A3B8);
+  static const derivedSlate600 = Color(0xFF475569);
+  static const derivedSlate300 = Color(0xFFCBD5E1);
+  static const derivedSlate100 = Color(0xFFF1F5F9);
+  static const derivedNavySurface = Color(0xFF132238);
+  static const derivedNavyContainer = Color(0xFF1A2C47);
+  static const derivedNavyContainerHigh = Color(0xFF223859);
+  static const derivedSlate700 = Color(0xFF334155);
   static const statusSuccess = Color(0xFF15803D);
   static const statusSuccessDark = Color(0xFF4ADE80);
   static const statusWarning = Color(0xFFB45309);
@@ -24,44 +31,86 @@ abstract final class RafGoColors {
   static const statusDangerDark = Color(0xFFF87171);
   static const statusInfo = Color(0xFF1D4ED8);
   static const statusInfoDark = Color(0xFF60A5FA);
+  static const containerAccent = Color(0xFFCCFBF1);
+  static const containerAccentDark = Color(0xFF0D4D4A);
+  static const containerOnAccent = Color(0xFF0B1726);
+  static const containerOnAccentDark = Color(0xFFCCFBF1);
+  static const containerSuccess = Color(0xFFDCFCE7);
+  static const containerSuccessDark = Color(0xFF14532D);
+  static const containerOnSuccess = Color(0xFF14532D);
+  static const containerOnSuccessDark = Color(0xFFBBF7D0);
+  static const containerWarning = Color(0xFFFEF3C7);
+  static const containerWarningDark = Color(0xFF78350F);
+  static const containerOnWarning = Color(0xFF78350F);
+  static const containerOnWarningDark = Color(0xFFFDE68A);
+  static const containerDanger = Color(0xFFFEE2E2);
+  static const containerDangerDark = Color(0xFF7F1D1D);
+  static const containerOnDanger = Color(0xFF7F1D1D);
+  static const containerOnDangerDark = Color(0xFFFECACA);
+  static const containerInfo = Color(0xFFDBEAFE);
+  static const containerInfoDark = Color(0xFF1E3A8A);
+  static const containerOnInfo = Color(0xFF1E3A8A);
+  static const containerOnInfoDark = Color(0xFFBFDBFE);
 }
 
 abstract final class RafGoLightPalette {
-  static const bg = Color(0xFFFAFAF7);
+  static const bg = Color(0xFFE2E8F0);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceAlt = Color(0xFFE2E8F0);
-  static const border = Color(0xFFE2E8F0);
+  static const surfaceAlt = Color(0xFFF8FAFC);
+  static const border = Color(0xFFCBD5E1);
   static const text = Color(0xFF0B1726);
-  static const textMuted = Color(0xFF64748B);
+  static const textMuted = Color(0xFF475569);
   static const accent = Color(0xFF00D9CC);
   static const onAccent = Color(0xFF0B1726);
   static const accentText = Color(0xFF00796B);
-  static const nav = Color(0xFF0B1726);
-  static const onNav = Color(0xFFFFFFFF);
+  static const nav = Color(0xFFFFFFFF);
+  static const onNav = Color(0xFF0B1726);
   static const focus = Color(0xFF00796B);
   static const success = Color(0xFF15803D);
   static const warning = Color(0xFFB45309);
   static const danger = Color(0xFFB91C1C);
   static const info = Color(0xFF1D4ED8);
+  static const surfaceHigh = Color(0xFFF1F5F9);
+  static const accentContainer = Color(0xFFCCFBF1);
+  static const onAccentContainer = Color(0xFF0B1726);
+  static const successContainer = Color(0xFFDCFCE7);
+  static const onSuccessContainer = Color(0xFF14532D);
+  static const warningContainer = Color(0xFFFEF3C7);
+  static const onWarningContainer = Color(0xFF78350F);
+  static const dangerContainer = Color(0xFFFEE2E2);
+  static const onDangerContainer = Color(0xFF7F1D1D);
+  static const infoContainer = Color(0xFFDBEAFE);
+  static const onInfoContainer = Color(0xFF1E3A8A);
 }
 
 abstract final class RafGoDarkPalette {
   static const bg = Color(0xFF0B1726);
-  static const surface = Color(0xFF13243A);
-  static const surfaceAlt = Color(0xFF1C3350);
-  static const border = Color(0xFF2A4567);
+  static const surface = Color(0xFF132238);
+  static const surfaceAlt = Color(0xFF1A2C47);
+  static const border = Color(0xFF334155);
   static const text = Color(0xFFFFFFFF);
-  static const textMuted = Color(0xFF94A3B8);
+  static const textMuted = Color(0xFFCBD5E1);
   static const accent = Color(0xFF00D9CC);
   static const onAccent = Color(0xFF0B1726);
   static const accentText = Color(0xFF00D9CC);
-  static const nav = Color(0xFF13243A);
+  static const nav = Color(0xFF132238);
   static const onNav = Color(0xFFFFFFFF);
   static const focus = Color(0xFF00D9CC);
   static const success = Color(0xFF4ADE80);
   static const warning = Color(0xFFFBBF24);
   static const danger = Color(0xFFF87171);
   static const info = Color(0xFF60A5FA);
+  static const surfaceHigh = Color(0xFF223859);
+  static const accentContainer = Color(0xFF0D4D4A);
+  static const onAccentContainer = Color(0xFFCCFBF1);
+  static const successContainer = Color(0xFF14532D);
+  static const onSuccessContainer = Color(0xFFBBF7D0);
+  static const warningContainer = Color(0xFF78350F);
+  static const onWarningContainer = Color(0xFFFDE68A);
+  static const dangerContainer = Color(0xFF7F1D1D);
+  static const onDangerContainer = Color(0xFFFECACA);
+  static const infoContainer = Color(0xFF1E3A8A);
+  static const onInfoContainer = Color(0xFFBFDBFE);
 }
 
 abstract final class RafGoSpace {
@@ -85,11 +134,14 @@ abstract final class RafGoRadius {
   static const double xl = 20;
   static const double xxl = 28;
   static const double pill = 999;
+  static const double btn = 16;
+  static const double card = 20;
+  static const double cardLg = 24;
 }
 
 abstract final class RafGoType {
   static const fontAr = 'Almarai';
-  static const fontEn = 'Almarai';
+  static const fontEn = 'Inter';
   static const double caption = 12;
   static const double small = 14;
   static const double body = 16;
@@ -103,7 +155,7 @@ abstract final class RafGoSize {
   static const double touchTarget = 44;
 }
 
-/// Builds Material 3 ThemeData from RafGo tokens. Almarai for all locales (ar/en/ku), bundled under mobile/assets/fonts.
+/// Builds Material 3 ThemeData from RafGo tokens: Almarai for Arabic/Kurdish, Inter for English, bundled under mobile/assets/fonts.
 ThemeData rafGoTheme({required Brightness brightness, required String languageCode}) {
   final isLight = brightness == Brightness.light;
   final scheme = isLight
@@ -111,41 +163,77 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
       brightness: Brightness.light,
       primary: RafGoLightPalette.accent,
       onPrimary: RafGoLightPalette.onAccent,
+      primaryContainer: RafGoLightPalette.accentContainer,
+      onPrimaryContainer: RafGoLightPalette.onAccentContainer,
       secondary: RafGoColors.brandTeal,
       onSecondary: RafGoColors.brandNavy,
+      secondaryContainer: RafGoLightPalette.accentContainer,
+      onSecondaryContainer: RafGoLightPalette.onAccentContainer,
+      tertiary: RafGoLightPalette.accentText,
       error: RafGoLightPalette.danger,
       onError: RafGoColors.brandWhite,
+      errorContainer: RafGoLightPalette.dangerContainer,
+      onErrorContainer: RafGoLightPalette.onDangerContainer,
       surface: RafGoLightPalette.surface,
       onSurface: RafGoLightPalette.text,
+      onSurfaceVariant: RafGoLightPalette.textMuted,
+      surfaceContainerLowest: RafGoLightPalette.surface,
+      surfaceContainerLow: RafGoLightPalette.surfaceAlt,
+      surfaceContainer: RafGoLightPalette.surfaceAlt,
+      surfaceContainerHigh: RafGoLightPalette.surfaceHigh,
+      surfaceContainerHighest: RafGoLightPalette.surfaceHigh,
       outline: RafGoLightPalette.border,
+      outlineVariant: RafGoLightPalette.border,
+      shadow: RafGoColors.brandNavy,
+      surfaceTint: Colors.transparent,
     )
       : ColorScheme(
       brightness: Brightness.dark,
       primary: RafGoDarkPalette.accent,
       onPrimary: RafGoDarkPalette.onAccent,
+      primaryContainer: RafGoDarkPalette.accentContainer,
+      onPrimaryContainer: RafGoDarkPalette.onAccentContainer,
       secondary: RafGoColors.brandTeal,
       onSecondary: RafGoColors.brandNavy,
+      secondaryContainer: RafGoDarkPalette.accentContainer,
+      onSecondaryContainer: RafGoDarkPalette.onAccentContainer,
+      tertiary: RafGoDarkPalette.accentText,
       error: RafGoDarkPalette.danger,
       onError: RafGoColors.brandNavy,
+      errorContainer: RafGoDarkPalette.dangerContainer,
+      onErrorContainer: RafGoDarkPalette.onDangerContainer,
       surface: RafGoDarkPalette.surface,
       onSurface: RafGoDarkPalette.text,
+      onSurfaceVariant: RafGoDarkPalette.textMuted,
+      surfaceContainerLowest: RafGoDarkPalette.surface,
+      surfaceContainerLow: RafGoDarkPalette.surfaceAlt,
+      surfaceContainer: RafGoDarkPalette.surfaceAlt,
+      surfaceContainerHigh: RafGoDarkPalette.surfaceHigh,
+      surfaceContainerHighest: RafGoDarkPalette.surfaceHigh,
       outline: RafGoDarkPalette.border,
+      outlineVariant: RafGoDarkPalette.border,
+      shadow: RafGoColors.brandNavy,
+      surfaceTint: Colors.transparent,
     );
   final family = (languageCode == 'en') ? RafGoType.fontEn : RafGoType.fontAr;
   final muted = isLight ? RafGoLightPalette.textMuted : RafGoDarkPalette.textMuted;
   final accentText = isLight ? RafGoLightPalette.accentText : RafGoDarkPalette.accentText;
   final bg = isLight ? RafGoLightPalette.bg : RafGoDarkPalette.bg;
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: family);
+  final high = isLight ? RafGoLightPalette.surfaceHigh : RafGoDarkPalette.surfaceHigh;
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: family, fontFamilyFallback: const [RafGoType.fontAr]);
   final text = base.textTheme.copyWith(
-    headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, height: 1.3),
-    headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.3),
-    titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-    titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    displaySmall: base.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 28, height: 36 / 28),
+    headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 24, height: 32 / 24),
+    headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 20, height: 28 / 20),
+    titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20, height: 28 / 20),
+    titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 16, height: 24 / 16),
     titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-    labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+    labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+    labelSmall: base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 12),
     bodySmall: base.textTheme.bodySmall?.copyWith(color: muted),
   );
-  // Mobile redesign (ADR-055): soft rounded cards, pill navigation, filled inputs, bold Almarai headings.
+  // Soft Field (ADR-069): white cards on a cool canvas with soft ambient shadow and no outline,
+  // 16px buttons, pill chips and navigation indicator in the accent container.
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: bg,
@@ -160,30 +248,40 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
     ),
     cardTheme: CardThemeData(
       color: scheme.surface,
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      elevation: isLight ? 1.5 : 0,
+      shadowColor: RafGoColors.brandNavy.withValues(alpha: 0.18),
+      surfaceTintColor: Colors.transparent,
+      margin: const EdgeInsets.symmetric(vertical: 8),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(RafGoRadius.xl),
-        side: BorderSide(color: scheme.outline.withValues(alpha: isLight ? 0.7 : 1)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.card)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
-        minimumSize: const Size(RafGoSize.touchTarget, 52),
-        textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w800, fontSize: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg)),
+        minimumSize: const Size(RafGoSize.touchTarget, 54),
+        textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700, fontSize: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.btn)),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: high,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        minimumSize: const Size(RafGoSize.touchTarget, 48),
+        textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.btn)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: scheme.onSurface,
+        backgroundColor: high,
         minimumSize: const Size(RafGoSize.touchTarget, 48),
-        side: BorderSide(color: scheme.outline),
+        side: BorderSide.none,
         textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.btn)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -191,40 +289,71 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: scheme.surface,
+      fillColor: isLight ? RafGoLightPalette.surfaceAlt : RafGoDarkPalette.surfaceAlt,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg), borderSide: BorderSide(color: scheme.outline)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg), borderSide: BorderSide(color: scheme.outline)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg), borderSide: BorderSide(color: accentText, width: 1.6)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.btn), borderSide: BorderSide(color: scheme.outline)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.btn), borderSide: BorderSide(color: scheme.outline)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(RafGoRadius.btn), borderSide: BorderSide(color: accentText, width: 1.6)),
     ),
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
       side: BorderSide.none,
-      backgroundColor: scheme.outline.withValues(alpha: 0.45),
-      labelStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700, fontSize: 12, color: scheme.onSurface),
+      backgroundColor: high,
+      selectedColor: scheme.primaryContainer,
+      checkmarkColor: accentText,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      labelStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700, fontSize: 13, color: scheme.onSurface),
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 72,
       elevation: 0,
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: scheme.primary.withValues(alpha: isLight ? 0.22 : 0.18),
+      indicatorColor: scheme.primaryContainer,
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
             fontFamily: family,
             fontSize: 12,
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w400,
+            fontWeight: FontWeight.w700,
             color: s.contains(WidgetState.selected) ? scheme.onSurface : muted,
           )),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? accentText : muted)),
     ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary, linearTrackColor: scheme.outline, linearMinHeight: 8),
+    tabBarTheme: TabBarThemeData(
+      labelColor: scheme.onSurface,
+      unselectedLabelColor: muted,
+      indicatorColor: accentText,
+      dividerColor: Colors.transparent,
+      labelStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700, fontSize: 14),
+      unselectedLabelStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700, fontSize: 14),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        backgroundColor: high,
+        selectedBackgroundColor: scheme.surface,
+        selectedForegroundColor: scheme.onSurface,
+        foregroundColor: muted,
+        side: BorderSide.none,
+        textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700),
+      ),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: isLight ? RafGoColors.brandTeal : RafGoColors.brandTurquoise, linearTrackColor: high, linearMinHeight: 8),
     listTileTheme: ListTileThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.lg)),
       iconColor: accentText,
       titleTextStyle: text.titleSmall?.copyWith(color: scheme.onSurface, fontFamily: family),
     ),
-    dividerTheme: DividerThemeData(color: scheme.outline, thickness: 1, space: 24),
+    dividerTheme: DividerThemeData(color: scheme.outline.withValues(alpha: 0.5), thickness: 1, space: 24),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(RafGoRadius.cardLg))),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.cardLg)),
+    ),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(RafGoRadius.md))),
   );
 }

@@ -2,21 +2,27 @@ import 'package:material_ui/material_ui.dart';
 
 import 'rafgo_tokens.dart';
 
-/// Shared building blocks of the mobile redesign (ADR-055): gradient hero cards, tinted icon tiles,
-/// section headers and the brand mark. Brand colours only; Almarai comes from the theme.
+/// Shared building blocks of the Soft Field design (ADR-069, builds on ADR-055): soft white highlight
+/// cards, tinted icon tiles, section headers and the brand mark. Brand colours only; fonts come from the theme.
 
 /// Accent colour that stays readable on the current surface (teal 700 in light, turquoise in dark).
 Color rgAccentText(BuildContext context) =>
     Theme.of(context).brightness == Brightness.light ? RafGoLightPalette.accentText : RafGoDarkPalette.accentText;
 
-const rgHeroGradient = LinearGradient(
-  begin: AlignmentDirectional.topStart,
-  end: AlignmentDirectional.bottomEnd,
-  colors: [RafGoColors.brandNavy, Color(0xFF0E2A3A), RafGoColors.derivedTeal700],
-  stops: [0, .55, 1.25],
-);
+/// Soft ambient elevation shared by Soft Field cards.
+List<BoxShadow> rgSoftShadow(BuildContext context) => [
+      BoxShadow(
+        color: Theme.of(context).brightness == Brightness.light ? const Color(0x0F0B1726) : const Color(0x59000000),
+        blurRadius: 16,
+        spreadRadius: -2,
+        offset: const Offset(0, 4),
+      ),
+    ];
 
-/// Navy → teal card with soft decorative rings, used for the main highlight of a screen.
+/// Flat brand navy, kept as a gradient type for the sign-in header and own chat bubbles (no colour ramp in Soft Field).
+const rgHeroGradient = LinearGradient(colors: [RafGoColors.brandNavy, RafGoColors.brandNavy]);
+
+/// The main highlight of a screen: a large white (navy in dark mode) card with 24px corners and soft shadow.
 class RgHeroCard extends StatelessWidget {
   const RgHeroCard({super.key, required this.child, this.padding = const EdgeInsets.all(20)});
   final Widget child;
@@ -24,29 +30,16 @@ class RgHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(RafGoRadius.xxl),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: rgHeroGradient),
-        child: Stack(
-          children: [
-            PositionedDirectional(end: -40, top: -50, child: _ring(150, 26, .10)),
-            PositionedDirectional(end: 40, bottom: -70, child: _ring(120, 18, .06)),
-            Padding(
-              padding: padding,
-              child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: IconTheme.merge(data: const IconThemeData(color: Colors.white), child: child)),
-            ),
-          ],
-        ),
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(RafGoRadius.cardLg), boxShadow: rgSoftShadow(context)),
+      padding: padding,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: scheme.onSurface),
+        child: IconTheme.merge(data: IconThemeData(color: rgAccentText(context)), child: child),
       ),
     );
   }
-
-  Widget _ring(double size, double width, double alpha) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: RafGoColors.brandTurquoise.withValues(alpha: alpha), width: width)),
-      );
 }
 
 /// Rounded square with a tinted background holding an icon.
@@ -59,10 +52,11 @@ class RgIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? rgAccentText(context);
+    final bg = color == null ? Theme.of(context).colorScheme.primaryContainer : c.withValues(alpha: .12);
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(size * .32)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(size * .32)),
       child: Icon(icon, color: c, size: size * .5),
     );
   }
@@ -106,7 +100,7 @@ class RgMetaPill extends StatelessWidget {
   }
 }
 
-/// RafGo mark: gradient square + wordmark (always LTR).
+/// RafGo mark: navy square with a turquoise R (turquoise square on dark backgrounds) + wordmark (always LTR).
 class RgBrandMark extends StatelessWidget {
   const RgBrandMark({super.key, this.onDark = false, this.size = 28});
   final bool onDark;
@@ -124,9 +118,9 @@ class RgBrandMark extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(size * .4),
-            gradient: const LinearGradient(colors: [RafGoColors.brandTurquoise, RafGoColors.brandTeal]),
+            color: onDark ? RafGoColors.brandTurquoise : RafGoColors.brandNavy,
           ),
-          child: Text('R', style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * .7, color: RafGoColors.brandNavy)),
+          child: Text('R', style: TextStyle(fontWeight: FontWeight.w800, fontSize: size * .7, color: onDark ? RafGoColors.brandNavy : RafGoColors.brandTurquoise)),
         ),
         SizedBox(width: size * .4),
         Text.rich(TextSpan(children: [

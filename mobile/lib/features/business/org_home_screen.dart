@@ -213,9 +213,9 @@ class _OverviewState extends State<_Overview> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tr(context, 'org.home'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+                Text(tr(context, 'org.home'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 6),
-                Text(tr(context, 'co.hero_hint'), style: TextStyle(color: Colors.white.withValues(alpha: .85))),
+                Text(tr(context, 'co.hero_hint'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ],
             ),
           ),

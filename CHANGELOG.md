@@ -4,6 +4,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Changed — Soft Field design system (ADR-069), 2026-12-13
+- Design tokens: cool canvas, surface/container ramps for light and dark, status containers, card and button radii, soft shadow; contrast check extended to every new pair (all pass).
+- Web (business and admin): borderless soft cards and tables, tinted status chips and banners, white floating sidebar, pill search, flat navy sign-in panel, Inter for English and numbers, reduced-motion support.
+- Mobile: Material theme from the new tokens (soft cards, 16px buttons, accent-container navigation indicator, tonal chips and inputs), white highlight cards instead of the navy gradient, Inter bundled for English.
+
 ### Added — Phase 7 (Production readiness), 2026-12-11
 - Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.
 - Performance: per-request memo and batched lookups (feed 91→19 queries, task list 45→11), N+1 regression test, lookup indexes, query budget and k6 scripts.

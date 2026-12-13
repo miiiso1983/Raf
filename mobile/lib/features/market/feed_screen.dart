@@ -66,20 +66,20 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr(context, 'feed.hero_title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+                        Text(tr(context, 'feed.hero_title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 6),
                         Text(tr(context, 'feed.hero_count', {'n': '$eligible'}),
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: RafGoColors.brandTurquoise, fontWeight: FontWeight.w800)),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: rgAccentText(context), fontWeight: FontWeight.w800)),
                         const SizedBox(height: 6),
-                        Text(tr(context, 'feed.hero_hint'), style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 13)),
+                        Text(tr(context, 'feed.hero_hint'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
                       ]),
                     ),
                     const SizedBox(width: 12),
                     Container(
                       width: 64,
                       height: 64,
-                      decoration: BoxDecoration(color: RafGoColors.brandTurquoise.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
-                      child: const Icon(Icons.near_me_rounded, size: 32, color: RafGoColors.brandTurquoise),
+                      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(20)),
+                      child: Icon(Icons.near_me_rounded, size: 32, color: rgAccentText(context)),
                     ),
                   ]),
                 ),
@@ -161,7 +161,7 @@ class TaskCardTile extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(child: Text(when(context, task['starts_at'] as String, task['ends_at'] as String), style: theme.textTheme.bodyMedium)),
               ]),
-              const Divider(height: 24),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Text(iqd(context, task['pay_per_worker_iqd'] as num), style: theme.textTheme.titleMedium?.copyWith(color: accent, fontWeight: FontWeight.w800)),
