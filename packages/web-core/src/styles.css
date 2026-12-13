@@ -270,3 +270,12 @@ fieldset { min-inline-size: 0; }
 /* Brand mark on the navy sign-in panel. */
 .rg-auth-brand .rg-logo { background: var(--rg-color-brand-turquoise); color: var(--rg-color-brand-navy); }
 .rg-auth-brand .rg-brand b { color: var(--rg-color-brand-turquoise); }
+
+/* Soft Field dashboard tiles (business overview). */
+.rg-dash-kpis { display: grid; gap: var(--rg-space-4); grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.rg-dash-kpi { display: flex; flex-direction: column; gap: 2px; }
+.rg-dash-ico { width: 44px; height: 44px; border-radius: 14px; display: inline-grid; place-items: center; margin-block-end: var(--rg-space-2);
+  background: var(--rg-accent-container); color: var(--rg-accent-text); }
+.rg-dash-ico.warn { background: var(--rg-warning-container); color: var(--rg-on-warning-container); }
+.rg-dash-ico.ok { background: var(--rg-success-container); color: var(--rg-on-success-container); }
+.rg-dash-ico svg { width: 22px; height: 22px; }
