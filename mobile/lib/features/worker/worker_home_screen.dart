@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app.dart';
 import '../../core/api_client.dart';
 import '../../l10n/strings.dart';
-import '../../theme/rafgo_tokens.dart';
 import '../../theme/rg_widgets.dart';
 import '../shell/status_chip.dart';
 import '../trust/academy_screen.dart';
@@ -97,15 +96,15 @@ class _WorkerHomeScreenState extends State<WorkerHomeScreen> {
                   child: Row(children: [
                     CircleAvatar(
                       radius: 30,
-                      backgroundColor: RafGoColors.brandTurquoise.withValues(alpha: .18),
-                      child: Text(name.isEmpty ? 'R' : name.characters.first, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: RafGoColors.brandTurquoise)),
+                      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                      child: Text(name.isEmpty ? 'R' : name.characters.first, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: rgAccentText(context))),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(name.isEmpty ? tr(context, 'home.hello_anon') : name, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+                        Text(name.isEmpty ? tr(context, 'home.hello_anon') : name, style: theme.textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 6),
-                        Text(tr(context, canBook ? 'worker.can_book_yes' : 'worker.can_book_no'), style: TextStyle(color: Colors.white.withValues(alpha: .8), fontSize: 13)),
+                        Text(tr(context, canBook ? 'worker.can_book_yes' : 'worker.can_book_no'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
                       ]),
                     ),
                   ]),

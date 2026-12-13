@@ -34,14 +34,14 @@ class PassportScreen extends StatelessWidget {
                   Row(children: [
                     CircleAvatar(
                       radius: 28,
-                      backgroundColor: RafGoColors.brandTurquoise.withValues(alpha: .18),
-                      child: Text((w['name'] as String).characters.first, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: RafGoColors.brandTurquoise)),
+                      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                      child: Text((w['name'] as String).characters.first, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: rgAccentText(context))),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(w['name'] as String, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
-                        Text(tr(context, 'pass.member_since', {'d': '${w['member_since']}'}), style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12)),
+                        Text(w['name'] as String, style: theme.textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                        Text(tr(context, 'pass.member_since', {'d': '${w['member_since']}'}), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
                       ]),
                     ),
                     if (gamify)
@@ -53,7 +53,7 @@ class PassportScreen extends StatelessWidget {
                   ]),
                   if (gamify && next != null) ...[
                     const SizedBox(height: 16),
-                    Text(tr(context, 'pass.next', {'l': tr(context, 'level.${next['level']}')}), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                    Text(tr(context, 'pass.next', {'l': tr(context, 'level.${next['level']}')}), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     for (final e in ((next['criteria'] as Map?) ?? const {}).entries)
                       _NeedRow(k: e.key as String, need: e.value, have: (next['facts'] as Map?)?[e.key]),
@@ -163,9 +163,9 @@ class _NeedRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(children: [
-        Icon(ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: ok ? RafGoColors.brandTurquoise : Colors.white54),
+        Icon(ok ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: ok ? rgAccentText(context) : Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(color: Colors.white.withValues(alpha: .85), fontSize: 13))),
+        Expanded(child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13))),
       ]),
     );
   }
