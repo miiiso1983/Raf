@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/nav.dart';
 import 'core/session.dart';
 import 'features/auth/otp_login_screen.dart';
 import 'features/business/org_home_screen.dart';
@@ -49,6 +50,8 @@ class _RafGoAppState extends State<RafGoApp> {
           valueListenable: locale,
           builder: (context, loc, _) => MaterialApp(
             title: 'RafGo',
+            navigatorKey: appNavigator,
+            scaffoldMessengerKey: appMessenger,
             debugShowCheckedModeBanner: false,
             locale: loc,
             supportedLocales: supportedLanguages.map(Locale.new),

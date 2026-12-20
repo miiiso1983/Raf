@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppShell, NavIcon, ShellControls, localized, useI18n, useSession, type NavGroup } from '@rafgo/web-core'
+import { AppShell, NavIcon, NotificationBell, ShellControls, localized, useI18n, useSession, type AppNotification, type NavGroup } from '@rafgo/web-core'
+import { notificationLink } from '../notificationLinks'
 
 const props = defineProps<{ org: string }>()
 const { t, locale } = useI18n()
@@ -13,6 +14,7 @@ async function signOut() {
 }
 const ctxName = computed(() => (activeContext.value ? (typeof activeContext.value.name === 'string' ? activeContext.value.name : localized(activeContext.value.name, locale.value)) : ''))
 const userName = computed(() => state.me?.full_name_ar ?? state.me?.full_name_en ?? '')
+const linkFor = (n: AppNotification) => notificationLink(props.org, n)
 const initial = computed(() => (ctxName.value || 'R').trim().charAt(0))
 
 const groups = computed<NavGroup[]>(() => {
@@ -61,6 +63,7 @@ const groups = computed<NavGroup[]>(() => {
       </RouterLink>
     </template>
     <template #user>
+      <NotificationBell :resolve="linkFor" :all-to="{ name: 'notifications', params: { org } }" />
       <ShellControls compact />
       <span v-if="userName" class="rg-user"><span class="rg-avatar" aria-hidden="true">{{ userName.trim().charAt(0) }}</span><span class="rg-user-name">{{ userName }}</span></span>
       <button class="rg-btn rg-btn-ghost" @click="signOut"><NavIcon name="logout" />{{ t('auth.logout') }}</button>

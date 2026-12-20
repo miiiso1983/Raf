@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { AppShell, NavIcon, ShellControls, useI18n, useSession, type NavGroup } from '@rafgo/web-core'
+import { AppShell, NavIcon, NotificationBell, ShellControls, useI18n, useSession, type AppNotification, type NavGroup } from '@rafgo/web-core'
 
 const { t } = useI18n()
 const { state, logout } = useSession()
@@ -10,6 +10,8 @@ async function signOut() {
   await logout()
   router.push({ name: 'login' })
 }
+/** Staff are told about new messages in disputes assigned to them; the bell opens the case. */
+const linkFor = (n: AppNotification) => (typeof n.data?.dispute_id === 'string' ? { name: 'dispute', params: { id: n.data.dispute_id } } : null)
 const userName = computed(() => state.me?.full_name_ar ?? state.me?.full_name_en ?? '')
 const groups = computed<NavGroup[]>(() => [
   { label: t('nav.g_directory'), items: [
@@ -43,6 +45,7 @@ const groups = computed<NavGroup[]>(() => [
 <template>
   <AppShell :app-name="t('app.admin')" :groups="groups">
     <template #user>
+      <NotificationBell :resolve="linkFor" />
       <ShellControls compact />
       <span v-if="userName" class="rg-user"><span class="rg-avatar" aria-hidden="true">{{ userName.trim().charAt(0) }}</span><span class="rg-user-name">{{ userName }}</span></span>
       <button class="rg-btn rg-btn-ghost" @click="signOut"><NavIcon name="logout" />{{ t('auth.logout') }}</button>
