@@ -8,6 +8,7 @@ import '../trust/disputes_screen.dart';
 import '../trust/rating_screen.dart';
 import 'market_format.dart';
 import '../field/work_screen.dart';
+import 'tab_visit.dart';
 import 'task_screen.dart';
 
 /// Offers waiting for an answer, then the worker's bookings in time order (REQ-ASG-012).
@@ -18,23 +19,27 @@ class MyWorkScreen extends StatefulWidget {
   State<MyWorkScreen> createState() => _MyWorkScreenState();
 }
 
-class _MyWorkScreenState extends State<MyWorkScreen> {
+class _MyWorkScreenState extends State<MyWorkScreen> with RefreshOnVisit<List<Map<String, dynamic>>, MyWorkScreen> {
   Future<List<Map<String, dynamic>>>? data;
   String? error;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    data ??= _load();
+    data ??= fetch();
   }
 
-  Future<List<Map<String, dynamic>>> _load() {
+  @override
+  void show(Future<List<Map<String, dynamic>>> loaded) => data = loaded;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetch() {
     final api = SessionScope.of(context).api;
     return Future.wait([api.get('/me/offers'), api.get('/me/assignments')]);
   }
 
   Future<void> _reload() async {
-    final f = _load();
+    final f = fetch();
     setState(() {
       data = f;
     });

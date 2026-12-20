@@ -5,6 +5,7 @@ import '../../l10n/strings.dart';
 import '../../theme/rafgo_tokens.dart';
 import '../../theme/rg_widgets.dart';
 import 'market_format.dart';
+import 'tab_visit.dart';
 import 'task_screen.dart';
 
 /// Nearby tasks, eligible first (REQ-MAT-001). Ineligible tasks stay visible with the reason, so workers learn what to fix.
@@ -15,17 +16,23 @@ class FeedScreen extends StatefulWidget {
   State<FeedScreen> createState() => _FeedScreenState();
 }
 
-class _FeedScreenState extends State<FeedScreen> {
+class _FeedScreenState extends State<FeedScreen> with RefreshOnVisit<Map<String, dynamic>, FeedScreen> {
   Future<Map<String, dynamic>>? feed;
+
+  @override
+  Future<Map<String, dynamic>> fetch() => SessionScope.of(context).api.get('/tasks/feed');
+
+  @override
+  void show(Future<Map<String, dynamic>> loaded) => feed = loaded;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    feed ??= SessionScope.of(context).api.get('/tasks/feed');
+    feed ??= fetch();
   }
 
   Future<void> _reload() async {
-    final f = SessionScope.of(context).api.get('/tasks/feed');
+    final f = fetch();
     setState(() {
       feed = f;
     });
