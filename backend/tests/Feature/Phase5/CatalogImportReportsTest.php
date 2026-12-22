@@ -141,7 +141,7 @@ class CatalogImportReportsTest extends TestCase
         $r = $this->api($token, $org, 'GET', '/reports/kpis?by=service_type')->assertOk();
         $r->assertJsonPath('kpis.slots_posted', 1)->assertJsonPath('kpis.slots_filled', 1)->assertJsonPath('kpis.slots_completed', 1)
             ->assertJsonPath('kpis.fill_rate', 100)->assertJsonPath('kpis.completion_rate', 100)->assertJsonPath('kpis.gross_merchandise_value_iqd', 25000)
-            ->assertJsonPath('kpis.active_workers', 1)->assertJsonPath('kpis.stock_out_rate.unavailable', 'needs_shelf_audit_forms')
+            ->assertJsonPath('kpis.active_workers', 1)->assertJsonPath('kpis.stock_out_rate.unavailable', 'needs_shelf_checks')
             ->assertJsonPath('breakdown.rows.0.posted', 1);
         $this->assertGreaterThan(0, $r->json('kpis.commission_iqd'));
         // Filters narrow the summary; another org sees nothing of this one.

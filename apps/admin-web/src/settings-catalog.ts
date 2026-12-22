@@ -6,7 +6,7 @@ export type Unit = 'sec' | 'min' | 'hour' | 'day' | 'm' | 'iqd' | 'pct' | 'share
 export interface Meta { unit?: Unit; options?: string[]; locked?: boolean }
 
 /** Display order of sections; settings of an unknown category fall into "other". */
-export const SECTIONS = ['accounts', 'auth', 'privacy', 'tasks', 'booking', 'matching', 'attendance', 'evidence', 'review', 'ratings', 'commission', 'billing', 'finance', 'academy', 'disputes', 'risk', 'growth', 'messaging', 'retail', 'platform', 'features'] as const
+export const SECTIONS = ['accounts', 'auth', 'privacy', 'tasks', 'booking', 'matching', 'attendance', 'evidence', 'review', 'ratings', 'commission', 'billing', 'finance', 'academy', 'disputes', 'risk', 'growth', 'messaging', 'retail', 'reports', 'platform', 'features'] as const
 
 export const META: Record<string, Meta> = {
   'billing.registration_fee_iqd': { unit: 'iqd' },
@@ -64,6 +64,7 @@ export const META: Record<string, Meta> = {
   'retail.duplicate_radius_m': { unit: 'm' },
   'retail.duplicate_block_radius_m': { unit: 'm' },
   'retail.name_similarity_threshold': { unit: 'share' },
+  'reports.price_tolerance_pct': { unit: 'pct' },
   'platform.default_currency': { options: ['IQD'] },
   'platform.timezone': { options: ['Asia/Baghdad'] },
   'features.wallet': { locked: true },
@@ -109,6 +110,7 @@ const ar: Record<string, string> = {
   'cat.growth': 'الإحالات', 'cat.growth.d': 'برنامج دعوة الأصدقاء.',
   'cat.messaging': 'المحادثات', 'cat.messaging.d': 'حدود المرفقات في الرسائل.',
   'cat.retail': 'شبكة نقاط البيع', 'cat.retail.d': 'منع تكرار المحلات عند إضافتها.',
+  'cat.reports': 'التقارير', 'cat.reports.d': 'كيف تُحسب نتائج تقرير حالة الرف.',
   'cat.platform': 'إعدادات عامة', 'cat.platform.d': 'العملة والمنطقة الزمنية.',
   'cat.features': 'ميزات قيد الإيقاف', 'cat.features.d': 'ميزات مستقبلية لا تعمل في الإصدار الأول.',
   'cat.other': 'أخرى', 'cat.other.d': '',
@@ -179,6 +181,7 @@ const ar: Record<string, string> = {
   'retail.duplicate_radius_m.l': 'مسافة اقتراح محل مكرر', 'retail.duplicate_radius_m.h': 'عند إضافة محل باسم مشابه ضمن هذه المسافة، تقترح المنصة المحل الموجود.',
   'retail.duplicate_block_radius_m.l': 'مسافة منع المحل المكرر', 'retail.duplicate_block_radius_m.h': 'محل بنفس الاسم تقريباً ضمن هذه المسافة يُمنع إضافته.',
   'retail.name_similarity_threshold.l': 'درجة تشابه الأسماء', 'retail.name_similarity_threshold.h': 'من هذه النسبة فأكثر يُعتبر الاسمان متشابهين.',
+  'reports.price_tolerance_pct.l': 'الفرق المقبول في السعر', 'reports.price_tolerance_pct.h': 'يُعتبر سعر الرف مطابقاً إذا كان الفرق عن السعر المرجعي ضمن هذه النسبة. صفر يعني مطابقة تامة.',
   'features.wallet.l': 'المحفظة', 'features.wallet.h': 'ممنوعة في الإصدار الأول: المنصة لا تحفظ أموال المستخدمين.',
   'features.money_transfer.l': 'تحويل الأموال', 'features.money_transfer.h': 'ممنوع في الإصدار الأول.',
   'features.ai_pricing.l': 'تسعير ذكي', 'features.ai_pricing.h': 'اقتراح أجر المهمة آلياً. لم يُفعّل بعد.',
@@ -222,7 +225,7 @@ const en: Record<string, string> = {
   'cat.matching': 'Showing tasks to workers', 'cat.attendance': 'On-site attendance', 'cat.evidence': 'Photos & evidence', 'cat.review': 'Work review',
   'cat.ratings': 'Ratings & reliability', 'cat.commission': 'Commission', 'cat.billing': 'Invoices & credit', 'cat.finance': 'Payment tracking',
   'cat.academy': 'Academy & levels', 'cat.disputes': 'Disputes', 'cat.risk': 'Risk', 'cat.growth': 'Referrals', 'cat.messaging': 'Messages',
-  'cat.retail': 'Retail network', 'cat.platform': 'General', 'cat.features': 'Features switched off', 'cat.other': 'Other',
+  'cat.retail': 'Retail network', 'cat.reports': 'Reports', 'cat.platform': 'General', 'cat.features': 'Features switched off', 'cat.other': 'Other',
   'opt.requester': 'The company that posts the task', 'opt.half_up_1': 'To the nearest dinar', 'opt.half_up_250': 'To the nearest 250 dinars',
   'opt.monthly': 'Monthly', 'opt.block_publish_and_confirm': 'Stop new tasks and booking confirmations', 'opt.block_confirm': 'Stop booking confirmations only',
   'opt.warn_only': 'Warn only', 'opt.IQD': 'Iraqi dinar (IQD)', 'opt.Asia/Baghdad': 'Baghdad time',

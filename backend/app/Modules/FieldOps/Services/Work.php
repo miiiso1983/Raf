@@ -34,11 +34,17 @@ class Work
         private Receivables $receivables,
         private CreditControl $credit,
         private Budgets $budgets,
+        private ShelfChecks $shelf,
     ) {}
 
     public function schema(Assignment $a): ?array
     {
-        return $a->sop_version_id ? json_decode(DB::table('sop_versions')->where('id', $a->sop_version_id)->value('schema'), true) : null;
+        if (! $a->sop_version_id) {
+            return null;
+        }
+        $schema = json_decode(DB::table('sop_versions')->where('id', $a->sop_version_id)->value('schema'), true);
+
+        return $this->forms->expand($schema, $this->shelf->products($a));
     }
 
     /** Draft answers can be saved any time the worker may still change the work (offline-friendly autosave). */
@@ -88,6 +94,7 @@ class Work
                 'answers' => json_encode($clean, JSON_UNESCAPED_UNICODE), 'status' => 'submitted', 'round' => $slot->correction_rounds,
                 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $this->shelf->record($responseId, $a, (int) $task->organization_id, $clean);
             $alerts = $schema ? $this->forms->alerts($schema, $clean) : [];
             foreach ($alerts as $hit) {
                 DB::table('form_alerts')->insert(['form_response_id' => $responseId, 'rule_key' => $hit['key'], 'severity' => $hit['severity'], 'data' => json_encode($hit), 'notified_at' => now(), 'created_at' => now()]);
