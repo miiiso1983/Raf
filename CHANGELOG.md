@@ -30,6 +30,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - The availability, stock-out, planogram and price KPIs on the reports page now show real numbers from approved work.
 - Platform setting `reports.price_tolerance_pct` (default 0, proposed).
 
+### Fixed — Task form map, 2026-12-22
+- The map picture was blocked on business web pages opened or refreshed by their own address, because Nginx-only servers take the page's security policy from the Laravel route, not from `.htaccess`.
+
 ### Security
 - league/commonmark 2.11.1 (published advisory).
 
