@@ -4,6 +4,7 @@ import '../../app.dart';
 import '../../l10n/strings.dart';
 import '../field/work_screen.dart';
 import 'market_format.dart';
+import 'tab_visit.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -12,17 +13,23 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends State<NotificationsScreen> with RefreshOnVisit<Map<String, dynamic>, NotificationsScreen> {
   Future<Map<String, dynamic>>? data;
+
+  @override
+  Future<Map<String, dynamic>> fetch() => SessionScope.of(context).api.get('/me/notifications');
+
+  @override
+  void show(Future<Map<String, dynamic>> loaded) => data = loaded;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    data ??= SessionScope.of(context).api.get('/me/notifications');
+    data ??= fetch();
   }
 
   Future<void> _reload() async {
-    final f = SessionScope.of(context).api.get('/me/notifications');
+    final f = fetch();
     setState(() {
       data = f;
     });

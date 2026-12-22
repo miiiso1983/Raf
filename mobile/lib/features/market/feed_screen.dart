@@ -8,6 +8,7 @@ import 'company_trust.dart';
 import 'feed_filters.dart';
 import 'feed_map.dart';
 import 'market_format.dart';
+import 'tab_visit.dart';
 import 'task_screen.dart';
 
 /// Nearby tasks, eligible first (REQ-MAT-001). Ineligible tasks stay visible with the reason, so workers learn what to fix.
@@ -18,7 +19,7 @@ class FeedScreen extends StatefulWidget {
   State<FeedScreen> createState() => _FeedScreenState();
 }
 
-class _FeedScreenState extends State<FeedScreen> {
+class _FeedScreenState extends State<FeedScreen> with RefreshOnVisit<Map<String, dynamic>, FeedScreen> {
   Future<Map<String, dynamic>>? feed;
   FeedFilters filters = const FeedFilters();
   bool onMap = false;
@@ -36,6 +37,12 @@ class _FeedScreenState extends State<FeedScreen> {
     loaded = asked;
     return r;
   }
+
+  @override
+  Future<Map<String, dynamic>> fetch() => _fetch();
+
+  @override
+  void show(Future<Map<String, dynamic>> next) => feed = next;
 
   @override
   void didChangeDependencies() {
