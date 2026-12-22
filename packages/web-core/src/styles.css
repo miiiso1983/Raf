@@ -66,7 +66,7 @@ a.rg-btn { text-decoration: none; }
 .rg-table tbody tr { transition: background var(--rg-motion-fast); }
 .rg-table tbody tr:hover { background: var(--rg-hover); }
 .rg-card .rg-table { box-shadow: none; }
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .rg-table thead { display: none; }
   .rg-table tr { display: block; border-block-end: 1px solid var(--rg-border); padding-block: var(--rg-space-2); }
   .rg-table td { display: flex; justify-content: space-between; border: 0; padding-block: var(--rg-space-1); }
@@ -264,3 +264,12 @@ fieldset { min-inline-size: 0; }
 .rg-bell-list button:hover { background: var(--rg-hover); }
 .rg-bell-list button.is-unread span { font-weight: 800; }
 .rg-bell-empty { padding: var(--rg-space-3); text-align: center; }
+
+/* Printing a page prints its content, not the navigation around it. Off-screen text is dropped too: in right-to-left pages it pushes the content off the paper. */
+@media print {
+  .rg-sidebar, .rg-topbar, .rg-scrim, .rg-sr-only, .rg-skip { display: none !important; }
+  .rg-shell { display: block; }
+  .rg-frame { margin: 0 !important; }
+  .rg-main { max-width: none; padding: 0; }
+  .rg-card, .rg-table { box-shadow: none; }
+}

@@ -4,6 +4,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Shelf condition report (owner request), 2026-12-22
+- Business web: availability and price compliance per store and per product, each store's visits with before/after photos, CSV export and a printable store page (ADR-073).
+- "Shelf condition check" template whose questions repeat for every product on the task; organization templates can repeat a section too. Works in app versions already installed.
+- The availability, stock-out, planogram and price KPIs on the reports page now show real numbers from approved work.
+- Platform setting `reports.price_tolerance_pct` (default 0, proposed).
+
+### Security
+- league/commonmark 2.11.1 (published advisory).
+
 ### Added — Phase 7 (Production readiness), 2026-12-11
 - Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.
 - Performance: per-request memo and batched lookups (feed 91→19 queries, task list 45→11), N+1 regression test, lookup indexes, query budget and k6 scripts.

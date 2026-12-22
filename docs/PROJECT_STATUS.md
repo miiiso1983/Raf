@@ -6,6 +6,8 @@
 - **Phase 0** — Planning & documentation package (see `PHASE_0_REPORT.md`).
 - **Phase 1** — Core foundation (see `PHASE_1_REPORT.md`): Laravel backend with OTP auth, MFA, tenancy, RBAC, verification, retail network, settings, audit; business and admin web apps (Vue); Flutter mobile foundation; OpenAPI 0.2.0; CI workflow; local Docker compose.
 
+- **Shelf condition report** (2026-12-22, ADR-073): per-product shelf checks, store and product report with before/after photos in the business web, shelf KPIs. Not yet run on a phone; not deployed.
+
 - **Phase 2** — Task marketplace (see `PHASE_2_REPORT.md`): task engine (single, group, urgent, route, recurring, campaign), instant / application / direct / waitlist assignment with terms snapshot, concurrency-safe booking proven on real MySQL, matching and notification waves, notification center; business web task screens; worker app feed, booking, offers and bookings.
 
 - **Phase 3** — Field operations (see `PHASE_3_REPORT.md`): GPS / QR / supervisor check-in with risk signals, work templates and forms, photo evidence with duplicate detection, review with corrections and auto-approval, extensions, no-shows and cancellations; business web review and template screens; worker app work screen with offline outbox.

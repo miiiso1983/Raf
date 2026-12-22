@@ -4,6 +4,7 @@ namespace App\Modules\Marketplace\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Enterprise\Services\Budgets;
+use App\Modules\FieldOps\Services\ShelfChecks;
 use App\Modules\Finance\Services\CommissionEngine;
 use App\Modules\Finance\Services\CreditControl;
 use App\Modules\Marketplace\Models\Application;
@@ -309,6 +310,7 @@ class Booking
             $a = Assignment::create([
                 'task_id' => $task->id, 'task_slot_id' => $slot->id, 'worker_profile_id' => $worker->id, 'method' => $method,
                 'sop_version_id' => $task->sop_version_id,   // frozen for this booking (REQ-SOP-004)
+                'form_products' => ShelfChecks::snapshot((int) $task->id),   // the products its per-product questions cover
                 'status' => 'active', 'booked_at' => now(), 'starts_at' => $task->starts_at, 'ends_at' => $task->ends_at,
             ]);
         } catch (UniqueConstraintViolationException $e) {

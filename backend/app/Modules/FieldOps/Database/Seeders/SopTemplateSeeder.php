@@ -6,9 +6,12 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** The 12 platform starter templates (REQ-SOP-007), published as version 1. Organizations copy and adapt them. */
+/** The platform starter templates (REQ-SOP-007, plus the per-product shelf condition check), published as version 1. Organizations copy and adapt them. */
 class SopTemplateSeeder extends Seeder
 {
+    /** Asked once for every product on the task; feeds the shelf condition report. */
+    public const PER_PRODUCT = 'shelf_condition';
+
     public function run(): void
     {
         foreach ($this->templates() as [$key, $ar, $en, $service, $fields, $alerts]) {
@@ -17,7 +20,7 @@ class SopTemplateSeeder extends Seeder
             }
             $schema = ['sections' => [
                 ['key' => 'arrival', 'title' => ['ar' => 'عند الوصول', 'en' => 'On arrival'], 'fields' => [self::photo('before_photos', 'صور قبل العمل', 'Photos before work', 'before')]],
-                ['key' => 'work', 'title' => ['ar' => 'العمل', 'en' => 'The work'], 'fields' => $fields],
+                ['key' => 'work', 'title' => ['ar' => 'العمل', 'en' => 'The work'], 'fields' => $fields] + ($key === self::PER_PRODUCT ? ['repeat' => 'products'] : []),
                 ['key' => 'finish', 'title' => ['ar' => 'عند الانتهاء', 'en' => 'When finished'], 'fields' => [
                     self::photo('after_photos', 'صور بعد العمل', 'Photos after work', 'after'),
                     self::f('notes', 'text', 'ملاحظات', 'Notes', false, ['max_length' => 1000]),
@@ -56,6 +59,11 @@ class SopTemplateSeeder extends Seeder
         $level = self::opts(['full' => ['ممتلئ', 'Full'], 'partial' => ['جزئي', 'Partial'], 'empty' => ['فارغ', 'Empty']]);
 
         return [
+            [self::PER_PRODUCT, 'فحص حالة الرف', 'Shelf condition check', 'inventory_audit', [
+                $yes('product_available', 'هل المنتج متوفر على الرف؟', 'Product on shelf?'),
+                self::f('stock_level', 'single_choice', 'مستوى المخزون على الرف', 'Shelf stock level', true, ['options' => $level, 'show_if' => ['field' => 'product_available', 'equals' => true]]),
+                self::f('shelf_price', 'currency', 'سعر الرف (د.ع)', 'Shelf price (IQD)', true, ['min' => 0, 'show_if' => ['field' => 'product_available', 'equals' => true]]),
+            ], [['key' => 'out_of_stock', 'field' => 'product_available', 'op' => 'eq', 'value' => false, 'severity' => 'high', 'message' => ['ar' => 'المنتج غير متوفر', 'en' => 'Out of stock']]]],
             ['merchandising', 'ترتيب الرفوف', 'Merchandising', 'shelf_merchandising', [
                 self::f('shelf_checklist', 'checklist', 'خطوات الترتيب', 'Merchandising steps', true, ['items' => self::opts([
                     'clean' => ['تنظيف الرف', 'Clean the shelf'], 'face' => ['إبراز الواجهات', 'Face up products'], 'fifo' => ['تدوير الأقدم أولاً', 'Rotate oldest first'], 'tags' => ['تثبيت بطاقات السعر', 'Fix price tags'],

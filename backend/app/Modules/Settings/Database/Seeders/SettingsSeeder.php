@@ -92,6 +92,8 @@ class SettingsSeeder extends Seeder
         'messages.attachment_max_kb' => [10240, 'int', 'proposed', 'messaging', false, false],
         'platform.default_currency' => ['IQD', 'string', 'approved', 'platform', false, true],
         'platform.timezone' => ['Asia/Baghdad', 'string', 'approved', 'platform', false, false],
+        // Shelf condition report: how far a shelf price may be from the product's reference price and still count as compliant
+        'reports.price_tolerance_pct' => [0, 'int', 'proposed', 'reports', true, false],
         // Retail network
         'retail.duplicate_radius_m' => [75, 'int', 'proposed', 'retail', false, false],
         'retail.duplicate_block_radius_m' => [25, 'int', 'proposed', 'retail', false, false],

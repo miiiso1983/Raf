@@ -7,6 +7,7 @@ use App\Modules\Enterprise\Http\Controllers\CampaignController;
 use App\Modules\Enterprise\Http\Controllers\CatalogController;
 use App\Modules\Enterprise\Http\Controllers\ImportController;
 use App\Modules\Enterprise\Http\Controllers\ReportController;
+use App\Modules\Enterprise\Http\Controllers\ShelfReportController;
 use App\Modules\Enterprise\Http\Middleware\ApiKeyAuth;
 use App\Modules\FieldOps\Http\Controllers\EvidenceFileController;
 use App\Modules\FieldOps\Http\Controllers\RequesterWorkController;
@@ -55,6 +56,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/documents/statements/{organization}', [FinanceDocumentController::class, 'statementCsv'])->middleware('signed')->name('finance.statement.csv');
 
     // Report exports (REQ-RPT-001) behind short-lived signatures: CSV for Excel and a printable page for PDF.
+    Route::get('/documents/shelf-reports/{org}', [ShelfReportController::class, 'export'])->middleware('signed')->name('reports.shelf.export');
     Route::get('/documents/reports/{scope}', [ReportController::class, 'export'])->middleware('signed')->name('reports.export');
     // Public read API for organization integrations (REQ-PRD-002), authenticated by organization API keys.
     Route::get('/public/products', [CatalogController::class, 'publicProducts'])->middleware([ApiKeyAuth::class.':catalog.read', 'throttle:60,1']);
@@ -204,6 +206,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/campaigns/{campaign}', [CampaignController::class, 'show']);
             Route::patch('/campaigns/{campaign}', [CampaignController::class, 'update']);
             Route::get('/reports/kpis', [ReportController::class, 'org']);
+            Route::get('/reports/shelf', [ShelfReportController::class, 'index']);
+            Route::get('/reports/shelf/stores/{store}', [ShelfReportController::class, 'store']);
 
             // Trust & engagement (Phase 6)
             Route::get('/tasks/{task}/assignments/{assignment}/rating', [TrustController::class, 'orgRating']);

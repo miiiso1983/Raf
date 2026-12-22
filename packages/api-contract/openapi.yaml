@@ -2337,6 +2337,60 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Object' }
         '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/reports/shelf:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+    get:
+      tags: [enterprise]
+      operationId: shelfReport
+      summary: "Shelf condition: availability and price compliance from approved shelf checks, per product and per store (reports.view; branch-scoped viewers see their branches)"
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: governorate, in: query, schema: { type: string } }
+        - { name: branch_id, in: query, schema: { type: string } }
+        - { name: campaign_id, in: query, schema: { type: string } }
+        - { name: product_id, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /organizations/{org}/reports/shelf/stores/{store}:
+    parameters:
+      - $ref: '#/components/parameters/OrgId'
+      - { name: store, in: path, required: true, description: "Store key from the shelf report", schema: { type: string } }
+    get:
+      tags: [enterprise]
+      operationId: shelfReportStore
+      summary: "One store's visits with checks and before/after photos (photos need tasks.view; signed links, 5 minutes)"
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+        - { name: campaign_id, in: query, schema: { type: string } }
+        - { name: product_id, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /documents/shelf-reports/{org}:
+    parameters:
+      - { name: org, in: path, required: true, description: "Organization ULID", schema: { type: string } }
+      - { name: signature, in: query, required: true, schema: { type: string } }
+      - { name: expires, in: query, required: true, schema: { type: integer } }
+    get:
+      tags: [enterprise]
+      operationId: exportShelfReport
+      summary: "Every shelf check in the period as CSV, behind a 5-minute signed URL"
+      security: []
+      responses:
+        '200':
+          description: CSV
+          content:
+            text/csv: { schema: { type: string } }
+        '403': { $ref: '#/components/responses/Problem' }
   /admin/reports/kpis:
     get:
       tags: [enterprise]

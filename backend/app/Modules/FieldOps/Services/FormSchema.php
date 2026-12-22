@@ -6,14 +6,18 @@ namespace App\Modules\FieldOps\Services;
  * The SOP / form schema shared by Laravel, Vue and Flutter (REQ-SOP-005). The server is the final validator.
  *
  * Shape:
- *   { "sections": [ { "key", "title": {ar,en}, "fields": [ Field ] } ], "alerts": [ Alert ] }
+ *   { "sections": [ { "key", "title": {ar,en}, "fields": [ Field ], repeat?: "products" } ], "alerts": [ Alert ] }
  *   Field: { key, type, label: {ar,en}, required?, help?, min?, max?, max_length?, pattern?, options?: [{value, label}],
  *            items?: [{value, label}] (checklist), category? (photo: before|after|other), min_count?, max_count?,
  *            show_if?: { field, equals | in | not_equals } }
  *   Alert: { key, field, op: lt|lte|gt|gte|eq|neq|in, value, severity: low|medium|high, message: {ar,en} }
  *
  * Supported types (REQ-SOP-001 subset for Phase 3): text, number, currency, yes_no, single_choice, multiple_choice,
- * date, time, photo, rating, checklist, barcode. Video, signature, geolocation and repeating product groups follow later.
+ * date, time, photo, rating, checklist, barcode. Video, signature and geolocation follow later.
+ *
+ * A section with `repeat: "products"` is asked once per product on the task (REQ-SOP-001 product groups). `expand()` turns it
+ * into plain sections with keys like `shelf_price__p42` before anyone sees the form, so every client (including app versions
+ * already on phones) renders and answers it as ordinary fields.
  */
 class FormSchema
 {
@@ -21,11 +25,71 @@ class FormSchema
 
     public const PHOTO_CATEGORIES = ['before', 'after', 'other'];
 
+    /** Room for the `__p<product id>` suffix inside the 60-character key limit. */
+    private const REPEATED_KEY_MAX = 40;
+
+    /**
+     * Writes product sections out once per product. Without products the section is asked once, for the shelf as a whole.
+     *
+     * @param  list<array{id:int, name:string}>  $products
+     */
+    public function expand(array $schema, array $products): array
+    {
+        $sections = [];
+        $repeated = [];
+        foreach ($schema['sections'] ?? [] as $section) {
+            $repeats = ($section['repeat'] ?? null) === 'products';
+            unset($section['repeat']);
+            if (! $repeats || ! $products) {
+                $sections[] = $section;
+
+                continue;
+            }
+            $keys = array_column($section['fields'], 'key');
+            $repeated = array_merge($repeated, $keys);
+            foreach ($products as $p) {
+                $copy = $section;
+                $copy['key'] = self::productKey($section['key'] ?? 'products', $p['id']);
+                $copy['title'] = ['ar' => $p['name'], 'en' => $p['name'], 'ku' => $p['name']];
+                foreach ($copy['fields'] as &$f) {
+                    $f['key'] = self::productKey($f['key'], $p['id']);
+                    // The label carries the product too: correction lists show fields without their section title.
+                    $f['label'] = array_map(fn ($l) => "$l — {$p['name']}", $f['label']);
+                    if (isset($f['show_if']) && in_array($f['show_if']['field'], $keys, true)) {
+                        $f['show_if']['field'] = self::productKey($f['show_if']['field'], $p['id']);
+                    }
+                }
+                unset($f);
+                $sections[] = $copy;
+            }
+        }
+        $alerts = [];
+        foreach ($schema['alerts'] ?? [] as $a) {
+            if (! in_array($a['field'], $repeated, true)) {
+                $alerts[] = $a;
+
+                continue;
+            }
+            foreach ($products as $p) {
+                $alerts[] = ['key' => self::productKey($a['key'], $p['id']), 'field' => self::productKey($a['field'], $p['id'])]
+                    + (isset($a['message']) ? ['message' => array_map(fn ($m) => "$m — {$p['name']}", $a['message'])] : []) + $a;
+            }
+        }
+
+        return ['sections' => $sections, 'alerts' => $alerts] + $schema;
+    }
+
+    public static function productKey(string $key, int $productId): string
+    {
+        return $key.'__p'.$productId;
+    }
+
     /** Authoring check: returns a list of "path: problem" strings, empty when valid. */
     public function schemaErrors(array $schema): array
     {
         $errors = [];
         $keys = [];
+        $perProduct = [];
         if (! isset($schema['sections']) || ! is_array($schema['sections']) || $schema['sections'] === []) {
             return ['sections: at least one section is required'];
         }
@@ -35,9 +99,18 @@ class FormSchema
 
                 continue;
             }
+            if (! in_array($section['repeat'] ?? null, [null, 'products'], true)) {
+                $errors[] = "sections.$si.repeat: only products";
+            }
             foreach ($section['fields'] as $fi => $f) {
                 $path = "sections.$si.fields.$fi";
                 $key = $f['key'] ?? null;
+                if (is_string($key) && isset($section['repeat'])) {
+                    $perProduct[$key] = $si;
+                    if (strlen($key) > self::REPEATED_KEY_MAX) {
+                        $errors[] = "$path.key: at most ".self::REPEATED_KEY_MAX.' characters in a product section';
+                    }
+                }
                 if (! is_string($key) || ! preg_match('/^[a-z][a-z0-9_]{0,59}$/', $key)) {
                     $errors[] = "$path.key: lowercase letters, digits and _ only";
                 } elseif (isset($keys[$key])) {
@@ -67,6 +140,8 @@ class FormSchema
         foreach ($this->fields($schema) as $f) {
             if (isset($f['show_if']) && ! isset($keys[$f['show_if']['field'] ?? ''])) {
                 $errors[] = "{$f['key']}.show_if: unknown field";
+            } elseif (isset($f['show_if'], $perProduct[$f['show_if']['field']]) && ($perProduct[$f['key']] ?? null) !== $perProduct[$f['show_if']['field']]) {
+                $errors[] = "{$f['key']}.show_if: a per-product question can only control its own section";
             }
         }
         foreach ($schema['alerts'] ?? [] as $ai => $a) {
