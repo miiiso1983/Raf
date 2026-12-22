@@ -30,6 +30,7 @@ use App\Modules\Notifications\Http\Controllers\NotificationController;
 use App\Modules\RetailNetwork\Http\Controllers\AdminRetailController;
 use App\Modules\RetailNetwork\Http\Controllers\RetailLocationController;
 use App\Modules\Settings\Http\Controllers\AdminSettingsController;
+use App\Modules\Shared\Support\Geo;
 use App\Modules\Tenancy\Http\Controllers\BranchController;
 use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationController;
@@ -45,7 +46,8 @@ use Illuminate\Support\Facades\Route;
  | Every authenticated route resolves the active context server-side (ctx middleware).
  */
 Route::prefix('v1')->group(function () {
-    Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true)])]));
+    Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true),
+        'capital' => isset(Geo::CAPITALS[$g->code]) ? array_combine(['lat', 'lng'], Geo::CAPITALS[$g->code]) : null])]));
     Route::get('/meta/service-types', fn () => response()->json(['data' => DB::table('service_types')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     Route::get('/meta/skills', fn () => response()->json(['data' => DB::table('skills')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     // Private evidence photo behind a short-lived signature (REQ-EVD-010); no bearer token needed, the signature is the grant.
