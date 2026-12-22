@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app.dart';
 import '../../core/api_client.dart';
 import '../../l10n/strings.dart';
+import 'company_trust.dart';
 import 'market_format.dart';
 
 /// Task detail with the exact terms the worker accepts (REQ-ASG-001). Booking sends the terms hash it showed,
@@ -111,6 +112,7 @@ class _TaskScreenState extends State<TaskScreen> {
               _row(context, Icons.people_outline, tr(context, 'market.places', {'n': '${task['open_slots']}'})),
               if (task['sop_summary'] != null) _row(context, Icons.checklist, task['sop_summary'] as String),
               if (task['description'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(task['description'] as String)),
+              CompanyTrustSection(task: task),
               const Divider(height: 32),
               Text(tr(context, 'market.terms'), style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),

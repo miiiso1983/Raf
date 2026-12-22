@@ -3,6 +3,7 @@
 namespace App\Modules\Marketplace\Support;
 
 use App\Modules\Academy\Services\Academy;
+use App\Modules\Finance\Services\PaymentTrack;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Shared\Support\Memo;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class TaskPresenter
 {
-    /** Loads open-slot counts and required courses for many tasks at once, before calling card() in a loop. */
+    /** Loads open-slot counts, required courses and company payment records for many tasks at once, before calling card() in a loop. */
     public static function preload(iterable $tasks): void
     {
         $ids = collect($tasks)->pluck('id')->all();
@@ -25,13 +26,14 @@ class TaskPresenter
             Memo::get()->put("task.open_slots.$id", (int) ($open[$id] ?? 0));
         }
         Academy::preloadRequired($ids);
+        app(PaymentTrack::class)->preload(collect($tasks)->pluck('organization_id')->unique()->values()->all());
     }
 
     public static function card(Task $task, ?int $distanceM = null): array
     {
         $point = isset($task->lat) ? ['lat' => (float) $task->lat, 'lng' => (float) $task->lng] : $task->point();
         $memo = Memo::get();
-        $org = $memo->remember("org.card.{$task->organization_id}", fn () => DB::table('organizations')->where('id', $task->organization_id)->first(['trade_name', 'verification_status']));
+        $org = $memo->remember("org.card.{$task->organization_id}", fn () => DB::table('organizations')->where('id', $task->organization_id)->first(['trade_name', 'verification_status', 'rating_avg', 'rating_count']));
         $retail = $task->retail_location_id ? DB::table('retail_locations')->where('id', $task->retail_location_id)->first(['ulid', 'retail_code', 'name']) : null;
 
         return [
@@ -40,7 +42,10 @@ class TaskPresenter
             'title' => $task->title,
             'service_type' => $memo->remember("service_type.key.{$task->service_type_id}", fn () => DB::table('service_types')->where('id', $task->service_type_id)->value('key')),
             'is_urgent' => (bool) $task->is_urgent,
-            'organization' => ['name' => json_decode($org->trade_name, true), 'verified' => $org->verification_status === 'verified'],
+            'organization' => ['name' => json_decode($org->trade_name, true), 'verified' => $org->verification_status === 'verified',
+                // What a worker needs to trust the company before booking (REQ-RAT-004): revealed ratings and the payment record.
+                'rating' => ['average' => $org->rating_avg !== null ? (float) $org->rating_avg : null, 'count' => (int) $org->rating_count],
+                'payment' => app(PaymentTrack::class)->forOrganization((int) $task->organization_id)],
             'retail_location' => $retail ? ['id' => $retail->ulid, 'retail_code' => $retail->retail_code, 'name' => json_decode($retail->name, true)] : null,
             'location' => ['lat' => round($point['lat'], 6), 'lng' => round($point['lng'], 6)],
             'address' => $task->address,

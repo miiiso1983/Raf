@@ -78,6 +78,8 @@ class SettingsSeeder extends Seeder
         'reliability.prior_n' => [5, 'int', 'proposed', 'ratings', false, false],
         'reliability.window_days' => [90, 'int', 'proposed', 'ratings', false, false],
         'reliability.late_grace_min' => [10, 'int', 'proposed', 'ratings', false, false],
+        'trust.payment_window_days' => [180, 'int', 'proposed', 'ratings', false, false],
+        'trust.payment_min_sample' => [3, 'int', 'proposed', 'ratings', false, false],
         'academy.levels' => [[
             'bronze' => ['tasks' => 5, 'orientation' => true],
             'silver' => ['tasks' => 25, 'reliability' => 85],

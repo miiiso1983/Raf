@@ -4,6 +4,7 @@ import '../../app.dart';
 import '../../l10n/strings.dart';
 import '../../theme/rafgo_tokens.dart';
 import '../../theme/rg_widgets.dart';
+import 'company_trust.dart';
 import 'market_format.dart';
 import 'task_screen.dart';
 
@@ -155,6 +156,7 @@ class TaskCardTile extends StatelessWidget {
                   if (task['is_urgent'] == true) RgMetaPill(Icons.bolt_rounded, tr(context, 'market.urgent'), color: theme.colorScheme.error),
                 ],
               ),
+              CompanyTrustPills(task: task),
               const SizedBox(height: 12),
               Row(children: [
                 Icon(Icons.schedule_rounded, size: 16, color: theme.textTheme.bodySmall?.color),

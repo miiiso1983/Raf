@@ -77,7 +77,7 @@ CI services: `mysql:8.4` (with `--innodb-lock-wait-timeout=5`), `redis:7`, `mini
 | AT-40 | Budget management | REQ-CMP-002, REQ-CMP-003 | Unit, Feature | 5 |
 | AT-41 | Multi-level approvals | REQ-APR-001, REQ-APR-004, REQ-APR-005 | Feature | 5 |
 | AT-42 | Bulk approval | REQ-APR-001, REQ-APR-002 | Feature, E2E | 5 |
-| AT-43 | Mutual rating | REQ-RAT-001 | Feature | 6 |
+| AT-43 | Mutual rating | REQ-RAT-001, REQ-RAT-004 | Feature | 6 |
 | AT-44 | Create training course | REQ-ACD-001, REQ-ACD-002 | Feature, E2E | 6 |
 | AT-45 | Issue completion certificate | REQ-ACD-001 | Feature | 6 |
 | AT-46 | Switch between organizations | REQ-ACC-004, REQ-ACC-005 | Feature, E2E, Mobile | 1 |
