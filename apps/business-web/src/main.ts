@@ -4,6 +4,7 @@ import { applyDocumentLocale, applyTheme, initSession, messages, registerMessage
 import appMessages from './messages'
 import enterpriseMessages from './messages-enterprise'
 import homeMessages from './messages-home'
+import shelfMessages from './messages-shelf'
 import App from './App.vue'
 import { router } from './router'
 
@@ -11,6 +12,7 @@ registerMessages(messages)
 registerMessages(appMessages)
 registerMessages(enterpriseMessages)
 registerMessages(homeMessages)
+registerMessages(shelfMessages)
 registerMessages(trustMessages)
 applyDocumentLocale()
 applyTheme()

@@ -49,7 +49,10 @@ const groups = computed<NavGroup[]>(() => {
       ...item('courses', 'nav.courses', 'cap', can('tasks.view')),
       ...item('referral', 'nav.referral', 'gift', can('org.profile.update')),
     ] },
-    { label: t('nav.g_insights'), items: item('reports', 'nav.reports', 'chart', can('reports.view')) },
+    { label: t('nav.g_insights'), items: [
+      ...item('reports', 'nav.reports', 'chart', can('reports.view'), true),
+      ...item('shelf', 'nav.shelf', 'image', can('reports.view')),
+    ] },
   ]
 })
 </script>

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Enterprise\Services;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -11,8 +12,9 @@ use Illuminate\Support\Facades\DB;
  * Additive counts and sums come from `kpi_daily`, a summary table rebuilt by `rafgo:reports:refresh` (REQ-RPT-002):
  * one row per day × organization × governorate × branch × campaign × brand × service type, keyed on the task's local
  * start date. Distinct counts (active workers, repeat bookings, coverage) cannot be summed across days, so they are
- * read with one indexed query each. KPIs that need data RafGo does not collect yet (marketing spend, cost data, shelf
- * audit answers) are returned as `unavailable` with the reason instead of a made-up number.
+ * read with one indexed query each. Shelf KPIs come from approved shelf checks (see ShelfReport). KPIs without data
+ * (marketing spend, cost data, no shelf checks in the period) are returned as `unavailable` with the reason instead of a
+ * made-up number.
  */
 class Reports
 {
@@ -21,11 +23,9 @@ class Reports
     public const UNAVAILABLE = [
         'customer_acquisition_cost' => 'needs_marketing_spend',
         'contribution_margin' => 'needs_cost_data',
-        'product_availability' => 'needs_shelf_audit_forms',
-        'stock_out_rate' => 'needs_shelf_audit_forms',
-        'planogram_compliance' => 'needs_shelf_audit_forms',
-        'price_compliance' => 'needs_shelf_audit_forms',
     ];
+
+    public function __construct(private ShelfReport $shelf) {}
 
     /** Rebuilds the summary rows for task start dates in [from, to] (local dates). Idempotent. */
     public function refresh(string $from, string $to): int
@@ -110,6 +110,7 @@ class Reports
             $k['active_retailers'] = (clone $tasks)->join('organizations as o', 'o.id', '=', 't.organization_id')->whereIn('o.type', ['retailer', 'retail_chain'])->distinct()->count('t.organization_id');
             $k['customer_retention_rate'] = $this->retention($f);
         }
+        $k += $this->shelf->kpis($tasks, $f['organization_id'] ?? null);
         foreach (self::UNAVAILABLE as $key => $reason) {
             $k[$key] = ['unavailable' => $reason];
         }
@@ -171,7 +172,7 @@ class Reports
     }
 
     /** Tasks in range with the same filters, for distinct counts. */
-    private function liveTasks(array $f)
+    public function liveTasks(array $f): Builder
     {
         [$a, $b] = $this->utcRange($f);
         $q = DB::table('tasks as t')->whereBetween('t.starts_at', [$a, $b])->whereNotNull('t.published_at');
