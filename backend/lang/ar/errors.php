@@ -83,6 +83,7 @@ return [
     'tasks.route_single_worker' => 'المسار ينفذه عامل واحد.',
     'favorites.not_worked_together' => 'يمكنك إضافة العامل إلى المفضلين بعد أن يعمل معكم.',
     'attendance.invalid_state' => 'لا يمكن تسجيل الحضور في هذه المرحلة.',
+    'attendance.on_the_way_too_early' => 'يمكنك الضغط على «أنا بالطريق» قبل الموعد بـ :minutes دقيقة فقط.',
     'attendance.too_early' => 'يمكنك تسجيل الحضور قبل الموعد بـ :minutes دقيقة فقط.',
     'attendance.too_late' => 'انتهى وقت المهمة.',
     'attendance.location_required' => 'نحتاج موقعك الحالي لتسجيل الحضور.',

@@ -258,6 +258,7 @@ Route::prefix('v1')->group(function () {
 
             // Field operations — worker side (Phase 3). Check-in and photos are idempotent by client_uuid (offline retries).
             Route::get('/me/assignments/{assignment}', [WorkerWorkController::class, 'show']);
+            Route::post('/me/assignments/{assignment}/on-the-way', [WorkerWorkController::class, 'onTheWay']);
             Route::post('/me/assignments/{assignment}/check-in', [WorkerWorkController::class, 'checkIn']);
             Route::post('/me/assignments/{assignment}/photos', [WorkerWorkController::class, 'uploadPhoto']);
             Route::put('/me/assignments/{assignment}/form', [WorkerWorkController::class, 'saveDraft']);

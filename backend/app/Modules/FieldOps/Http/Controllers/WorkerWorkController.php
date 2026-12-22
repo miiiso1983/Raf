@@ -39,6 +39,11 @@ class WorkerWorkController extends Controller
         return response()->json($r, empty($r['replayed']) ? 201 : 200);
     }
 
+    public function onTheWay(Request $request, string $assignment, Attendance $attendance): JsonResponse
+    {
+        return response()->json($attendance->onTheWay($this->mine($request, $assignment)));
+    }
+
     public function uploadPhoto(Request $request, string $assignment, Evidence $evidence): JsonResponse
     {
         $data = $request->validate([

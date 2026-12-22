@@ -1581,6 +1581,17 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Object' }
         '404': { $ref: '#/components/responses/Problem' }
+  /me/assignments/{assignment}/on-the-way:
+    parameters:
+      - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
+    post:
+      tags: [fieldops]
+      operationId: markOnTheWay
+      summary: "Worker says they left for the site; the company is told once, no location is stored (ADR-075)"
+      responses:
+        '200': { $ref: '#/components/responses/Object' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /me/assignments/{assignment}/check-in:
     parameters:
       - { name: assignment, in: path, required: true, schema: { $ref: '#/components/schemas/Ulid' } }
