@@ -6,9 +6,9 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 
 ## Summary
 
-- Requirements: **185** (P pilot-critical 128, M must 53, S should 4, F future 0)
+- Requirements: **186** (P pilot-critical 128, M must 54, S should 4, F future 0)
 - Acceptance scenarios: **62** (AT-01…AT-52 from MDP §40 + RafGo additions)
-- Requirements linked to ≥1 acceptance scenario: **118/185**; the rest are verified by unit/feature tests written in their phase.
+- Requirements linked to ≥1 acceptance scenario: **119/186**; the rest are verified by unit/feature tests written in their phase.
 - Pilot-critical requirements without a named AT (covered by feature tests): 29
 
 ## Matrix
@@ -166,6 +166,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | REQ-RAT-001 | Mutual double-blind ratings: worker criteria (quality, punctuality, SOP compliance, conduct, completion) and requester criteria (payment… | M | §27 | 6 | Ratings | AT-43 | Feature | Implemented + tested |
 | REQ-RAT-002 | Rating appeals via Dispute Center. | M | §27 | 6 | Ratings | — | Unit/Feature (to be written in phase) | Implemented + tested |
 | REQ-RAT-003 | Reliability score from factual events (completed, late, no-show, cancellations by bucket, receivable confirmations) with documented formu… | M | §27 | 6 | Ratings | — | Unit/Feature (to be written in phase) | Implemented + tested |
+| REQ-RAT-004 | Before booking, workers see the company's revealed rating and its payment record (share paid on time, usual days from approval to payment… | M | §27 | 6 | Ratings | AT-43 | Feature | Implemented + tested |
 | REQ-ACD-001 | Courses, lessons (video, document), quizzes with passing scores, progress, completion certificates (verifiable code; not represented as e… | M | §28 | 6 | Academy | AT-44 AT-45 | E2E, Feature | Implemented + tested |
 | REQ-ACD-002 | Company-specific courses and training eligibility rules on tasks. | M | §28 | 6 | Academy | AT-44 | E2E, Feature | Implemented + tested |
 | REQ-ACD-003 | Mandatory basic orientation (app + safety). | P | §28 | 6 (pilot: pulled into 3) | Academy | — | Unit/Feature (to be written in phase) | Implemented + tested |
@@ -247,7 +248,7 @@ Each requirement maps to: MDP section → delivery phase → backend module → 
 | AT-40 | Budget management | REQ-CMP-002, REQ-CMP-003 | 5 |
 | AT-41 | Multi-level approvals | REQ-APR-001, REQ-APR-004, REQ-APR-005 | 5 |
 | AT-42 | Bulk approval | REQ-APR-001, REQ-APR-002 | 5 |
-| AT-43 | Mutual rating | REQ-RAT-001 | 6 |
+| AT-43 | Mutual rating | REQ-RAT-001, REQ-RAT-004 | 6 |
 | AT-44 | Create training course | REQ-ACD-001, REQ-ACD-002 | 6 |
 | AT-45 | Issue completion certificate | REQ-ACD-001 | 6 |
 | AT-46 | Switch between organizations | REQ-ACC-004, REQ-ACC-005 | 1 |

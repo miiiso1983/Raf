@@ -273,6 +273,7 @@ Version 0.1 · Phase 0 draft · Conforms loosely to ISO/IEC/IEEE 29148 structure
 | REQ-RAT-001 | Mutual double-blind ratings: worker criteria (quality, punctuality, SOP compliance, conduct, completion) and requester criteria (payment reliability, instruction clarity, conduct, working conditions, approval speed). Revealed when both submitted or window (policy 7 days) expires. | M |
 | REQ-RAT-002 | Rating appeals via Dispute Center. | M |
 | REQ-RAT-003 | Reliability score from factual events (completed, late, no-show, cancellations by bucket, receivable confirmations) with documented formula; declining offers or inactivity never penalized. | M |
+| REQ-RAT-004 | Before booking, workers see the company's revealed rating and its payment record (share paid on time, usual days from approval to payment) from ledger facts only; below a minimum sample only "not enough payments" is shown. | M |
 
 ## 20. Academy and Passport (Phase 6)
 

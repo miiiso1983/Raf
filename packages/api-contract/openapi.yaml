@@ -1138,6 +1138,7 @@ paths:
       tags: [booking]
       operationId: taskFeed
       summary: 'Worker feed: nearby open tasks ranked by match score (worker context)'
+      description: 'Each task''s `organization` carries `rating {average, count}` and `payment {sample, on_time_pct, typical_days}`; the last two are null below the minimum sample (REQ-RAT-004).'
       parameters:
         - { name: near, in: query, schema: { type: string } }
         - { name: radius_m, in: query, schema: { type: string } }
@@ -1174,6 +1175,7 @@ paths:
       tags: [booking]
       operationId: getTaskForWorker
       summary: Public task card for workers, with own booking/application state
+      description: '`organization` carries `rating {average, count}` and `payment {sample, on_time_pct, typical_days}`, as in the feed.'
       responses:
         '200': { $ref: '#/components/responses/Object' }
         '404': { $ref: '#/components/responses/Problem' }
