@@ -37,6 +37,57 @@ class MatchingTest extends TestCase
         $this->as($w)->getJson('/api/v1/tasks/feed')->assertStatus(400)->assertJsonPath('code', 'context.worker_required');
     }
 
+    /** Covers REQ-MAT-002 (feed filters, ADR-070). */
+    public function test_feed_filters_by_pay_baghdad_day_service_type_and_distance(): void
+    {
+        [$org, $token] = $this->verifiedOrg();
+        // 22:30 UTC is already the next day in Baghdad (01:30).
+        $late = now()->utc()->addDays(3)->setTime(22, 30);
+        $day = $late->copy()->addDay()->toDateString();
+        $at = fn ($start) => ['starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addHours(2)->toIso8601String()];
+        $a = $this->publishedTask($org, $token, ['pay_per_worker_iqd' => 40000, 'service_type' => 'promotion'] + $at($late));
+        $b = $this->publishedTask($org, $token, ['pay_per_worker_iqd' => 15000, 'service_type' => 'price_check'] + $at($late->copy()->subHours(3)));
+        [$w] = $this->verifiedWorker(33.3128, 44.4211);
+        $ids = function (string $query) use ($w) {
+            $got = array_column($this->as($w, 'worker')->getJson('/api/v1/tasks/feed?'.$query)->assertOk()->json('data'), 'id');
+            sort($got);
+
+            return $got;
+        };
+        $both = [$a, $b];
+        sort($both);
+
+        $this->assertSame($both, $ids(''));
+        $this->assertSame([$a], $ids('min_pay_iqd=40000'));
+        $this->assertSame([], $ids('min_pay_iqd=40001'));
+        $this->assertSame([$a], $ids("day_from={$day}&day_to={$day}"));
+        $this->assertSame([$b], $ids('day_to='.$late->toDateString()));
+        $this->assertSame([$b], $ids('service_types[]=price_check'));
+        $this->assertSame($both, $ids('service_types[]=price_check&service_types[]=promotion'));
+        $this->assertSame([], $ids('service_types[]=price_check&min_pay_iqd=20000'));
+
+        foreach (['min_pay_iqd=-1', 'day_from=22-12-2026', "day_from={$day}&day_to=".$late->toDateString(), 'service_types[]=nope', 'radius_m=100001'] as $bad) {
+            $this->as($w, 'worker')->getJson('/api/v1/tasks/feed?'.$bad)->assertStatus(422);
+        }
+    }
+
+    /** Covers REQ-MAT-002: an empty feed names the next distance that has matching tasks (ADR-070). */
+    public function test_empty_feed_offers_a_wider_distance_only_when_it_has_matching_tasks(): void
+    {
+        [$org, $token] = $this->verifiedOrg();
+        [$w] = $this->verifiedWorker(33.3128, 44.4211);
+        $this->publishedTask($org, $token, ['location' => ['lat' => 33.5400, 'lng' => 44.4211], 'pay_per_worker_iqd' => 20000]);   // ~25 km
+        $this->publishedTask($org, $token, ['location' => ['lat' => 33.7000, 'lng' => 44.4211], 'pay_per_worker_iqd' => 60000]);   // ~43 km
+        $this->publishedTask($org, $token, ['location' => ['lat' => 36.19, 'lng' => 44.01], 'governorate_code' => 'ERB', 'pay_per_worker_iqd' => 90000]);
+        $feed = fn (string $query = '') => $this->as($w, 'worker')->getJson('/api/v1/tasks/feed?'.$query)->assertOk();
+
+        $feed()->assertJsonCount(0, 'data')->assertJsonPath('meta', ['radius_m' => 15000, 'wider' => ['radius_m' => 30000, 'count' => 1]]);
+        $feed('radius_m=30000')->assertJsonCount(1, 'data')->assertJsonPath('meta', ['radius_m' => 30000, 'wider' => null]);
+        $feed('min_pay_iqd=50000')->assertJsonPath('meta.wider', ['radius_m' => 50000, 'count' => 1]);
+        $feed('min_pay_iqd=80000')->assertJsonPath('meta.wider', null);   // only Erbil pays that, beyond the largest distance
+        $feed('governorate_code=ERB')->assertJsonCount(1, 'data')->assertJsonPath('meta', ['radius_m' => null, 'wider' => null]);
+    }
+
     /** Covers REQ-MAT-003, REQ-NTF-003. */
     public function test_waves_expand_with_time_skip_ineligible_and_stop_when_filled(): void
     {

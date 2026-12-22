@@ -1102,8 +1102,30 @@ paths:
         - { name: near, in: query, schema: { type: string } }
         - { name: radius_m, in: query, schema: { type: string } }
         - { name: governorate_code, in: query, schema: { type: string } }
+        - { name: min_pay_iqd, in: query, description: Lowest pay per worker, schema: { type: integer, minimum: 0 } }
+        - { name: day_from, in: query, description: First start day (Baghdad calendar day), schema: { type: string, format: date } }
+        - { name: day_to, in: query, description: Last start day (Baghdad calendar day), schema: { type: string, format: date } }
+        - { name: 'service_types[]', in: query, description: Service type keys, schema: { type: array, maxItems: 20, items: { type: string } } }
       responses:
-        '200': { $ref: '#/components/responses/DataList' }
+        '200':
+          description: Task cards, and the distance that was used
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { type: object } }
+                  meta:
+                    type: object
+                    properties:
+                      radius_m: { type: [integer, 'null'], description: Null when filtered by governorate }
+                      wider:
+                        type: [object, 'null']
+                        description: Only when nothing matched. The next larger distance that has matching tasks
+                        properties:
+                          radius_m: { type: integer }
+                          count: { type: integer, maximum: 100 }
+        '422': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
   /tasks/{task}:
     parameters:
