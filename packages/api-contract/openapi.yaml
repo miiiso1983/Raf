@@ -476,7 +476,7 @@ paths:
     get:
       tags: [meta]
       operationId: listGovernorates
-      summary: List governorates (public reference data)
+      summary: List governorates with the coordinates of their capitals (public reference data)
       security: []
       responses:
         '200': { $ref: '#/components/responses/DataList' }
@@ -879,6 +879,7 @@ paths:
         - { name: to, in: query, schema: { type: string } }
         - { name: campaign_id, in: query, schema: { type: string } }
         - { name: limit, in: query, schema: { type: string } }
+        - { name: sort, in: query, description: 'starts_at (default) or newest (last created first)', schema: { type: string, enum: [starts_at, newest] } }
       responses:
         '200': { $ref: '#/components/responses/DataList' }
         '401': { $ref: '#/components/responses/Problem' }

@@ -36,8 +36,11 @@ class TaskController
         $data = $request->validate([
             'status' => ['nullable', 'string'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
             'campaign_id' => ['nullable', 'string'], 'limit' => ['nullable', 'integer', 'between:1,200'],
+            'sort' => ['nullable', 'in:starts_at,newest'],
         ]);
-        $q = Task::query()->withCoordinates()->orderBy('starts_at');
+        $q = Task::query()->withCoordinates();
+        // `newest` = last created first: the web form repeats the last task from it.
+        ($data['sort'] ?? 'starts_at') === 'newest' ? $q->orderByDesc('tasks.id') : $q->orderBy('starts_at');
         $allowed = $this->authz->allowedBranchIds($m, 'tasks.view');
         if ($allowed !== null) {
             $q->whereIn('tasks.branch_id', $allowed);   // branch-scoped roles see only their branches' tasks

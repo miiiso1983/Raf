@@ -1,3 +1,5 @@
+import { get, type LatLng } from '@rafgo/web-core'
+
 export interface TaskCard {
   id: string
   type: string
@@ -6,6 +8,10 @@ export interface TaskCard {
   is_urgent: boolean
   address: string | null
   governorate_code: string
+  location: LatLng
+  retail_location: { id: string; retail_code: string; name: Record<string, string> } | null
+  required_skills: string[]
+  min_experience_years: number
   starts_at: string
   ends_at: string
   duration_min: number
@@ -20,6 +26,13 @@ export interface TaskCard {
 
 export interface TaskFull extends TaskCard {
   description: string | null
+  branch_id: string | null
+  min_rating: number | null
+  allow_unrated: boolean
+  max_distance_m: number | null
+  photo_requirements: string[] | null
+  geofence_radius_m: number | null
+  required_courses: { id: string; title: Record<string, string> }[]
   sop_summary: string | null
   payment_term_days: number | null
   cancel_reason: string | null
@@ -46,6 +59,16 @@ export interface WorkerPublic {
   completed_slots: number
   is_new: boolean
   skills: string[]
+}
+
+/** What happened after a task was saved, handed to its page so nothing fails silently. */
+export interface OfferOutcome { id: string; name: string; status: 'sent' | 'waiting' | 'failed'; message?: string }
+export interface TaskOutcome { offers: OfferOutcome[]; publishError?: string; warnings?: string[] }
+
+/** The last task that was really posted. Routes are left out: their stops cannot be filled in on the form. */
+export async function lastTask(org: string): Promise<TaskCard | null> {
+  const r = await get<{ data: TaskCard[] }>(`/organizations/${org}/tasks?sort=newest&limit=20&status=published,filled,in_execution,completed`)
+  return r.data.find((x) => x.type !== 'route') ?? null
 }
 
 /** Iraq has no daylight saving: wall-clock date + time in Baghdad is always +03:00. */
