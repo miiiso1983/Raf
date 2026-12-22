@@ -4,6 +4,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Faster task creation on the business web (owner request), 2026-12-22
+- The task form has three short steps with a review before saving; the place can be picked on a map or pasted from Google Maps; night shifts end on the next day (ADR-070).
+- "Repeat last task" fills the form from the last posted task with a new date and offers it to the same worker after publishing. "Duplicate" on a task page opens the same form instead of a draft with the old date.
+- API: `sort=newest` on the task list; governorates return the coordinates of their capitals.
+
 ### Added — Phase 7 (Production readiness), 2026-12-11
 - Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.
 - Performance: per-request memo and batched lookups (feed 91→19 queries, task list 45→11), N+1 regression test, lookup indexes, query budget and k6 scripts.

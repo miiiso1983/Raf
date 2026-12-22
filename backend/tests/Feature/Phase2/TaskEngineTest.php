@@ -178,6 +178,32 @@ class TaskEngineTest extends TestCase
         ])->assertCreated()->assertJsonPath('posting_status', 'draft')->assertJsonPath('type', 'group')->assertJsonPath('duration_min', 180);
     }
 
+    /** Covers REQ-TSK-003 (ADR-070): the web form repeats the last created task, whatever its date, and only the organization's own. */
+    public function test_newest_sort_returns_the_last_created_task_first(): void
+    {
+        [$org, $token] = $this->verifiedOrg();
+        $first = $this->publishedTask($org, $token, ['starts_at' => now()->addDays(9)->setTime(9, 0)->toIso8601String(), 'ends_at' => now()->addDays(9)->setTime(13, 0)->toIso8601String()]);
+        $last = $this->publishedTask($org, $token);
+        $this->as($token, 'org:'.$org)->withHeaders($this->key())->postJson("/api/v1/organizations/{$org}/tasks", $this->taskPayload())->assertCreated();   // a draft is not a posted task
+        [$other, $otherToken] = $this->verifiedOrg();
+        $this->publishedTask($other, $otherToken);
+
+        $url = "/api/v1/organizations/{$org}/tasks?status=published,filled,in_execution,completed";
+        $this->assertSame([$last, $first], $this->as($token, 'org:'.$org)->getJson($url.'&sort=newest')->assertOk()->json('data.*.id'));
+        $this->assertSame([$last, $first], $this->as($token, 'org:'.$org)->getJson($url)->assertOk()->json('data.*.id'));   // default: by start time
+        $third = $this->publishedTask($org, $token, ['starts_at' => now()->addDays(20)->setTime(9, 0)->toIso8601String(), 'ends_at' => now()->addDays(20)->setTime(13, 0)->toIso8601String()]);
+        $this->assertSame([$third], $this->as($token, 'org:'.$org)->getJson($url.'&sort=newest&limit=1')->assertOk()->json('data.*.id'));
+        $this->as($token, 'org:'.$org)->getJson($url.'&sort=title')->assertStatus(422);
+    }
+
+    /** ADR-070: the map on the web form is centred on the governorate's capital. */
+    public function test_every_governorate_has_a_capital_point(): void
+    {
+        foreach ($this->getJson('/api/v1/meta/governorates')->assertOk()->json('data') as $g) {
+            $this->assertIsFloat($g['capital']['lat'] ?? null, $g['code']);
+        }
+    }
+
     /** Covers REQ-TSK-002. Optional requirements sent as null (as the web form does) mean "no requirement". */
     public function test_null_optional_requirements_are_accepted(): void
     {
