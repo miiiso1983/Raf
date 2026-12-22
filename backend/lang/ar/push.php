@@ -47,7 +47,10 @@ return [
     'work.awaiting_site_approval' => 'عامل ينتظر إذن البدء',
     'work.correction_requested' => 'طُلب منك تصحيح في عملك',
     'work.no_show' => 'سُجّل عدم حضور',
+    'work.on_the_way' => 'العامل بالطريق إلى الموقع',
     'work.rejected' => 'لم يُعتمد عملك',
+    'work.reminder' => 'تذكير: عندك مهمة قادمة',
+    'work.reminder_soon' => 'مهمتك تبدأ قريباً',
     'work.start_approved' => 'سُمح لك ببدء العمل',
     'work.submitted' => 'أرسل عامل العمل للمراجعة',
 ];

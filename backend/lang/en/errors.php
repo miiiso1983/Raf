@@ -83,6 +83,7 @@ return [
     'tasks.route_single_worker' => 'A route is done by one worker.',
     'favorites.not_worked_together' => 'You can add a worker to favorites after they have worked with you.',
     'attendance.invalid_state' => 'Check-in is not possible at this stage.',
+    'attendance.on_the_way_too_early' => 'You can tap “On my way” at most :minutes minutes before the start.',
     'attendance.too_early' => 'You can check in at most :minutes minutes before the start.',
     'attendance.too_late' => 'The task time has ended.',
     'attendance.location_required' => 'We need your current location to check you in.',

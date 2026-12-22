@@ -4,6 +4,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added — Task reminders, directions and "on my way" (ADR-070), 2026-12-22
+- Worker reminders one day and two hours before a booking starts; both times are admin settings.
+- Mobile: "Open directions" on the task and the booking, and "On my way" from three hours before the start. A reminder in the notification list opens its booking.
+- Company web and mobile show when the worker left, and the person who created the task is notified once.
+
 ### Added — Phase 7 (Production readiness), 2026-12-11
 - Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.
 - Performance: per-request memo and batched lookups (feed 91→19 queries, task list 45→11), N+1 regression test, lookup indexes, query budget and k6 scripts.

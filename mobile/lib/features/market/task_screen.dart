@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../core/api_client.dart';
+import '../../core/directions.dart';
 import '../../l10n/strings.dart';
 import 'market_format.dart';
 
@@ -108,6 +109,7 @@ class _TaskScreenState extends State<TaskScreen> {
               const SizedBox(height: 12),
               _row(context, Icons.schedule, when(context, task['starts_at'] as String, task['ends_at'] as String)),
               _row(context, Icons.place_outlined, [task['address'] ?? '', distance(context, task['distance_m'])].where((x) => '$x'.isNotEmpty).join(' · ')),
+              Align(alignment: AlignmentDirectional.centerStart, child: DirectionsButton(task: task)),
               _row(context, Icons.people_outline, tr(context, 'market.places', {'n': '${task['open_slots']}'})),
               if (task['sop_summary'] != null) _row(context, Icons.checklist, task['sop_summary'] as String),
               if (task['description'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(task['description'] as String)),

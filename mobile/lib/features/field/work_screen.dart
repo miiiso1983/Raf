@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../core/api_client.dart';
+import '../../core/directions.dart';
 import '../../core/outbox.dart';
 import '../../l10n/strings.dart';
 import '../market/market_format.dart';
@@ -249,6 +250,43 @@ class _WorkScreenState extends State<WorkScreen> {
     );
   }
 
+  /// "On my way" (ADR-070): offered from `on_the_way_from`; once sent it shows the time the company saw.
+  List<Widget> _onTheWay(BuildContext context, Map<String, dynamic> w) {
+    final sent = (w['timeline'] as Map?)?['on_the_way_at'] as String?;
+    if (sent != null) {
+      return [
+        Card(
+          child: ListTile(
+            key: const Key('on-the-way-sent'),
+            leading: const Icon(Icons.directions_walk),
+            title: Text(tr(context, 'field.on_the_way_sent', {'t': baghdad(sent).toIso8601String().substring(11, 16)})),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ];
+    }
+    final from = DateTime.tryParse('${w['on_the_way_from']}');
+    if (from == null || DateTime.now().isBefore(from)) return const [];
+    return [
+      FilledButton.tonalIcon(
+        key: const Key('on-the-way'),
+        onPressed: busy || outbox.ops.any((o) => o.kind == 'on_the_way' && o.path == '$_base/on-the-way') ? null : _sendOnTheWay,
+        icon: const Icon(Icons.directions_walk),
+        label: Text(tr(context, 'field.on_the_way')),
+      ),
+      const SizedBox(height: 16),
+    ];
+  }
+
+  Future<void> _sendOnTheWay() async {
+    setState(() => busy = true);
+    try {
+      await _report(await _queue('on_the_way', 'POST', '/on-the-way'), 'field.on_the_way_done');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   List<Widget> _body(BuildContext context, Map<String, dynamic> w) {
     final theme = Theme.of(context);
     final exec = w['execution_status'] as String;
@@ -263,6 +301,10 @@ class _WorkScreenState extends State<WorkScreen> {
     return [
       const SizedBox(height: 16),
       if (exec == 'booked') ...[
+        if (((w['task'] as Map)['address'] ?? '').toString().isNotEmpty) Text('${(w['task'] as Map)['address']}'),
+        DirectionsButton(task: (w['task'] as Map).cast<String, dynamic>()),
+        const SizedBox(height: 8),
+        ..._onTheWay(context, w),
         Text(tr(context, 'field.checkin_hint')),
         const SizedBox(height: 12),
         FilledButton.icon(

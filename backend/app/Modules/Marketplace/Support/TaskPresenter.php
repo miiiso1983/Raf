@@ -5,6 +5,7 @@ namespace App\Modules\Marketplace\Support;
 use App\Modules\Academy\Services\Academy;
 use App\Modules\Marketplace\Models\Task;
 use App\Modules\Shared\Support\Memo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -66,7 +67,7 @@ class TaskPresenter
         $assignments = DB::table('assignments as a')->join('worker_profiles as w', 'w.id', '=', 'a.worker_profile_id')->join('users as u', 'u.id', '=', 'w.user_id')
             ->join('task_slots as s', 's.id', '=', 'a.task_slot_id')
             ->where('a.task_id', $task->id)->orderBy('a.id')
-            ->get(['a.ulid', 'a.status', 'a.method', 'a.booked_at', 'a.cancelled_at', 'w.ulid as worker_id', 'w.first_name', 'w.family_name', 'u.phone_e164',
+            ->get(['a.ulid', 'a.status', 'a.method', 'a.booked_at', 'a.cancelled_at', 'a.on_the_way_at', 'w.ulid as worker_id', 'w.first_name', 'w.family_name', 'u.phone_e164',
                 's.execution_status', 's.review_status', 's.current_assignment_id', 'a.id as assignment_pk']);
         $sop = $task->sop_version_id ? DB::table('sop_versions as v')->join('sop_templates as t', 't.id', '=', 'v.sop_template_id')
             ->where('v.id', $task->sop_version_id)->first(['t.ulid', 't.name', 'v.version']) : null;
@@ -96,6 +97,7 @@ class TaskPresenter
             'slots' => $slots->map(fn ($s) => ['id' => $s->ulid, 'slot_no' => $s->slot_no, 'status' => $s->execution_status]),
             'assignments' => $assignments->map(fn ($a) => [
                 'id' => $a->ulid, 'status' => $a->status, 'method' => $a->method, 'booked_at' => $a->booked_at, 'cancelled_at' => $a->cancelled_at,
+                'on_the_way_at' => $a->on_the_way_at ? Carbon::parse($a->on_the_way_at, 'UTC')->toIso8601String() : null,
                 // Field status applies to the slot's current booking only; earlier (cancelled) bookings keep their own status.
                 'execution_status' => $a->current_assignment_id === $a->assignment_pk ? $a->execution_status : null,
                 'review_status' => $a->current_assignment_id === $a->assignment_pk ? $a->review_status : null,

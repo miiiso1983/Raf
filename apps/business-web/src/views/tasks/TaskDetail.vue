@@ -128,6 +128,7 @@ const favorite = async (workerId: string) => {
                 <td :data-label="t('common.status')"><StatusChip :status="a.status" /></td>
                 <td :data-label="t('work.progress')">
                   <StatusChip v-if="a.execution_status" :status="a.execution_status" />
+                  <span v-if="a.execution_status === 'booked' && a.on_the_way_at" class="rg-chip rg-chip-info" data-testid="on-the-way">{{ t('work.on_the_way', { time: formatDateTime(a.on_the_way_at, locale) }) }}</span>
                   <StatusChip v-if="a.review_status && a.review_status !== 'not_submitted'" :status="a.review_status" />
                 </td>
                 <td :data-label="t('common.actions')" class="rg-row">

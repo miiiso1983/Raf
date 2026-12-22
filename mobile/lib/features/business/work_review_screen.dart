@@ -163,6 +163,7 @@ class _WorkReviewScreenState extends State<WorkReviewScreen> {
                 children: [
                   Text(tr(context, 'co.timeline'), style: theme.textTheme.titleSmall),
                   const SizedBox(height: 6),
+                  if (timeline['on_the_way_at'] != null) _kv(tr(context, 'co.on_the_way'), _time(timeline['on_the_way_at'] as String?)),
                   _kv(tr(context, 'co.arrived'), _time(timeline['arrived_at'] as String?)),
                   _kv(tr(context, 'co.started'), _time(timeline['work_started_at'] as String?)),
                   _kv(tr(context, 'co.submitted'), _time(timeline['submitted_at'] as String?)),
