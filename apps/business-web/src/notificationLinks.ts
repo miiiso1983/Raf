@@ -14,6 +14,6 @@ export function notificationLink(org: string, n: AppNotification): RouteLocation
   if (s('dispute_id')) return { name: 'dispute', params: { org, dispute: s('dispute_id')! } }
   if (s('conversation_id')) return { name: 'messages', params: { org } }
   if (task) return { name: 'task', params: { org, task } }
-  if (n.type.startsWith('verification.')) return { name: 'overview', params: { org } }
+  if (n.type.startsWith('verification.')) return { name: 'company', params: { org } }
   return null
 }

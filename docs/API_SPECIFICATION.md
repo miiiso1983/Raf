@@ -95,6 +95,7 @@ Status usage: 400 malformed, 401 unauthenticated, 403 authenticated but not perm
 | POST | /tasks/{id}/waitlist | |
 | POST | /assignments/{id}/cancel | reason, emergency flag |
 | GET | /me/calendar · /organizations/{org}/calendar | |
+| GET | /organizations/{org}/today | company home page: attendance, review queue, overdue pay (ADR-070) |
 | GET/POST/DELETE | /organizations/{org}/favorites | |
 
 ### Field operations (Phase 3)

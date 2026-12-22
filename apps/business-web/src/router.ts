@@ -12,7 +12,8 @@ export const router = createRouter({
       component: () => import('./views/OrgShell.vue'),
       props: true,
       children: [
-        { path: '', name: 'overview', component: () => import('./views/OverviewView.vue'), props: true },
+        { path: '', name: 'overview', component: () => import('./views/HomeView.vue'), props: true },
+        { path: 'company', name: 'company', component: () => import('./views/CompanyView.vue'), props: true },
         { path: 'branches', name: 'branches', component: () => import('./views/BranchesView.vue'), props: true },
         { path: 'members', name: 'members', component: () => import('./views/MembersView.vue'), props: true },
         { path: 'retail', name: 'retail', component: () => import('./views/RetailView.vue'), props: true },

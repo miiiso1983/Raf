@@ -1,5 +1,4 @@
 const ar: Record<string, string> = {
-  'nav.overview': 'نظرة عامة',
   'nav.branches': 'الفروع',
   'nav.members': 'الفريق والصلاحيات',
   'nav.retail': 'شبكة نقاط البيع',
@@ -366,7 +365,6 @@ const ar: Record<string, string> = {
   'bill.type.collection': 'دفعة مستلمة',
 }
 const en: Record<string, string> = {
-  'nav.overview': 'Overview',
   'nav.branches': 'Branches',
   'nav.members': 'Team & access',
   'nav.retail': 'Retail network',
