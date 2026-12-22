@@ -50,6 +50,9 @@ class SettingsSeeder extends Seeder
         'attendance.early_checkin_min' => [15, 'int', 'proposed', 'attendance', false, false],
         'attendance.max_accuracy_m' => [50, 'int', 'proposed', 'attendance', false, false],
         'attendance.no_show_grace_min' => [30, 'int', 'proposed', 'attendance', false, false],
+        'attendance.reminder_first_min' => [1440, 'int', 'proposed', 'attendance', false, false],   // 0 switches a reminder off
+        'attendance.reminder_second_min' => [120, 'int', 'proposed', 'attendance', false, false],
+        'attendance.on_the_way_window_min' => [180, 'int', 'proposed', 'attendance', false, false],
         'attendance.qr_ttl_sec' => [30, 'int', 'proposed', 'attendance', false, false],
         'evidence.allow_gallery' => [false, 'bool', 'proposed', 'evidence', false, false],
         // Review

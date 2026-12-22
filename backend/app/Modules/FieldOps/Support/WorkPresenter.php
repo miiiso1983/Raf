@@ -2,6 +2,7 @@
 
 namespace App\Modules\FieldOps\Support;
 
+use App\Modules\FieldOps\Services\Attendance;
 use App\Modules\FieldOps\Services\Evidence;
 use App\Modules\FieldOps\Services\Extensions;
 use App\Modules\FieldOps\Services\Work;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** One booking's field work: the frozen SOP, status on both machines, evidence, answers, attendance and review history. */
 class WorkPresenter
 {
-    public function __construct(private Work $work, private Evidence $evidence, private Extensions $extensions) {}
+    public function __construct(private Work $work, private Evidence $evidence, private Extensions $extensions, private Attendance $attendance) {}
 
     public function present(Assignment $a, bool $requester): array
     {
@@ -29,6 +30,7 @@ class WorkPresenter
             'task' => TaskPresenter::card($task) + ['requires_site_approval' => (bool) $task->requires_site_approval, 'sop_summary' => $task->sop_summary, 'photo_requirements' => $task->photo_requirements ?? []],
             'starts_at' => $a->starts_at->toIso8601String(),
             'ends_at' => $a->ends_at->toIso8601String(),
+            'on_the_way_from' => $this->attendance->onTheWayFrom($a)->toIso8601String(),
             'execution_status' => $slot->execution_status,
             'review_status' => $slot->review_status,
             'review_version' => (int) $slot->review_version,
@@ -41,7 +43,7 @@ class WorkPresenter
             'answers_status' => $response?->status,
             'evidence' => $this->evidence->list($a, withUrls: true),
             'timeline' => [
-                'scheduled_start' => $a->starts_at->toIso8601String(), 'arrived_at' => $a->arrived_at?->toIso8601String(),
+                'scheduled_start' => $a->starts_at->toIso8601String(), 'on_the_way_at' => $a->on_the_way_at?->toIso8601String(), 'arrived_at' => $a->arrived_at?->toIso8601String(),
                 'site_approved_at' => $a->site_approved_at?->toIso8601String(), 'work_started_at' => $a->work_started_at?->toIso8601String(),
                 'work_ended_at' => $a->work_ended_at?->toIso8601String(), 'submitted_at' => $a->submitted_at?->toIso8601String(),
                 'approved_at' => $slot->approved_at ? now()->parse($slot->approved_at)->toIso8601String() : null,

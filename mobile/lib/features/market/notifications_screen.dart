@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../l10n/strings.dart';
+import '../field/work_screen.dart';
 import 'market_format.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -41,6 +42,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       return;
     }
     await _reload();
+  }
+
+  /// A reminder opens the booking it is about, where directions and "on my way" are.
+  Future<void> _open(Map<String, dynamic> n) async {
+    final id = (n['data'] as Map?)?['assignment_id'];
+    if ('${n['type']}'.startsWith('work.reminder') && id is String) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WorkScreen(assignmentId: id)));
+      if (!mounted) return;
+    }
+    await _read(n);
   }
 
   /// Known types have their own text; anything newer than this app version still shows a readable line.
@@ -95,7 +106,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ListTile(
                     leading: Icon(n['read_at'] == null ? Icons.circle : Icons.circle_outlined, size: 12),
                     title: Text(_title(context, n)),
-                    onTap: () => _read(n),
+                    onTap: () => _open(n),
                     subtitle: Text(baghdad('${n['created_at']}'.replaceFirst(' ', 'T')).toIso8601String().substring(0, 16).replaceFirst('T', ' ')),
                   ),
               ],

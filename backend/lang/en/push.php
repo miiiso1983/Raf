@@ -47,7 +47,10 @@ return [
     'work.awaiting_site_approval' => 'A worker is waiting for the go-ahead',
     'work.correction_requested' => 'A correction was requested on your work',
     'work.no_show' => 'Marked as no-show',
+    'work.on_the_way' => 'The worker is on the way',
     'work.rejected' => 'Your work was not approved',
+    'work.reminder' => 'Reminder: you have a task coming up',
+    'work.reminder_soon' => 'Your task starts soon',
     'work.start_approved' => 'You may start the work',
     'work.submitted' => 'A worker submitted work for review',
 ];

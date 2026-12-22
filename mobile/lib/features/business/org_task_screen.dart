@@ -79,6 +79,8 @@ class _OrgTaskScreenState extends State<OrgTaskScreen> {
                           spacing: 4,
                           children: [
                             if (a['execution_status'] != null) StatusChip(a['execution_status'] as String),
+                            if (a['execution_status'] == 'booked' && a['on_the_way_at'] != null)
+                              Text('${tr(context, 'co.on_the_way')} ${baghdad(a['on_the_way_at'] as String).toIso8601String().substring(11, 16)}'),
                             if (a['review_status'] != null && a['review_status'] != 'not_submitted') StatusChip(a['review_status'] as String),
                           ],
                         ),

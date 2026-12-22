@@ -18,7 +18,7 @@ class Assignment extends Model
     {
         return [
             'booked_at' => 'datetime', 'cancelled_at' => 'datetime', 'starts_at' => 'datetime', 'ends_at' => 'datetime',
-            'arrived_at' => 'datetime', 'site_approved_at' => 'datetime', 'work_started_at' => 'datetime', 'work_ended_at' => 'datetime', 'submitted_at' => 'datetime',
+            'on_the_way_at' => 'datetime', 'arrived_at' => 'datetime', 'site_approved_at' => 'datetime', 'work_started_at' => 'datetime', 'work_ended_at' => 'datetime', 'submitted_at' => 'datetime',
         ];
     }
 

@@ -1,7 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { AppNotification } from '@rafgo/web-core'
 
-const WORK = new Set(['work.submitted', 'work.arrived', 'work.awaiting_site_approval', 'work.no_show', 'extension.proposed', 'extension.accepted'])
+const WORK = new Set(['work.submitted', 'work.on_the_way', 'work.arrived', 'work.awaiting_site_approval', 'work.no_show', 'extension.proposed', 'extension.accepted'])
 
 /** The page a notification is about, inside the current organization; null when there is none. */
 export function notificationLink(org: string, n: AppNotification): RouteLocationRaw | null {
