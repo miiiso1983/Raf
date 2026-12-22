@@ -31,7 +31,7 @@ class RequesterWorkController extends Controller
         return response()->json($this->presenter->present($a, requester: true));
     }
 
-    /** GET /organizations/{org}/today — the company's home page: attendance, review queue and overdue pay (REQ-ASG-012). */
+    /** GET /organizations/{org}/today — the company's home page: attendance, review queue and overdue pay (ADR-070). */
     public function today(Organization $organization, TodayBoard $board): JsonResponse
     {
         $m = $this->ctx->membership();

@@ -8,7 +8,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Feature\Phase4\FinanceHelpers;
 use Tests\TestCase;
 
-/** The company's home page: who arrived, who is late, what waits for review, overdue pay (REQ-ASG-012, REQ-ATT-005, REQ-REV-002). */
+/** The company's home page: who arrived, who is late, what waits for review, overdue pay. */
 class TodayBoardTest extends TestCase
 {
     use FinanceHelpers, RefreshDatabase;
