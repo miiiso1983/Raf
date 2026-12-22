@@ -36,6 +36,7 @@ const groups = computed<NavGroup[]>(() => {
       ...item('budgets', 'nav.budgets', 'pie', can('budgets.view')),
     ] },
     { label: t('nav.g_network'), items: [
+      ...item('company', 'nav.company', 'briefcase'),
       ...item('branches', 'nav.branches', 'pin', can('branches.view')),
       ...item('retail', 'nav.retail', 'store'),
       ...item('catalog', 'nav.catalog', 'tag', can('tasks.view')),

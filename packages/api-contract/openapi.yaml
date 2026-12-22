@@ -292,6 +292,45 @@ paths:
       responses:
         '200': { description: Promoter details }
         '404': { $ref: '#/components/responses/Problem' }
+  /organizations/{organization}/today:
+    get:
+      tags: [work]
+      operationId: organizationToday
+      summary: The company's working day in Baghdad time (tasks.view, own branches only for branch-scoped roles)
+      description: >-
+        Today's bookings with an attendance state (no_show, late, awaiting_site_approval, on_site, upcoming, submitted, no_show_confirmed),
+        no-shows of earlier days that still need a decision, submitted work waiting for review and overdue worker pay.
+        `late` starts after the `reliability.late_grace_min` setting. `review` is null without work.review and
+        `overdue_payments` is null without receivables.view. `worker.phone` is null without worker.contact.view.
+        At most 200 attendance rows and 8 review rows are listed; the totals always count all of them.
+      parameters:
+        - { name: organization, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Today's board
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, generated_at, tasks, attendance, review, overdue_payments]
+                properties:
+                  date: { type: string, format: date }
+                  generated_at: { type: string, format: date-time }
+                  tasks: { type: object, properties: { total: { type: integer }, open_slots: { type: integer } } }
+                  attendance:
+                    type: object
+                    properties:
+                      total: { type: integer }
+                      arrived: { type: integer }
+                      late: { type: integer }
+                      no_show: { type: integer }
+                      upcoming: { type: integer }
+                      awaiting_site_approval: { type: integer }
+                      data: { type: array, items: { type: object } }
+                  review: { type: [object, 'null'], properties: { total: { type: integer }, data: { type: array, items: { type: object } } } }
+                  overdue_payments: { type: [object, 'null'], properties: { count: { type: integer }, amount_iqd: { type: integer }, oldest_due_at: { type: [string, 'null'], format: date-time } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /organizations/{organization}/work/review-queue:
     get:
       tags: [work]

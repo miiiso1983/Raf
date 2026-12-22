@@ -23,6 +23,18 @@ export function formatDateTime(iso: string | null | undefined, locale: string): 
   }).format(new Date(iso))
 }
 
+/** Time of day in Baghdad, e.g. "09:30". */
+export function formatTime(iso: string | null | undefined, locale: string): string {
+  if (!iso) return '—'
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ar-IQ-u-nu-latn', { timeStyle: 'short', timeZone: 'Asia/Baghdad' }).format(new Date(iso))
+}
+
+/** Weekday and date in Baghdad, e.g. "Tuesday 22 December". */
+export function formatDate(iso: string | null | undefined, locale: string): string {
+  if (!iso) return '—'
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ar-IQ-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Baghdad' }).format(new Date(iso))
+}
+
 /** Pick the best translation from a {ar, en, ku} object. */
 export function localized(value: Record<string, string | null | undefined> | null | undefined, locale: string): string {
   if (!value) return ''
