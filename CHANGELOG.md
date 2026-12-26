@@ -4,6 +4,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Changed — Domain, 2026-12-12
+- Release mobile builds default to `https://rafgoapp.com/api/v1`; the Cloudways deploy keeps `APP_URL` in `.env` in step with the GitHub variable; deployment guide covers connecting the GoDaddy domain.
+
 ### Added — Company home page (owner request), 2026-12-22
 - Business web opens on "Today": who arrived, who is late or absent, places without a worker, work waiting for review (nearest deadline first) and overdue worker pay. Refreshes every minute. New endpoint `GET /organizations/{org}/today` (ADR-070).
 - The company's details, verification and ratings moved from "Overview" to their own page, "Company profile" (`/o/{org}/company`).
