@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../l10n/strings.dart';
+import '../field/work_screen.dart';
 import 'market_format.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -33,6 +34,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await _reload();
   }
 
+  Future<void> _read(Map<String, dynamic> n) async {
+    if (n['read_at'] != null) return;
+    try {
+      await SessionScope.of(context).api.post('/me/notifications/${n['id']}/read');
+    } on Exception catch (_) {
+      return;
+    }
+    await _reload();
+  }
+
+  /// A reminder opens the booking it is about, where directions and "on my way" are.
+  Future<void> _open(Map<String, dynamic> n) async {
+    final id = (n['data'] as Map?)?['assignment_id'];
+    if ('${n['type']}'.startsWith('work.reminder') && id is String) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => WorkScreen(assignmentId: id)));
+      if (!mounted) return;
+    }
+    await _read(n);
+  }
+
   /// Known types have their own text; anything newer than this app version still shows a readable line.
   String _title(BuildContext context, Map<String, dynamic> n) {
     final key = 'notification.${n['type']}';
@@ -47,7 +68,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'market.notifications')),
-        actions: [IconButton(tooltip: tr(context, 'market.read_all'), icon: const Icon(Icons.done_all), onPressed: _readAll)],
+        actions: [
+          IconButton(tooltip: tr(context, 'market.read_all'), icon: const Icon(Icons.done_all), onPressed: _readAll),
+          IconButton(
+            key: const Key('notification-settings'),
+            tooltip: tr(context, 'notif.settings'),
+            icon: const Icon(Icons.tune),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationSettingsScreen())),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _reload,
@@ -77,6 +106,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ListTile(
                     leading: Icon(n['read_at'] == null ? Icons.circle : Icons.circle_outlined, size: 12),
                     title: Text(_title(context, n)),
+                    onTap: () => _open(n),
                     subtitle: Text(baghdad('${n['created_at']}'.replaceFirst(' ', 'T')).toIso8601String().substring(0, 16).replaceFirst('T', ' ')),
                   ),
               ],
@@ -84,6 +114,77 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Which kinds of notification reach the phone (REQ-NTF-002). Required kinds (bookings, account, payments) stay on.
+class NotificationSettingsScreen extends StatefulWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  State<NotificationSettingsScreen> createState() => _NotificationSettingsScreenState();
+}
+
+class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
+  List<Map<String, dynamic>>? prefs;
+  bool failed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (prefs == null && !failed) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await SessionScope.of(context).api.get('/me/notification-preferences');
+      if (mounted) setState(() => prefs = ((r['data'] as List?) ?? const []).cast<Map<String, dynamic>>());
+    } on Exception catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  Future<void> _set(String category, bool push) async {
+    try {
+      final r = await SessionScope.of(context).api.put('/me/notification-preferences', {
+        'preferences': [
+          {'category': category, 'push': push},
+        ],
+      });
+      if (mounted) setState(() => prefs = ((r['data'] as List?) ?? const []).cast<Map<String, dynamic>>());
+    } on Exception catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = prefs;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr(context, 'notif.settings'))),
+      body: failed
+          ? Center(
+              child: TextButton(
+                onPressed: () {
+                  setState(() => failed = false);
+                  _load();
+                },
+                child: Text(tr(context, 'common.retry')),
+              ),
+            )
+          : list == null
+          ? Center(child: Text(tr(context, 'common.loading')))
+          : ListView(
+              children: [
+                Padding(padding: const EdgeInsetsDirectional.all(16), child: Text(tr(context, 'notif.settings_hint'))),
+                for (final p in list)
+                  SwitchListTile(
+                    title: Text(tr(context, 'notif.category.${p['category']}')),
+                    subtitle: p['mandatory'] == true ? Text(tr(context, 'notif.mandatory')) : null,
+                    value: p['push'] == true,
+                    onChanged: p['mandatory'] == true ? null : (v) => _set('${p['category']}', v),
+                  ),
+              ],
+            ),
     );
   }
 }

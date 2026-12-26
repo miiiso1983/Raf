@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'rafgo_tokens.dart';
 
-/// Shared building blocks of the Soft Field design (ADR-069, builds on ADR-055): soft white highlight
+/// Shared building blocks of the Soft Field design (ADR-076, builds on ADR-055): soft white highlight
 /// cards, tinted icon tiles, section headers and the brand mark. Brand colours only; fonts come from the theme.
 
 /// Accent colour that stays readable on the current surface (teal 700 in light, turquoise in dark).

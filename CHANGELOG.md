@@ -4,10 +4,42 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
-### Changed — Soft Field design system (ADR-069), 2026-12-13
+### Added — Company home page (owner request), 2026-12-22
+- Business web opens on "Today": who arrived, who is late or absent, places without a worker, work waiting for review (nearest deadline first) and overdue worker pay. Refreshes every minute. New endpoint `GET /organizations/{org}/today` (ADR-070).
+- The company's details, verification and ratings moved from "Overview" to their own page, "Company profile" (`/o/{org}/company`).
+
+### Added — Task filters and map (owner request), 2026-12-22
+- Worker app: filter nearby tasks by pay, day, distance and work type; see them on a map; widen the distance in one tap when nothing is near (ADR-071).
+
+### Added — Faster task creation on the business web (owner request), 2026-12-22
+- The task form has three short steps with a review before saving; the place can be picked on a map or pasted from Google Maps; night shifts end on the next day (ADR-074).
+- "Repeat last task" fills the form from the last posted task with a new date and offers it to the same worker after publishing. "Duplicate" on a task page opens the same form instead of a draft with the old date.
+- API: `sort=newest` on the task list; governorates return the coordinates of their capitals.
+
+### Added — Company payment record, 2026-12-22
+- Workers see the company's rating, share of payments made on time and usual days to pay in the task list and before booking (REQ-RAT-004, ADR-072). Two new settings, added to seeded servers by a migration.
+
+### Added — Task reminders, directions and "on my way" (ADR-075), 2026-12-22
+- Worker reminders one day and two hours before a booking starts; both times are admin settings.
+- Mobile: "Open directions" on the task and the booking, and "On my way" from three hours before the start. A reminder in the notification list opens its booking.
+- Company web and mobile show when the worker left, and the person who created the task is notified once.
+
+### Added — Shelf condition report (owner request), 2026-12-22
+- Business web: availability and price compliance per store and per product, each store's visits with before/after photos, CSV export and a printable store page (ADR-073).
+- "Shelf condition check" template whose questions repeat for every product on the task; organization templates can repeat a section too. Works in app versions already installed.
+- The availability, stock-out, planogram and price KPIs on the reports page now show real numbers from approved work.
+- Platform setting `reports.price_tolerance_pct` (default 0, proposed).
+
+### Fixed — Task form map, 2026-12-22
+- The map picture was blocked on business web pages opened or refreshed by their own address, because Nginx-only servers take the page's security policy from the Laravel route, not from `.htaccess`.
+
+### Changed — Soft Field design system (ADR-076), 2026-12-13
 - Design tokens: cool canvas, surface/container ramps for light and dark, status containers, card and button radii, soft shadow; contrast check extended to every new pair (all pass).
 - Web (business and admin): borderless soft cards and tables, tinted status chips and banners, white floating sidebar, pill search, flat navy sign-in panel, Inter for English and numbers, reduced-motion support.
 - Mobile: Material theme from the new tokens (soft cards, 16px buttons, accent-container navigation indicator, tonal chips and inputs), white highlight cards instead of the navy gradient, Inter bundled for English.
+
+### Security
+- league/commonmark 2.11.1 (published advisory).
 
 ### Added — Phase 7 (Production readiness), 2026-12-11
 - Security: cross-tenant probe over all id routes, security headers and CSP, web/app token lifetimes and server-side idle timeouts (ADR-056), CSV injection guard, production CORS, production env template.

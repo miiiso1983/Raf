@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import QRCode from 'qrcode'
 import { useRouter } from 'vue-router'
 import { StatePanel, StatusChip, formatDateTime, formatIQD, get, localized, post, put, useAction, useI18n, useResource, useSession } from '@rafgo/web-core'
-import { OPEN_STATES, type TaskFull, type WorkerPublic } from './types'
+import { OPEN_STATES, type TaskFull, type TaskOutcome, type WorkerPublic } from './types'
 
 interface Applicant { id: string; status: string; note: string | null; match_score: number; worker: WorkerPublic }
 
@@ -16,7 +16,10 @@ const res = useResource(() => get<TaskFull>(base.value))
 const applicants = useResource(() => get<{ data: Applicant[] }>(`${base.value}/applications`), false)
 const favorites = useResource(() => get<{ data: WorkerPublic[] }>(`/organizations/${props.org}/favorites`), false)
 const action = useAction()
-const warnings = ref<string[]>([])
+/** Result of saving on the previous page; shown once, so a reload does not repeat it. */
+const outcome = ref<TaskOutcome | null>(typeof history.state?.outcome === 'string' ? JSON.parse(history.state.outcome) : null)
+if (outcome.value) history.replaceState({ ...history.state, outcome: undefined }, '')
+const warnings = ref<string[]>(outcome.value?.warnings ?? [])
 const cancelDialog = ref<HTMLDialogElement>()
 const qrDialog = ref<HTMLDialogElement>()
 const qrImage = ref('')
@@ -65,6 +68,8 @@ async function cancel() {
   await refresh(r)
 }
 async function duplicate() {
+  // The form asks for a new day first. A route has no form, so it is copied on the server as before.
+  if (task.value?.type !== 'route') return router.push({ name: 'task-new', params: { org: props.org }, query: { repeat: props.task } })
   const r = await action.run(() => post<TaskFull>(`${base.value}/duplicate`, {}, key()))
   if (r) router.push({ name: 'task', params: { org: props.org, task: r.id } })
 }
@@ -92,6 +97,11 @@ const favorite = async (workerId: string) => {
       </div>
       <p v-if="action.notice.value" class="rg-banner rg-banner-success" role="status">{{ action.notice.value }}</p>
       <p v-if="action.error.value" class="rg-error" role="alert">{{ action.error.value.message }}</p>
+      <p v-if="outcome?.publishError" class="rg-banner rg-banner-warning" role="alert">{{ t('task.saved_not_published') }} {{ outcome.publishError }}</p>
+      <p v-for="o in outcome?.offers" :key="o.id" :class="['rg-banner', o.status === 'sent' ? 'rg-banner-success' : 'rg-banner-warning']" role="status" :data-testid="`offer-${o.status}`">
+        {{ t(`task.again.${o.status}`, { name: o.name }) }}<template v-if="o.message"> {{ o.message }}</template>
+        <button v-if="o.status !== 'sent' && can('favorites.manage') && favorites.data.value && !favorites.data.value.data.some((f) => f.id === o.id)" class="rg-btn rg-btn-secondary" @click="favorite(o.id)">☆ {{ t('task.add_favorite') }}</button>
+      </p>
       <p v-for="w in warnings" :key="w" class="rg-banner" role="status">{{ t(`task.warning.${w}`) }}</p>
       <p v-if="task.approval && ['pending', 'returned', 'rejected', 'expired'].includes(task.approval.status)" class="rg-banner" role="status" data-testid="approval-banner">
         {{ t(`apr.task_banner.${task.approval.status}`) }}<template v-if="task.approval.reason"> — {{ task.approval.reason }}</template>
@@ -128,6 +138,7 @@ const favorite = async (workerId: string) => {
                 <td :data-label="t('common.status')"><StatusChip :status="a.status" /></td>
                 <td :data-label="t('work.progress')">
                   <StatusChip v-if="a.execution_status" :status="a.execution_status" />
+                  <span v-if="a.execution_status === 'booked' && a.on_the_way_at" class="rg-chip rg-chip-info" data-testid="on-the-way">{{ t('work.on_the_way', { time: formatDateTime(a.on_the_way_at, locale) }) }}</span>
                   <StatusChip v-if="a.review_status && a.review_status !== 'not_submitted'" :status="a.review_status" />
                 </td>
                 <td :data-label="t('common.actions')" class="rg-row">

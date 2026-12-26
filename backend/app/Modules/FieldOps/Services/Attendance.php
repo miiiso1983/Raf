@@ -11,6 +11,7 @@ use App\Modules\Marketplace\Models\TaskSlot;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Shared\Support\Geo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -39,6 +40,36 @@ class Attendance
             }
             $this->pending = [];
         }
+    }
+
+    /**
+     * The worker says they have left for the site (ADR-075). Only the time is stored, never a location, and it does not
+     * replace the check-in or stop the no-show timer. Safe to repeat: the first time is kept and the company is told once.
+     */
+    public function onTheWay(Assignment $a): array
+    {
+        return DB::transaction(function () use ($a) {
+            [, $slot, $a] = $this->lock($a);
+            if ($a->on_the_way_at) {
+                return ['on_the_way_at' => $a->on_the_way_at->toIso8601String(), 'replayed' => true];
+            }
+            if ($a->status !== 'active' || $slot->execution_status !== 'booked' || now()->gte($a->ends_at)) {
+                throw DomainError::make('work.invalid_state', 409, [], ['execution_status' => $slot->execution_status]);
+            }
+            if (now()->lt($this->onTheWayFrom($a))) {
+                throw DomainError::make('attendance.on_the_way_too_early', 409, ['minutes' => (int) $this->settings->get('attendance.on_the_way_window_min')]);
+            }
+            $a->update(['on_the_way_at' => now()]);
+            $worker = DB::table('worker_profiles')->where('id', $a->worker_profile_id)->first(['first_name', 'family_name']);
+            $this->notices->toRequester($a, 'work.on_the_way', ['name' => $worker->first_name.' '.$worker->family_name], 'work.on_the_way:'.$a->ulid);
+
+            return ['on_the_way_at' => $a->on_the_way_at->toIso8601String()];
+        });
+    }
+
+    public function onTheWayFrom(Assignment $a): Carbon
+    {
+        return $a->starts_at->copy()->subMinutes((int) $this->settings->get('attendance.on_the_way_window_min'));
     }
 
     /** @var list<array> risk signals recorded after the transaction */

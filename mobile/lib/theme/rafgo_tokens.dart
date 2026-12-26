@@ -232,7 +232,7 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
     labelSmall: base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 12),
     bodySmall: base.textTheme.bodySmall?.copyWith(color: muted),
   );
-  // Soft Field (ADR-069): white cards on a cool canvas with soft ambient shadow and no outline,
+  // Soft Field (ADR-076): white cards on a cool canvas with soft ambient shadow and no outline,
   // 16px buttons, pill chips and navigation indicator in the accent container.
   return base.copyWith(
     textTheme: text,

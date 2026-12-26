@@ -102,6 +102,7 @@ Compensation becomes a receivable line; no money moves through RafGo.
 |---|---|---|---|---|
 | BR-RAT-01 | Double-blind reveal | — | — | APPROVED |
 | BR-RAT-02 | Rating window | `ratings.window_days` | 7 | PROPOSED |
+| BR-RAT-03 | Company payment record shown to workers: rolling window, minimum sample | `trust.payment_window_days`, `trust.payment_min_sample` | 180 / 3 | PROPOSED |
 | BR-REL-01 | Reliability uses facts only; no penalty for declining or inactivity | — | — | APPROVED |
 | BR-REL-02 | Reliability formula (rolling 90 days, Bayesian smoothed) | `reliability.formula` | v1 in §10 below | PROPOSED |
 | BR-LVL-01 | Levels Trainee→Platinum thresholds | `academy.levels` | Bronze: 5 tasks + orientation; Silver: 25 tasks, rel ≥ 85; Gold: 75, rel ≥ 90, 1 pro course; Platinum: 200, rel ≥ 95, 3 courses | PROPOSED |

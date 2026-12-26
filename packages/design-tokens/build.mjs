@@ -40,7 +40,7 @@ const pairs = [
   ['text', 'bg', 4.5], ['text', 'surface', 4.5], ['textMuted', 'surface', 4.5], ['onAccent', 'accent', 4.5],
   ['accentText', 'surface', 4.5], ['onNav', 'nav', 4.5], ['focus', 'surface', 3],
   ['success', 'surface', 4.5], ['warning', 'surface', 4.5], ['danger', 'surface', 4.5], ['info', 'surface', 4.5],
-  // Soft Field (ADR-069): muted text on the canvas and on tonal fills, and every status/accent container pair.
+  // Soft Field (ADR-076): muted text on the canvas and on tonal fills, and every status/accent container pair.
   ['textMuted', 'bg', 4.5], ['textMuted', 'surfaceHigh', 4.5], ['text', 'surfaceHigh', 4.5], ['accentText', 'surfaceAlt', 4.5],
   ['onAccentContainer', 'accentContainer', 4.5], ['onSuccessContainer', 'successContainer', 4.5], ['onWarningContainer', 'warningContainer', 4.5],
   ['onDangerContainer', 'dangerContainer', 4.5], ['onInfoContainer', 'infoContainer', 4.5], ['accentText', 'accentContainer', 3],
@@ -139,7 +139,7 @@ ThemeData rafGoTheme({required Brightness brightness, required String languageCo
     labelSmall: base.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 12),
     bodySmall: base.textTheme.bodySmall?.copyWith(color: muted),
   );
-  // Soft Field (ADR-069): white cards on a cool canvas with soft ambient shadow and no outline,
+  // Soft Field (ADR-076): white cards on a cool canvas with soft ambient shadow and no outline,
   // 16px buttons, pill chips and navigation indicator in the accent container.
   return base.copyWith(
     textTheme: text,

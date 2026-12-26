@@ -12,7 +12,8 @@ export const router = createRouter({
       component: () => import('./views/OrgShell.vue'),
       props: true,
       children: [
-        { path: '', name: 'overview', component: () => import('./views/OverviewView.vue'), props: true },
+        { path: '', name: 'overview', component: () => import('./views/HomeView.vue'), props: true },
+        { path: 'company', name: 'company', component: () => import('./views/CompanyView.vue'), props: true },
         { path: 'branches', name: 'branches', component: () => import('./views/BranchesView.vue'), props: true },
         { path: 'members', name: 'members', component: () => import('./views/MembersView.vue'), props: true },
         { path: 'retail', name: 'retail', component: () => import('./views/RetailView.vue'), props: true },
@@ -38,6 +39,8 @@ export const router = createRouter({
         { path: 'campaigns', name: 'campaigns', component: () => import('./views/enterprise/CampaignsView.vue'), props: true },
         { path: 'campaigns/:campaign', name: 'campaign', component: () => import('./views/enterprise/CampaignDetail.vue'), props: true },
         { path: 'reports', name: 'reports', component: () => import('./views/enterprise/ReportsView.vue'), props: true },
+        { path: 'reports/shelf', name: 'shelf', component: () => import('./views/enterprise/ShelfReportView.vue'), props: true },
+        { path: 'reports/shelf/:store', name: 'shelf-store', component: () => import('./views/enterprise/ShelfStoreView.vue'), props: true },
         { path: 'disputes', name: 'disputes', component: () => import('./views/trust/DisputesView.vue'), props: true },
         { path: 'disputes/:dispute', name: 'dispute', component: () => import('./views/trust/DisputeDetail.vue'), props: true },
         { path: 'messages', name: 'messages', component: () => import('./views/trust/MessagesView.vue'), props: true },

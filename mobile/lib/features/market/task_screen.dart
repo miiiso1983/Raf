@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../core/api_client.dart';
+import '../../core/directions.dart';
 import '../../l10n/strings.dart';
 import '../../theme/rafgo_tokens.dart';
 import '../../theme/rg_widgets.dart';
+import 'company_trust.dart';
 import 'market_format.dart';
 
 /// Task detail with the exact terms the worker accepts (REQ-ASG-001). Booking sends the terms hash it showed,
@@ -223,12 +225,14 @@ class _TaskScreenState extends State<TaskScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (place.isNotEmpty) _tile(context, Icons.location_on_rounded, place),
+                      Align(alignment: AlignmentDirectional.centerStart, child: DirectionsButton(task: task)),
                       _tile(context, Icons.group_outlined, tr(context, 'market.places', {'n': '${task['open_slots']}'})),
                       if (task['sop_summary'] != null) _tile(context, Icons.checklist_rounded, task['sop_summary'] as String),
                     ],
                   ),
                 ),
               ),
+              CompanyTrustSection(task: task),
               const SizedBox(height: 12),
               Card(
                 margin: EdgeInsets.zero,

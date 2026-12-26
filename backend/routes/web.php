@@ -19,7 +19,8 @@ foreach (['app', 'admin'] as $spa) {
         return response()->file($index, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Cache-Control' => 'no-cache',
-            'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+            // The map tiles of the task form (ADR-074). Keep in step with infra/cloudways/spa.htaccess, which Nginx-only servers ignore.
+            'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(self), payment=()',
         ]);
     })->where('path', '^(?!assets/).*$');

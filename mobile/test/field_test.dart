@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rafgo_mobile/app.dart';
 import 'package:rafgo_mobile/core/api_client.dart';
+import 'package:rafgo_mobile/core/directions.dart';
 import 'package:rafgo_mobile/core/outbox.dart';
 import 'package:rafgo_mobile/core/session.dart';
 import 'package:rafgo_mobile/features/field/work_screen.dart';
@@ -44,11 +45,14 @@ class FakeServer {
   final calls = <String>[];
   final bodies = <String, Object?>{};
   int photos = 0;
+  String? onTheWayAt;
+  DateTime onTheWayFrom = DateTime.now().subtract(const Duration(minutes: 5));
 
   Map<String, dynamic> work() => {
         'id': 'A1', 'status': 'active', 'execution_status': exec, 'review_status': exec == 'submitted' ? 'under_review' : 'not_submitted',
         'review_due_at': '2026-12-12T09:00:00+00:00', 'starts_at': '2026-12-11T06:00:00+00:00', 'ends_at': '2026-12-11T10:00:00+00:00',
-        'task': {'id': 'T1', 'title': 'ترتيب رفوف المشروبات', 'photo_requirements': []}, 'sop': schema, 'answers': {}, 'correction': null,
+        'on_the_way_from': onTheWayFrom.toUtc().toIso8601String(), 'timeline': {'on_the_way_at': onTheWayAt},
+        'task': {'id': 'T1', 'title': 'ترتيب رفوف المشروبات', 'photo_requirements': [], 'location': {'lat': 33.312, 'lng': 44.42}}, 'sop': schema, 'answers': {}, 'correction': null,
         'evidence': [for (var i = 0; i < photos; i++) {'id': 'E$i', 'category': 'after', 'form_field_key': 'after_photos'}], 'extensions': [],
       };
 
@@ -60,6 +64,9 @@ class FakeServer {
     switch (key) {
       case 'GET /me/assignments/A1':
         return json(work());
+      case 'POST /me/assignments/A1/on-the-way':
+        onTheWayAt = '2026-12-11T05:10:00+00:00';
+        return json({'on_the_way_at': onTheWayAt});
       case 'POST /me/assignments/A1/check-in':
         final b = bodies[key] as Map;
         if (b['method'] == 'gps' && refuseGps) {
@@ -86,6 +93,57 @@ class FakeServer {
 }
 
 void main() {
+  Future<FakeServer> openWork(WidgetTester tester, {DateTime? from}) async {
+    final server = FakeServer();
+    if (from != null) server.onTheWayFrom = from;
+    FieldDevice.store = MemoryOutboxStore();
+    final api = ApiClient(baseUrl: 'http://x/api/v1', client: MockClient(server.handle))
+      ..token = 't'
+      ..context = 'worker';
+    await tester.pumpWidget(SessionScope(
+      session: Session(api: api, store: MemoryTokenStore()),
+      child: const MaterialApp(
+        locale: Locale('ar'),
+        supportedLocales: [Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: WorkScreen(assignmentId: 'A1'),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    return server;
+  }
+
+  testWidgets('directions open the task point, and "on my way" is sent once (ADR-075)', (tester) async {
+    final opened = <Uri>[];
+    final original = Directions.open;
+    addTearDown(() => Directions.open = original);
+    Directions.open = (u) async {
+      opened.add(u);
+      return opened.length == 1;
+    };
+    final server = await openWork(tester);
+    await tester.tap(find.byKey(const Key('directions')));
+    await tester.pumpAndSettle();
+    expect(opened.single.toString(), 'https://www.google.com/maps/dir/?api=1&destination=33.312%2C44.42');
+    expect(find.text('تعذّر فتح الخرائط على هذا الهاتف.'), findsNothing);
+    await tester.tap(find.byKey(const Key('directions')));
+    await tester.pumpAndSettle();
+    expect(find.text('تعذّر فتح الخرائط على هذا الهاتف.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('on-the-way')));
+    await tester.pumpAndSettle();
+    expect(server.calls.where((c) => c == 'POST /me/assignments/A1/on-the-way').length, 1);
+    expect(find.byKey(const Key('on-the-way')), findsNothing);
+    expect(find.text('بلّغنا الشركة الساعة 08:10 إنك بالطريق'), findsOneWidget);
+    expect(find.byKey(const Key('check-in')), findsOneWidget); // still has to check in on arrival
+  });
+
+  testWidgets('"on my way" is hidden until its time comes', (tester) async {
+    await openWork(tester, from: DateTime.now().add(const Duration(hours: 5)));
+    expect(find.byKey(const Key('on-the-way')), findsNothing);
+    expect(find.byKey(const Key('directions')), findsOneWidget);
+  });
+
   testWidgets('check-in falls back to QR, photo queues offline and syncs, submit shows field errors', (tester) async {
     final server = FakeServer();
     FieldDevice.location = FakeLocation();
