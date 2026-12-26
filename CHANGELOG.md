@@ -36,6 +36,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ### Fixed — Task form map, 2026-12-22
 - The map picture was blocked on business web pages opened or refreshed by their own address, because Nginx-only servers take the page's security policy from the Laravel route, not from `.htaccess`.
 
+### Changed — Soft Field design system (ADR-076), 2026-12-13
+- Design tokens: cool canvas, surface/container ramps for light and dark, status containers, card and button radii, soft shadow; contrast check extended to every new pair (all pass).
+- Web (business and admin): borderless soft cards and tables, tinted status chips and banners, white floating sidebar, pill search, flat navy sign-in panel, Inter for English and numbers, reduced-motion support.
+- Mobile: Material theme from the new tokens (soft cards, 16px buttons, accent-container navigation indicator, tonal chips and inputs), white highlight cards instead of the navy gradient, Inter bundled for English.
+
 ### Security
 - league/commonmark 2.11.1 (published advisory).
 

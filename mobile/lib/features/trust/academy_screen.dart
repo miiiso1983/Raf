@@ -25,18 +25,18 @@ class AcademyScreen extends StatelessWidget {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(tr(context, 'aca.hero'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+                      Text(tr(context, 'aca.hero'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                       const SizedBox(height: 8),
-                      Text(tr(context, 'aca.progress', {'p': '$passed', 'n': '${items.length}'}), style: const TextStyle(color: RafGoColors.brandTurquoise, fontWeight: FontWeight.w800)),
+                      Text(tr(context, 'aca.progress', {'p': '$passed', 'n': '${items.length}'}), style: TextStyle(color: rgAccentText(context), fontWeight: FontWeight.w800)),
                       const SizedBox(height: 10),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(value: items.isEmpty ? 0 : passed / items.length, backgroundColor: Colors.white24, color: RafGoColors.brandTurquoise),
+                        child: LinearProgressIndicator(value: items.isEmpty ? 0 : passed / items.length, backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh, color: RafGoColors.brandTeal),
                       ),
                     ]),
                   ),
                   const SizedBox(width: 12),
-                  const Icon(Icons.school_rounded, size: 48, color: RafGoColors.brandTurquoise),
+                  Icon(Icons.school_rounded, size: 48, color: rgAccentText(context)),
                 ]),
               ),
               const SizedBox(height: 12),
@@ -186,17 +186,17 @@ class _CertificateCard extends StatelessWidget {
     return RgHeroCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.workspace_premium_rounded, color: RafGoColors.brandTurquoise, size: 32),
+          Icon(Icons.workspace_premium_rounded, color: rgAccentText(context), size: 32),
           const SizedBox(width: 10),
-          Expanded(child: Text(tr(context, 'aca.certificate'), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white))),
-          Text('${cert['score']}%', style: const TextStyle(color: RafGoColors.brandTurquoise, fontWeight: FontWeight.w800, fontSize: 20)),
+          Expanded(child: Text(tr(context, 'aca.certificate'), style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface))),
+          Text('${cert['score']}%', style: TextStyle(color: rgAccentText(context), fontWeight: FontWeight.w800, fontSize: 20)),
         ]),
         const SizedBox(height: 8),
-        Text(pick(context, cert['course']), style: const TextStyle(color: Colors.white)),
-        Text('${cert['issuer']}', style: TextStyle(color: Colors.white.withValues(alpha: .7), fontSize: 12)),
+        Text(pick(context, cert['course']), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+        Text('${cert['issuer']}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
         const SizedBox(height: 8),
-        SelectableText(cert['code'] as String, textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white, letterSpacing: 2, fontWeight: FontWeight.w700)),
-        Text(tr(context, 'aca.verify_hint'), style: TextStyle(color: Colors.white.withValues(alpha: .7), fontSize: 12)),
+        SelectableText(cert['code'] as String, textDirection: TextDirection.ltr, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, letterSpacing: 2, fontWeight: FontWeight.w700)),
+        Text(tr(context, 'aca.verify_hint'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
       ]),
     );
   }
@@ -305,8 +305,8 @@ class _QuizScreenState extends State<QuizScreen> {
               width: 140,
               height: 140,
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: passed ? rgHeroGradient : null, color: passed ? null : theme.colorScheme.error.withValues(alpha: .1)),
-              child: Text('${r['score']}%', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: passed ? RafGoColors.brandTurquoise : theme.colorScheme.error)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: passed ? theme.colorScheme.primaryContainer : theme.colorScheme.errorContainer),
+              child: Text('${r['score']}%', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: passed ? rgAccentText(context) : theme.colorScheme.onErrorContainer)),
             ),
           ),
           const SizedBox(height: 20),

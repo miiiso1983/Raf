@@ -64,7 +64,7 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: _Greeting(), actions: commonActions(context)),
+      appBar: AppBar(toolbarHeight: 72, title: _Greeting(), actions: commonActions(context)),
       body: Column(children: [
         _FeedBar(count: filters.count, onMap: onMap, onFilters: _openFilters, onView: (v) => setState(() => onMap = v)),
         Expanded(
@@ -98,20 +98,20 @@ class _FeedScreenState extends State<FeedScreen> {
                       child: Row(children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(tr(context, 'feed.hero_title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)),
+                            Text(tr(context, 'feed.hero_title'), style: Theme.of(context).textTheme.titleLarge),
                             const SizedBox(height: 6),
                             Text(tr(context, 'feed.hero_count', {'n': '$eligible'}),
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: RafGoColors.brandTurquoise, fontWeight: FontWeight.w800)),
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: rgAccentText(context), fontWeight: FontWeight.w700)),
                             const SizedBox(height: 6),
-                            Text(tr(context, 'feed.hero_hint'), style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 13)),
+                            Text(tr(context, 'feed.hero_hint'), style: Theme.of(context).textTheme.bodySmall),
                           ]),
                         ),
                         const SizedBox(width: 12),
                         Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(color: RafGoColors.brandTurquoise.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
-                          child: const Icon(Icons.near_me_rounded, size: 32, color: RafGoColors.brandTurquoise),
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(16)),
+                          child: Icon(Icons.near_me_rounded, size: 28, color: rgAccentText(context)),
                         ),
                       ]),
                     ),
@@ -206,15 +206,38 @@ class _Greeting extends StatelessWidget {
     final me = SessionScope.of(context).me;
     final name = ((me?['full_name_ar'] ?? me?['full_name_en'] ?? '') as String).trim();
     final first = name.split(' ').first;
-    return Row(children: [
-      CircleAvatar(
-        radius: 18,
-        backgroundColor: rgAccentText(context).withValues(alpha: .12),
-        child: Text(first.isEmpty ? 'R' : first.characters.first, style: TextStyle(fontWeight: FontWeight.w800, color: rgAccentText(context))),
-      ),
-      const SizedBox(width: 10),
-      Flexible(child: Text(first.isEmpty ? tr(context, 'home.hello_anon') : tr(context, 'home.hello', {'name': first}), overflow: TextOverflow.ellipsis)),
-    ]);
+    final hour = DateTime.now().toUtc().add(const Duration(hours: 3)).hour;
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: RafGoColors.brandTeal,
+          child: Text(
+            first.isEmpty ? 'R' : first.characters.first,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Colors.white),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                tr(context, hour < 12 ? 'sf.morning' : 'sf.evening'),
+                style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+              Text(
+                first.isEmpty ? tr(context, 'home.hello_anon') : tr(context, 'home.hello', {'name': first}),
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -230,7 +253,19 @@ class TaskCardTile extends StatelessWidget {
     final reason = task['ineligible_reason'] as String?;
     final theme = Theme.of(context);
     final accent = rgAccentText(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final verified = (task['organization'] as Map?)?['verified'] == true;
+    final address = (task['address'] as String?) ?? '';
+    Widget meta(IconData icon, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: muted),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(text, style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
     return Card(
       child: InkWell(
         onTap: () async {
@@ -245,47 +280,62 @@ class TaskCardTile extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  RgIconTile(Icons.storefront_rounded, color: eligible ? accent : theme.colorScheme.outline),
+                  RgIconTile(Icons.storefront_rounded, color: eligible ? null : theme.colorScheme.outline),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(task['title'] as String, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 2),
-                      Row(children: [
-                        Flexible(child: Text(orgName(context, task), style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis)),
-                        if (verified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, size: 14, color: accent)],
-                      ]),
-                    ]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(task['title'] as String, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(orgName(context, task), style: theme.textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+                            ),
+                            if (verified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, size: 14, color: accent)],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                  if (task['is_urgent'] == true) RgMetaPill(Icons.bolt_rounded, tr(context, 'market.urgent'), color: theme.colorScheme.error),
+                  if (task['is_urgent'] == true) RgBadge(tr(context, 'market.urgent'), icon: Icons.bolt_rounded, tone: RgTone.warning),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                children: [
+                  if (address.isNotEmpty) meta(Icons.location_on_outlined, address),
+                  if (task['distance_m'] is num) meta(Icons.near_me_outlined, distance(context, task['distance_m'])),
+                  meta(Icons.schedule_rounded, when(context, task['starts_at'] as String, task['ends_at'] as String)),
+                  meta(Icons.group_outlined, tr(context, 'market.places', {'n': '${task['open_slots']}'})),
                 ],
               ),
               CompanyTrustPills(task: task),
               const SizedBox(height: 12),
-              Row(children: [
-                Icon(Icons.schedule_rounded, size: 16, color: theme.textTheme.bodySmall?.color),
-                const SizedBox(width: 6),
-                Expanded(child: Text(when(context, task['starts_at'] as String, task['ends_at'] as String), style: theme.textTheme.bodyMedium)),
-              ]),
-              const Divider(height: 24),
               Row(
                 children: [
-                  Text(iqd(context, task['pay_per_worker_iqd'] as num), style: theme.textTheme.titleMedium?.copyWith(color: accent, fontWeight: FontWeight.w800)),
+                  Text(tr(context, 'sf.agreed_pay'), style: theme.textTheme.bodySmall),
                   const Spacer(),
-                  if (task['distance_m'] is num) ...[RgMetaPill(Icons.place_outlined, distance(context, task['distance_m'])), const SizedBox(width: 6)],
-                  RgMetaPill(Icons.group_outlined, tr(context, 'market.places', {'n': '${task['open_slots']}'})),
+                  Text(iqd(context, task['pay_per_worker_iqd'] as num), style: rgNumStyle(theme.textTheme.titleLarge, size: 20)),
                 ],
               ),
               if (!eligible && reason != null)
                 Container(
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: theme.colorScheme.error.withValues(alpha: .08), borderRadius: BorderRadius.circular(RafGoRadius.md)),
-                  child: Row(children: [
-                    Icon(Icons.info_outline_rounded, size: 16, color: theme.colorScheme.error),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(tr(context, 'eligibility.$reason'), style: TextStyle(color: theme.colorScheme.error))),
-                  ]),
+                  decoration: BoxDecoration(color: theme.colorScheme.errorContainer, borderRadius: BorderRadius.circular(RafGoRadius.md)),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, size: 16, color: theme.colorScheme.onErrorContainer),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(tr(context, 'eligibility.$reason'), style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),

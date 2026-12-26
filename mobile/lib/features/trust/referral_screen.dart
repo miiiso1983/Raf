@@ -31,12 +31,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
           return ListView(padding: const EdgeInsets.all(16), children: [
             RgHeroCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr(context, 'ref.code'), style: const TextStyle(color: Colors.white70)),
+                Text(tr(context, 'ref.code'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 const SizedBox(height: 6),
                 Row(children: [
                   Expanded(
                     child: SelectableText(r['code'] as String? ?? '', key: const Key('ref-code'),
-                        style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 3)),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 3)),
                   ),
                   IconButton.filledTonal(
                     tooltip: tr(context, 'ref.copy'),
@@ -48,7 +48,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   ),
                 ]),
                 const SizedBox(height: 8),
-                Text(tr(context, 'ref.share'), style: TextStyle(color: Colors.white.withValues(alpha: .85))),
+                Text(tr(context, 'ref.share'), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ]),
             ),
             RgSectionHeader(tr(context, 'ref.program')),
