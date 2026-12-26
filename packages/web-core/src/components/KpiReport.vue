@@ -30,7 +30,7 @@ const campaigns = useResource(() => (props.org ? get<{ data: { id: string; name:
 const brands = useResource(() => (props.org ? get<{ data: { id: string; name: string }[] }>(`/organizations/${props.org}/brands`) : Promise.resolve({ data: [] })))
 
 const MONEY = ['gross_merchandise_value_iqd', 'worker_earnings_iqd', 'commission_iqd', 'outstanding_commission_iqd', 'platform_revenue_iqd']
-const PCT = ['fill_rate', 'completion_rate', 'no_show_rate', 'cancellation_rate', 'repeat_booking_rate', 'dispute_rate', 'collection_rate', 'customer_retention_rate']
+const PCT = ['fill_rate', 'completion_rate', 'no_show_rate', 'cancellation_rate', 'repeat_booking_rate', 'dispute_rate', 'collection_rate', 'customer_retention_rate', 'product_availability', 'stock_out_rate', 'planogram_compliance', 'price_compliance']
 function show(k: string, v: KpiValue): string {
   if (v === null || v === undefined) return '—'
   if (typeof v === 'object') return 'unavailable' in v ? t('rpt.unavailable') : Object.values(v).join(' / ')

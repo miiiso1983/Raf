@@ -3,6 +3,11 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/market/notifications_screen.dart';
+import '../l10n/strings.dart';
+import 'nav.dart';
 
 import 'session.dart';
 
@@ -45,11 +50,40 @@ class PushService {
         s._sync();
       });
       s._sync();
+      // Tapping a phone notification opens the notification list (app in background or closed).
+      FirebaseMessaging.onMessageOpenedApp.listen((_) => openNotifications());
+      unawaited(
+        FirebaseMessaging.instance.getInitialMessage().then((m) {
+          if (m != null) WidgetsBinding.instance.addPostFrameCallback((_) => openNotifications());
+        }),
+      );
+      // While the app is open Android shows no banner, so show the line in the app with a shortcut to the list.
+      FirebaseMessaging.onMessage.listen(showInApp);
       return s;
     } catch (e) {
       debugPrint('push off: $e');
       return null;
     }
+  }
+
+  /// Opens the notification list on top of whatever screen is showing, once someone is signed in.
+  static void openNotifications() {
+    final nav = appNavigator.currentState;
+    if (nav == null) return;
+    nav.push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+  }
+
+  static void showInApp(RemoteMessage m) {
+    final messenger = appMessenger.currentState;
+    final ctx = appNavigator.currentContext;
+    final body = m.notification?.body;
+    if (messenger == null || ctx == null || body == null || body.isEmpty) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(body),
+        action: SnackBarAction(label: tr(ctx, 'notif.open'), onPressed: openNotifications),
+      ),
+    );
   }
 
   Future<void> _sync() async {

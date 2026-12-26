@@ -4,7 +4,7 @@ import { StatePanel, get, localized, post, put, useAction, useI18n, useResource,
 
 interface Opt { value: string; label: Record<string, string> }
 interface Field { key: string; type: string; label: Record<string, string>; required?: boolean; category?: string; min_count?: number; options?: Opt[]; items?: Opt[]; min?: number; max?: number }
-interface Section { key: string; title: Record<string, string>; fields: Field[] }
+interface Section { key: string; title: Record<string, string>; fields: Field[]; repeat?: 'products' }
 interface Schema { sections: Section[]; alerts?: unknown[] }
 interface Version { id: string; version: number; status: string; schema: Schema }
 interface Tpl { id: string; name: Record<string, string>; scope: string; versions: Version[] }
@@ -63,6 +63,7 @@ async function publish() {
 
       <section v-for="s in schema.sections" :key="s.key" class="rg-card rg-section">
         <h2>{{ localized(s.title, locale) }}</h2>
+        <label v-if="editable || s.repeat" class="rg-row"><input type="checkbox" :checked="s.repeat === 'products'" :disabled="!editable" @change="s.repeat = ($event.target as HTMLInputElement).checked ? 'products' : undefined" />{{ t('sop.per_product') }}</label>
         <fieldset v-for="(f, i) in s.fields" :key="f.key" class="rg-field-editor" :disabled="!editable">
           <legend class="rg-sr-only">{{ f.key }}</legend>
           <div class="rg-row" style="flex-wrap: wrap">

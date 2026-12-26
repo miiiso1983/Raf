@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatIQD, localized, toArabicIndic } from './format'
+import { formatDate, formatIQD, formatTime, localized, toArabicIndic } from './format'
 import { toApiError } from './api'
 
 describe('formatIQD', () => {
@@ -7,6 +7,14 @@ describe('formatIQD', () => {
   it('formats Arabic-Indic digits on request', () => expect(formatIQD(1250000, 'ar', true)).toBe('١٬٢٥٠٬٠٠٠ د.ع'))
   it('formats English', () => expect(formatIQD(500, 'en')).toBe('IQD 500'))
   it('rejects non-integers (no floats for money)', () => expect(() => formatIQD(10.5, 'en')).toThrow())
+})
+
+describe('Baghdad day and time', () => {
+  it('shows the local clock and the local day', () => {
+    expect(formatTime('2026-12-22T21:30:00Z', 'en')).toBe('00:30')
+    expect(formatDate('2026-12-22T21:30:00Z', 'en')).toMatch(/^Wednesday,? 23 December$/)
+    expect(formatTime(null, 'ar')).toBe('—')
+  })
 })
 
 describe('helpers', () => {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { StatePanel, StatusChip, formatDateTime, formatIQD, get, useI18n, useResource } from '@rafgo/web-core'
 import type { Receivable } from './types'
 
 const props = defineProps<{ org: string }>()
 const { t, locale } = useI18n()
-const filter = ref<'open' | 'overdue' | 'paid' | 'all'>('open')
+const filter = ref<'open' | 'overdue' | 'paid' | 'all'>(useRoute().query.filter === 'overdue' ? 'overdue' : 'open')
 const query = computed(() => ({ open: '?status=open', overdue: '?overdue=1', paid: '?status=paid', all: '' }[filter.value]))
 const list = useResource(() => get<{ data: Receivable[]; totals: { open_count: number; open_iqd: number; overdue_iqd: number } }>(`/organizations/${props.org}/receivables${query.value}`))
 function show(f: typeof filter.value) {

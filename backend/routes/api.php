@@ -7,6 +7,7 @@ use App\Modules\Enterprise\Http\Controllers\CampaignController;
 use App\Modules\Enterprise\Http\Controllers\CatalogController;
 use App\Modules\Enterprise\Http\Controllers\ImportController;
 use App\Modules\Enterprise\Http\Controllers\ReportController;
+use App\Modules\Enterprise\Http\Controllers\ShelfReportController;
 use App\Modules\Enterprise\Http\Middleware\ApiKeyAuth;
 use App\Modules\FieldOps\Http\Controllers\EvidenceFileController;
 use App\Modules\FieldOps\Http\Controllers\RequesterWorkController;
@@ -30,6 +31,7 @@ use App\Modules\Notifications\Http\Controllers\NotificationController;
 use App\Modules\RetailNetwork\Http\Controllers\AdminRetailController;
 use App\Modules\RetailNetwork\Http\Controllers\RetailLocationController;
 use App\Modules\Settings\Http\Controllers\AdminSettingsController;
+use App\Modules\Shared\Support\Geo;
 use App\Modules\Tenancy\Http\Controllers\BranchController;
 use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\OrganizationController;
@@ -45,7 +47,8 @@ use Illuminate\Support\Facades\Route;
  | Every authenticated route resolves the active context server-side (ctx middleware).
  */
 Route::prefix('v1')->group(function () {
-    Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true)])]));
+    Route::get('/meta/governorates', fn () => response()->json(['data' => DB::table('governorates')->orderBy('id')->get()->map(fn ($g) => ['code' => $g->code, 'name' => json_decode($g->name, true),
+        'capital' => isset(Geo::CAPITALS[$g->code]) ? array_combine(['lat', 'lng'], Geo::CAPITALS[$g->code]) : null])]));
     Route::get('/meta/service-types', fn () => response()->json(['data' => DB::table('service_types')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     Route::get('/meta/skills', fn () => response()->json(['data' => DB::table('skills')->orderBy('id')->get()->map(fn ($s) => ['key' => $s->key, 'name' => json_decode($s->name, true)])]));
     // Private evidence photo behind a short-lived signature (REQ-EVD-010); no bearer token needed, the signature is the grant.
@@ -55,6 +58,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/documents/statements/{organization}', [FinanceDocumentController::class, 'statementCsv'])->middleware('signed')->name('finance.statement.csv');
 
     // Report exports (REQ-RPT-001) behind short-lived signatures: CSV for Excel and a printable page for PDF.
+    Route::get('/documents/shelf-reports/{org}', [ShelfReportController::class, 'export'])->middleware('signed')->name('reports.shelf.export');
     Route::get('/documents/reports/{scope}', [ReportController::class, 'export'])->middleware('signed')->name('reports.export');
     // Public read API for organization integrations (REQ-PRD-002), authenticated by organization API keys.
     Route::get('/public/products', [CatalogController::class, 'publicProducts'])->middleware([ApiKeyAuth::class.':catalog.read', 'throttle:60,1']);
@@ -133,6 +137,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/calendar', [TaskController::class, 'calendar']);
 
             // Field operations — requester side (Phase 3)
+            Route::get('/today', [RequesterWorkController::class, 'today']);
             Route::get('/work/review-queue', [RequesterWorkController::class, 'reviewQueue']);
             Route::get('/tasks/{task}/check-in-qr', [RequesterWorkController::class, 'qr']);
             Route::get('/tasks/{task}/assignments/{assignment}', [RequesterWorkController::class, 'show']);
@@ -204,6 +209,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/campaigns/{campaign}', [CampaignController::class, 'show']);
             Route::patch('/campaigns/{campaign}', [CampaignController::class, 'update']);
             Route::get('/reports/kpis', [ReportController::class, 'org']);
+            Route::get('/reports/shelf', [ShelfReportController::class, 'index']);
+            Route::get('/reports/shelf/stores/{store}', [ShelfReportController::class, 'store']);
 
             // Trust & engagement (Phase 6)
             Route::get('/tasks/{task}/assignments/{assignment}/rating', [TrustController::class, 'orgRating']);
@@ -255,6 +262,7 @@ Route::prefix('v1')->group(function () {
 
             // Field operations — worker side (Phase 3). Check-in and photos are idempotent by client_uuid (offline retries).
             Route::get('/me/assignments/{assignment}', [WorkerWorkController::class, 'show']);
+            Route::post('/me/assignments/{assignment}/on-the-way', [WorkerWorkController::class, 'onTheWay']);
             Route::post('/me/assignments/{assignment}/check-in', [WorkerWorkController::class, 'checkIn']);
             Route::post('/me/assignments/{assignment}/photos', [WorkerWorkController::class, 'uploadPhoto']);
             Route::put('/me/assignments/{assignment}/form', [WorkerWorkController::class, 'saveDraft']);

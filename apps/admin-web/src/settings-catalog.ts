@@ -6,7 +6,7 @@ export type Unit = 'sec' | 'min' | 'hour' | 'day' | 'm' | 'iqd' | 'pct' | 'share
 export interface Meta { unit?: Unit; options?: string[]; locked?: boolean }
 
 /** Display order of sections; settings of an unknown category fall into "other". */
-export const SECTIONS = ['accounts', 'auth', 'privacy', 'tasks', 'booking', 'matching', 'attendance', 'evidence', 'review', 'ratings', 'commission', 'billing', 'finance', 'academy', 'disputes', 'risk', 'growth', 'messaging', 'retail', 'platform', 'features'] as const
+export const SECTIONS = ['accounts', 'auth', 'privacy', 'tasks', 'booking', 'matching', 'attendance', 'evidence', 'review', 'ratings', 'commission', 'billing', 'finance', 'academy', 'disputes', 'risk', 'growth', 'messaging', 'retail', 'reports', 'platform', 'features'] as const
 
 export const META: Record<string, Meta> = {
   'billing.registration_fee_iqd': { unit: 'iqd' },
@@ -31,6 +31,9 @@ export const META: Record<string, Meta> = {
   'attendance.early_checkin_min': { unit: 'min' },
   'attendance.max_accuracy_m': { unit: 'm' },
   'attendance.no_show_grace_min': { unit: 'min' },
+  'attendance.reminder_first_min': { unit: 'min' },
+  'attendance.reminder_second_min': { unit: 'min' },
+  'attendance.on_the_way_window_min': { unit: 'min' },
   'attendance.qr_ttl_sec': { unit: 'sec' },
   'review.auto_approve_hours': { unit: 'hour' },
   'review.max_correction_rounds': { unit: 'count' },
@@ -50,6 +53,8 @@ export const META: Record<string, Meta> = {
   'reliability.prior_n': { unit: 'count' },
   'reliability.window_days': { unit: 'day' },
   'reliability.late_grace_min': { unit: 'min' },
+  'trust.payment_window_days': { unit: 'day' },
+  'trust.payment_min_sample': { unit: 'count' },
   'academy.quiz_attempts_per_day': { unit: 'count' },
   'disputes.appeal_days': { unit: 'day' },
   'risk.max_restriction_days': { unit: 'day' },
@@ -59,6 +64,7 @@ export const META: Record<string, Meta> = {
   'retail.duplicate_radius_m': { unit: 'm' },
   'retail.duplicate_block_radius_m': { unit: 'm' },
   'retail.name_similarity_threshold': { unit: 'share' },
+  'reports.price_tolerance_pct': { unit: 'pct' },
   'platform.default_currency': { options: ['IQD'] },
   'platform.timezone': { options: ['Asia/Baghdad'] },
   'features.wallet': { locked: true },
@@ -104,6 +110,7 @@ const ar: Record<string, string> = {
   'cat.growth': 'الإحالات', 'cat.growth.d': 'برنامج دعوة الأصدقاء.',
   'cat.messaging': 'المحادثات', 'cat.messaging.d': 'حدود المرفقات في الرسائل.',
   'cat.retail': 'شبكة نقاط البيع', 'cat.retail.d': 'منع تكرار المحلات عند إضافتها.',
+  'cat.reports': 'التقارير', 'cat.reports.d': 'كيف تُحسب نتائج تقرير حالة الرف.',
   'cat.platform': 'إعدادات عامة', 'cat.platform.d': 'العملة والمنطقة الزمنية.',
   'cat.features': 'ميزات قيد الإيقاف', 'cat.features.d': 'ميزات مستقبلية لا تعمل في الإصدار الأول.',
   'cat.other': 'أخرى', 'cat.other.d': '',
@@ -134,6 +141,9 @@ const ar: Record<string, string> = {
   'attendance.early_checkin_min.l': 'الحضور المبكر', 'attendance.early_checkin_min.h': 'أقصى وقت قبل البداية يُسمح فيه بتسجيل الحضور.',
   'attendance.max_accuracy_m.l': 'أقل دقة مقبولة للموقع', 'attendance.max_accuracy_m.h': 'إذا كانت دقة GPS في الهاتف أسوأ من هذا، يُطلب من العامل إعادة المحاولة.',
   'attendance.no_show_grace_min.l': 'مهلة التأخير قبل اعتباره غائباً', 'attendance.no_show_grace_min.h': 'بعد بداية المهمة بهذه المدة دون حضور، يُسجّل العامل غائباً.',
+  'attendance.reminder_first_min.l': 'التذكير الأول قبل المهمة', 'attendance.reminder_first_min.h': 'يصل للعامل قبل بداية المهمة بهذه المدة. 1440 دقيقة تعني يوماً كاملاً، و0 يوقف التذكير.',
+  'attendance.reminder_second_min.l': 'التذكير الثاني قبل المهمة', 'attendance.reminder_second_min.h': 'تذكير أخير قريب من الموعد. 0 يوقفه.',
+  'attendance.on_the_way_window_min.l': 'وقت ظهور زر «أنا بالطريق»', 'attendance.on_the_way_window_min.h': 'يظهر الزر للعامل قبل بداية المهمة بهذه المدة.',
   'attendance.qr_ttl_sec.l': 'صلاحية رمز QR للحضور', 'attendance.qr_ttl_sec.h': 'رمز المحل يتغير كل هذه المدة حتى لا يُصوَّر ويُستخدم لاحقاً.',
   'evidence.allow_gallery.l': 'السماح بالصور من المعرض', 'evidence.allow_gallery.h': 'إذا كانت معطّلة، يجب التقاط الصور بالكاميرا مباشرة (أصدق).',
   'review.auto_approve_hours.l': 'الاعتماد التلقائي للعمل', 'review.auto_approve_hours.h': 'إذا لم تراجع الشركة العمل المسلَّم خلال هذه المدة يُعتمد تلقائياً، حتى لا يتأخر حق العامل.',
@@ -144,6 +154,8 @@ const ar: Record<string, string> = {
   'reliability.prior_n.l': 'وزن الدرجة الابتدائية', 'reliability.prior_n.h': 'كأن للعامل هذا العدد من المهام بالدرجة الابتدائية؛ كلما زاد تغيرت درجته أبطأ.',
   'reliability.window_days.l': 'فترة حساب الالتزام', 'reliability.window_days.h': 'تُحسب درجة الالتزام من مهام هذه المدة الأخيرة فقط.',
   'reliability.late_grace_min.l': 'التأخير المسموح', 'reliability.late_grace_min.h': 'التأخير ضمن هذه المدة لا يُحتسب ضد العامل.',
+  'trust.payment_window_days.l': 'فترة سجل دفع الشركات', 'trust.payment_window_days.h': 'يُحسب التزام الشركة بالدفع الذي يراه العامل من هذه المدة الأخيرة فقط.',
+  'trust.payment_min_sample.l': 'أقل عدد لعرض سجل الدفع', 'trust.payment_min_sample.h': 'قبل هذا العدد من المستحقات يرى العامل أن السجل قليل، بدون نسبة.',
   'commission.payer_model.l': 'من يدفع العمولة', 'commission.payer_model.h': 'في الإصدار الأول تدفع الشركة العمولة، ولا تُخصم من أجر العامل.',
   'commission.default_rate_pct.l': 'نسبة العمولة الافتراضية', 'commission.default_rate_pct.h': 'نسبة من أجر المهمة تحصل عليها المنصة، ما لم توجد قاعدة خاصة للشركة أو الخدمة.',
   'commission.rounding.l': 'تقريب العمولة', 'commission.rounding.h': 'كيف يُقرَّب مبلغ العمولة بالدينار.',
@@ -169,6 +181,7 @@ const ar: Record<string, string> = {
   'retail.duplicate_radius_m.l': 'مسافة اقتراح محل مكرر', 'retail.duplicate_radius_m.h': 'عند إضافة محل باسم مشابه ضمن هذه المسافة، تقترح المنصة المحل الموجود.',
   'retail.duplicate_block_radius_m.l': 'مسافة منع المحل المكرر', 'retail.duplicate_block_radius_m.h': 'محل بنفس الاسم تقريباً ضمن هذه المسافة يُمنع إضافته.',
   'retail.name_similarity_threshold.l': 'درجة تشابه الأسماء', 'retail.name_similarity_threshold.h': 'من هذه النسبة فأكثر يُعتبر الاسمان متشابهين.',
+  'reports.price_tolerance_pct.l': 'الفرق المقبول في السعر', 'reports.price_tolerance_pct.h': 'يُعتبر سعر الرف مطابقاً إذا كان الفرق عن السعر المرجعي ضمن هذه النسبة. صفر يعني مطابقة تامة.',
   'features.wallet.l': 'المحفظة', 'features.wallet.h': 'ممنوعة في الإصدار الأول: المنصة لا تحفظ أموال المستخدمين.',
   'features.money_transfer.l': 'تحويل الأموال', 'features.money_transfer.h': 'ممنوع في الإصدار الأول.',
   'features.ai_pricing.l': 'تسعير ذكي', 'features.ai_pricing.h': 'اقتراح أجر المهمة آلياً. لم يُفعّل بعد.',
@@ -212,7 +225,7 @@ const en: Record<string, string> = {
   'cat.matching': 'Showing tasks to workers', 'cat.attendance': 'On-site attendance', 'cat.evidence': 'Photos & evidence', 'cat.review': 'Work review',
   'cat.ratings': 'Ratings & reliability', 'cat.commission': 'Commission', 'cat.billing': 'Invoices & credit', 'cat.finance': 'Payment tracking',
   'cat.academy': 'Academy & levels', 'cat.disputes': 'Disputes', 'cat.risk': 'Risk', 'cat.growth': 'Referrals', 'cat.messaging': 'Messages',
-  'cat.retail': 'Retail network', 'cat.platform': 'General', 'cat.features': 'Features switched off', 'cat.other': 'Other',
+  'cat.retail': 'Retail network', 'cat.reports': 'Reports', 'cat.platform': 'General', 'cat.features': 'Features switched off', 'cat.other': 'Other',
   'opt.requester': 'The company that posts the task', 'opt.half_up_1': 'To the nearest dinar', 'opt.half_up_250': 'To the nearest 250 dinars',
   'opt.monthly': 'Monthly', 'opt.block_publish_and_confirm': 'Stop new tasks and booking confirmations', 'opt.block_confirm': 'Stop booking confirmations only',
   'opt.warn_only': 'Warn only', 'opt.IQD': 'Iraqi dinar (IQD)', 'opt.Asia/Baghdad': 'Baghdad time',

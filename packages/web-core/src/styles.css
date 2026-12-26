@@ -66,7 +66,7 @@ a.rg-btn { text-decoration: none; }
 .rg-table tbody tr { transition: background var(--rg-motion-fast); }
 .rg-table tbody tr:hover { background: var(--rg-hover); }
 .rg-card .rg-table { box-shadow: none; }
-@media (max-width: 767px) {
+@media screen and (max-width: 767px) {
   .rg-table thead { display: none; }
   .rg-table tr { display: block; border-block-end: 1px solid var(--rg-border); padding-block: var(--rg-space-2); }
   .rg-table td { display: flex; justify-content: space-between; border: 0; padding-block: var(--rg-space-1); }
@@ -252,3 +252,24 @@ fieldset { min-inline-size: 0; }
 .rg-editor-block legend, .rg-editor-block h3 { font-weight: 700; margin: 0 0 var(--rg-space-2); font-size: var(--rg-font-size-small); }
 .rg-passport-head { display: flex; gap: var(--rg-space-4); align-items: center; }
 .rg-passport-head .rg-avatar { width: 64px; height: 64px; font-size: 26px; }
+
+/* Notification bell (REQ-NTF-001) */
+.rg-bell { position: relative; }
+.rg-bell .rg-iconbtn { position: relative; }
+.rg-bell-count { position: absolute; inset-block-start: -6px; inset-inline-end: -6px; }
+.rg-bell-menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; z-index: 30; width: min(360px, 90vw); background: var(--rg-surface); border: 1px solid var(--rg-border); border-radius: var(--rg-radius-card, 12px); box-shadow: 0 12px 32px rgb(0 0 0 / 0.14); padding: var(--rg-space-2); }
+.rg-bell-head, .rg-bell-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--rg-space-2); padding: var(--rg-space-2); }
+.rg-bell-list { list-style: none; margin: 0; padding: 0; max-block-size: 360px; overflow-y: auto; }
+.rg-bell-list button { inline-size: 100%; display: grid; gap: 2px; text-align: start; padding: var(--rg-space-2); border: 0; border-radius: var(--rg-radius-sm); background: transparent; color: var(--rg-text); font: inherit; font-size: var(--rg-font-size-small); cursor: pointer; }
+.rg-bell-list button:hover { background: var(--rg-hover); }
+.rg-bell-list button.is-unread span { font-weight: 800; }
+.rg-bell-empty { padding: var(--rg-space-3); text-align: center; }
+
+/* Printing a page prints its content, not the navigation around it. Off-screen text is dropped too: in right-to-left pages it pushes the content off the paper. */
+@media print {
+  .rg-sidebar, .rg-topbar, .rg-scrim, .rg-sr-only, .rg-skip { display: none !important; }
+  .rg-shell { display: block; }
+  .rg-frame { margin: 0 !important; }
+  .rg-main { max-width: none; padding: 0; }
+  .rg-card, .rg-table { box-shadow: none; }
+}

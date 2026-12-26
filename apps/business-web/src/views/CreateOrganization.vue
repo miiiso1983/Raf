@@ -15,7 +15,7 @@ async function submit() {
   const org = await action.run(() => post<{ id: string }>('/organizations', body, { 'Idempotency-Key': crypto.randomUUID() }))
   if (org) {
     await loadMe()
-    router.push({ name: 'overview', params: { org: org.id } })
+    router.push({ name: 'company', params: { org: org.id } })
   }
 }
 </script>

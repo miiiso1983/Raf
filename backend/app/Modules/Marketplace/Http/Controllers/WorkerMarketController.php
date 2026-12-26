@@ -15,6 +15,7 @@ use App\Modules\Marketplace\Support\TaskPresenter;
 use App\Modules\Settings\Services\Settings;
 use App\Modules\Shared\Support\DomainError;
 use App\Modules\Shared\Support\Geo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -25,11 +26,19 @@ class WorkerMarketController
 {
     use Concerns;
 
+    /** Distances the app offers in its filter; the feed suggests the next one when nothing is near. */
+    private const DISTANCE_STEPS_M = [5000, 15000, 30000, 50000, 100000];
+
+    /** Filter days are calendar days in Iraq. */
+    private const TIMEZONE = 'Asia/Baghdad';
+
     public function __construct(private Booking $booking, private Terms $terms, private Eligibility $eligibility, private MatchScorer $scorer, private Settings $settings) {}
 
     /**
      * Nearby suitable tasks (REQ-MAT-002). Distance is measured from `near` when the worker shares it for this search,
      * otherwise from their private home point (never returned). Sorted by match score.
+     * Optional filters: lowest pay, days (Baghdad calendar days, inclusive) and service types. When nothing matches,
+     * `meta.wider` names the nearest larger distance that has matching tasks, so the app can offer it (ADR-071).
      */
     public function feed(Request $request): JsonResponse
     {
@@ -38,8 +47,13 @@ class WorkerMarketController
             'near' => ['nullable', 'regex:/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/'],
             'radius_m' => ['nullable', 'integer', 'between:500,100000'],
             'governorate_code' => ['nullable', 'exists:governorates,code'],
+            'min_pay_iqd' => ['nullable', 'integer', 'between:0,100000000'],
+            'day_from' => ['nullable', 'date_format:Y-m-d'],
+            'day_to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('day_from') ? ['after_or_equal:day_from'] : [])],
+            'service_types' => ['nullable', 'array', 'max:20'],
+            'service_types.*' => ['string', 'exists:service_types,key'],
         ]);
-        $radius = $data['radius_m'] ?? (int) $this->settings->get('matching.feed_radius_m');
+        $radius = (int) ($data['radius_m'] ?? $this->settings->get('matching.feed_radius_m'));
         if (isset($data['near'])) {
             [$lat, $lng] = array_map('floatval', explode(',', $data['near']));
             [$originSql, $binding] = [Geo::fromText('?'), sprintf('POINT(%F %F)', $lng, $lat)];
@@ -52,6 +66,19 @@ class WorkerMarketController
             ->where('starts_at', '>', now())->whereColumn('booked_count', '<', 'required_workers')
             // ADR-068: demo (store-review) tasks only for demo workers, real tasks only for real workers.
             ->whereExists(fn ($s) => $s->from('organizations as o')->whereColumn('o.id', 'tasks.organization_id')->where('o.is_demo', (bool) $worker->is_demo));
+        if (isset($data['min_pay_iqd'])) {
+            $q->where('pay_per_worker_iqd', '>=', (int) $data['min_pay_iqd']);
+        }
+        if (isset($data['day_from'])) {
+            $q->where('starts_at', '>=', Carbon::parse($data['day_from'], self::TIMEZONE)->startOfDay()->utc());
+        }
+        if (isset($data['day_to'])) {
+            $q->where('starts_at', '<', Carbon::parse($data['day_to'], self::TIMEZONE)->addDay()->startOfDay()->utc());
+        }
+        if (! empty($data['service_types'])) {
+            $q->whereIn('service_type_id', DB::table('service_types')->whereIn('key', $data['service_types'])->pluck('id'));
+        }
+        $anyDistance = clone $q;
         if (isset($data['governorate_code'])) {
             $q->where('governorate_id', DB::table('governorates')->where('code', $data['governorate_code'])->value('id'));
         } else {
@@ -67,7 +94,26 @@ class WorkerMarketController
         }
         usort($items, fn ($a, $b) => [$b['eligible'], $b['is_urgent'], $b['match_score']] <=> [$a['eligible'], $a['is_urgent'], $a['match_score']]);
 
-        return response()->json(['data' => array_slice($items, 0, 100)]);
+        $byDistance = ! isset($data['governorate_code']);
+
+        return response()->json(['data' => array_slice($items, 0, 100), 'meta' => [
+            'radius_m' => $byDistance ? $radius : null,
+            'wider' => $byDistance && ! $items ? $this->widerDistance($anyDistance, $radius) : null,
+        ]]);
+    }
+
+    /** The smallest distance step above $radius that has matching tasks, or null when even the largest has none. */
+    private function widerDistance(Builder $matching, int $radius): ?array
+    {
+        $found = $matching->having('distance_m', '<=', max(self::DISTANCE_STEPS_M))->orderBy('distance_m')->limit(100)->get()->pluck('distance_m');
+        foreach (self::DISTANCE_STEPS_M as $step) {
+            $count = $found->filter(fn ($d) => $d <= $step)->count();
+            if ($step > $radius && $count > 0) {
+                return ['radius_m' => $step, 'count' => $count];
+            }
+        }
+
+        return null;
     }
 
     public function show(Request $request, string $task): JsonResponse

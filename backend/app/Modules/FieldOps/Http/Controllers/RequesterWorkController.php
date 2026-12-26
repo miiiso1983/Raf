@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Access\Services\Authorizer;
 use App\Modules\FieldOps\Services\Attendance;
 use App\Modules\FieldOps\Services\Extensions;
+use App\Modules\FieldOps\Services\TodayBoard;
 use App\Modules\FieldOps\Services\Work;
 use App\Modules\FieldOps\Support\WorkPresenter;
 use App\Modules\Marketplace\Models\Assignment;
@@ -28,6 +29,17 @@ class RequesterWorkController extends Controller
         [$t, $a] = $this->resolve($task, $assignment, 'tasks.view');
 
         return response()->json($this->presenter->present($a, requester: true));
+    }
+
+    /** GET /organizations/{org}/today — the company's home page: attendance, review queue and overdue pay (ADR-070). */
+    public function today(Organization $organization, TodayBoard $board): JsonResponse
+    {
+        $m = $this->ctx->membership();
+        if (! $this->authz->membershipHasAny($m, 'tasks.view')) {
+            throw DomainError::make('auth.forbidden', 403, ['permission' => 'tasks.view']);
+        }
+
+        return response()->json($board->for($m));
     }
 
     /** GET /organizations/{org}/work/review-queue — submitted work waiting for this company's review, oldest first. */

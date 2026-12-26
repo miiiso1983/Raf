@@ -50,6 +50,9 @@ class SettingsSeeder extends Seeder
         'attendance.early_checkin_min' => [15, 'int', 'proposed', 'attendance', false, false],
         'attendance.max_accuracy_m' => [50, 'int', 'proposed', 'attendance', false, false],
         'attendance.no_show_grace_min' => [30, 'int', 'proposed', 'attendance', false, false],
+        'attendance.reminder_first_min' => [1440, 'int', 'proposed', 'attendance', false, false],   // 0 switches a reminder off
+        'attendance.reminder_second_min' => [120, 'int', 'proposed', 'attendance', false, false],
+        'attendance.on_the_way_window_min' => [180, 'int', 'proposed', 'attendance', false, false],
         'attendance.qr_ttl_sec' => [30, 'int', 'proposed', 'attendance', false, false],
         'evidence.allow_gallery' => [false, 'bool', 'proposed', 'evidence', false, false],
         // Review
@@ -78,6 +81,8 @@ class SettingsSeeder extends Seeder
         'reliability.prior_n' => [5, 'int', 'proposed', 'ratings', false, false],
         'reliability.window_days' => [90, 'int', 'proposed', 'ratings', false, false],
         'reliability.late_grace_min' => [10, 'int', 'proposed', 'ratings', false, false],
+        'trust.payment_window_days' => [180, 'int', 'proposed', 'ratings', false, false],
+        'trust.payment_min_sample' => [3, 'int', 'proposed', 'ratings', false, false],
         'academy.levels' => [[
             'bronze' => ['tasks' => 5, 'orientation' => true],
             'silver' => ['tasks' => 25, 'reliability' => 85],
@@ -92,6 +97,8 @@ class SettingsSeeder extends Seeder
         'messages.attachment_max_kb' => [10240, 'int', 'proposed', 'messaging', false, false],
         'platform.default_currency' => ['IQD', 'string', 'approved', 'platform', false, true],
         'platform.timezone' => ['Asia/Baghdad', 'string', 'approved', 'platform', false, false],
+        // Shelf condition report: how far a shelf price may be from the product's reference price and still count as compliant
+        'reports.price_tolerance_pct' => [0, 'int', 'proposed', 'reports', true, false],
         // Retail network
         'retail.duplicate_radius_m' => [75, 'int', 'proposed', 'retail', false, false],
         'retail.duplicate_block_radius_m' => [25, 'int', 'proposed', 'retail', false, false],

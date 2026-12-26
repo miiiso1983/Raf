@@ -111,6 +111,8 @@ class SecurityHardeningTest extends TestCase
         try {
             $r = $this->get('/app/o/123/tasks')->assertOk();
             $this->assertStringContainsString("connect-src 'self'", $r->headers->get('Content-Security-Policy'));
+            // Without it the task form's map is empty on every page opened by its own address (ADR-074).
+            $this->assertStringContainsString("img-src 'self' data: blob: https://tile.openstreetmap.org;", $r->headers->get('Content-Security-Policy'));
             $this->assertStringContainsString('geolocation=(self)', $r->headers->get('Permissions-Policy'));
             $this->get('/app/assets/missing.js')->assertNotFound();
             $this->get('/admin/x')->assertNotFound(); // admin not built in this checkout

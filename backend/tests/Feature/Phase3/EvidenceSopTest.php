@@ -75,7 +75,7 @@ class EvidenceSopTest extends TestCase
         [$org, $token] = $this->verifiedOrg();
         $api = fn () => $this->as($token, 'org:'.$org);
         $list = $api()->getJson("/api/v1/organizations/{$org}/sop-templates")->assertOk();
-        $this->assertCount(12, $list->json('data'));
+        $this->assertCount(13, $list->json('data'));
         $this->assertSame(['platform'], array_values(array_unique(array_column($list->json('data'), 'scope'))));
 
         $copy = $api()->postJson("/api/v1/organizations/{$org}/sop-templates", ['name' => ['ar' => 'ترتيب رفوف شركتنا'], 'copy_from' => $this->templateId('merchandising')])->assertCreated();

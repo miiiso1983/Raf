@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { StatePanel, StatusChip, formatDateTime, formatIQD, get, useI18n, useResource, useSession } from '@rafgo/web-core'
-import type { TaskCard } from './types'
+import { lastTask, type TaskCard } from './types'
 
 const props = defineProps<{ org: string }>()
 const { t, locale } = useI18n()
 const { can } = useSession()
 const status = ref('draft,published,filled,in_execution')
 const list = useResource(() => get<{ data: TaskCard[] }>(`/organizations/${props.org}/tasks?status=${status.value}`))
+const last = useResource(() => lastTask(props.org), can('tasks.create_draft'))
 watch(status, () => list.reload())
 </script>
 
@@ -22,6 +23,7 @@ watch(status, () => list.reload())
         <option value="published,filled">{{ t('task.filter.open') }}</option>
         <option value="completed,expired,cancelled">{{ t('task.filter.past') }}</option>
       </select>
+      <RouterLink v-if="last.data.value" class="rg-btn rg-btn-secondary" :to="{ name: 'task-new', params: { org }, query: { repeat: last.data.value.id } }" data-testid="repeat-last">{{ t('task.repeat_last') }}</RouterLink>
       <RouterLink v-if="can('tasks.create_draft')" class="rg-btn rg-btn-primary" :to="{ name: 'task-new', params: { org } }">{{ t('task.new') }}</RouterLink>
     </div>
   </div>
